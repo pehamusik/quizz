@@ -100,6 +100,19 @@ input{font:inherit;font-size:20px;padding:14px;border-radius:14px;border:2px sol
 .pfeed .fe{font-size:14px}
 .sent{color:var(--vil);font-weight:800;text-align:center}
 .note{font-size:14px;color:var(--mut);text-align:center}
+.bubble{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#f5c45122,var(--card));border:2px solid var(--gold);border-radius:22px;padding:16px 20px;min-height:110px;animation:pop .3s}
+.bubble .bav{font-size:clamp(48px,6vw,84px);line-height:1}
+.bubble .bnm{font-weight:800;color:var(--gold);font-size:clamp(18px,1.8vw,26px)}
+.bubble .btx{font-size:clamp(20px,2.3vw,34px);font-weight:700;line-height:1.25}
+.bubble.human{border-color:var(--sky);background:linear-gradient(135deg,#2e6fd833,var(--card))}
+.pc.talk{border-color:var(--gold);box-shadow:0 0 22px #f5c45188;transform:scale(1.06)}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{background:var(--bg2);border:1px solid var(--line);padding:6px 12px;min-height:38px;font-weight:700;font-size:14px}
+.tabs button.on{background:var(--gold);color:#2a1a00}
+.qr-row{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--bg2);margin:4px 0;font-weight:600}
+.qr-row.ko{background:#d6334a33}
+.vday{margin-bottom:12px}.vday h4{margin:4px 0;color:var(--gold)}
+.vline{display:flex;gap:6px;font-size:15px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--blood);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:30}
 </style>
 </head>
@@ -250,6 +263,7 @@ function onMsg(c,d){
   if(d.t==='ans'){const q=H.pending[d.rid];if(q&&q.pid===p.id)q.fin(d.v,true);return}
   if(d.t==='ready'){p.ready=true;render();return}
   if(d.t==='readyVote'){p.readyVote=true;render();return}
+  if(d.t==='talking'){H.talking=H.talking||{};if(d.on&&p.alive){H.talking[p.id]=Date.now();H.bubble={id:p.id,av:p.av,name:p.name,text:'🎤 parle…',human:true}}else{delete H.talking[p.id];if(H.bubble&&H.bubble.id===p.id&&H.bubble.text==='🎤 parle…')H.bubble=null}render();return}
   if(d.t==='act')humanAct(p,d);
 }
 function trySend(c,m){const go=()=>{try{c.send(m)}catch(e){}};if(c.open)go();else c.on('open',go)}
@@ -282,17 +296,25 @@ function cancelPending(kinds){Object.values(H.pending).forEach(q=>{if(!kinds||ki
 let frVoice=null;
 function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.startsWith('fr'));frVoice=v.find(x=>/google|amélie|thomas|audrey|marie/i.test(x.name))||v[0]||null}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function narrate(t){
-  H.narr=t;render();
-  if(SPD<1)return rawSleep(40);
-  return new Promise(res=>{
-    const min=1400+t.length*45;
+/* Une seule personne parle à la fois : narrateur et bots passent par la même file */
+let speakChain=Promise.resolve();
+function frVoices(){try{return speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('fr'))}catch(e){return []}}
+function speak(text,prof,onStart){
+  const run=()=>new Promise(res=>{
+    onStart&&onStart();
+    const min=1200+text.length*55;
+    if(SPD<1){setTimeout(res,30);return}
     if(!H.settings.voice||!('speechSynthesis' in window)){setTimeout(res,min);return}
-    let ok=false;const end=()=>{if(!ok){ok=true;res()}};
-    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';if(frVoice)u.voice=frVoice;u.rate=.95;u.pitch=.9;SND.duck(1);u.onend=()=>{SND.duck(0);setTimeout(end,500)};u.onerror=()=>setTimeout(end,min);speechSynthesis.speak(u)}catch(e){setTimeout(end,min)}
-    setTimeout(end,min+6000);
+    let ok=false;const end=()=>{if(!ok){ok=true;SND.duck(0);res()}};
+    try{const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';const vs=frVoices();
+      if(prof&&vs.length)u.voice=vs[prof.v%vs.length];else if(frVoice)u.voice=frVoice;
+      u.rate=prof?prof.r:.95;u.pitch=prof?prof.p:.9;SND.duck(1);
+      u.onend=()=>setTimeout(end,350);u.onerror=()=>setTimeout(end,min);speechSynthesis.speak(u)}catch(e){setTimeout(end,min)}
+    setTimeout(end,min+8000);
   });
+  const p=speakChain.then(run);speakChain=p.catch(()=>{});return p;
 }
+function narrate(t){if(H.phase!=='lobby'){H.story=H.story||[];H.story.push({d:H.day,t});if(H.story.length>200)H.story.shift()}return speak(t,null,()=>{H.narr=t;H.bubble=null;render()})}
 function feed(text,who,kind){const e={text,who:who||null,kind:kind||''};H.feed.push(e);if(H.feed.length>80)H.feed.shift();bcast({t:'feed',e});render()}
 
 /* ---- événements aléatoires ---- */
@@ -336,6 +358,61 @@ const NARR={
 const lastN={};
 function N(k,v={}){const pool=NARR[k];let t;do{t=rnd(pool)}while(pool.length>1&&t===lastN[k]);lastN[k]=t;return t.replace(/\{(\w+)\}/g,(_,x)=>v[x]??'')}
 
+const listFr=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+const deN=n=>/^[aeiouyhéèêàâîïôœ]/i.test(n)?"d'"+n:'de '+n;
+/* ---- le conteur : une histoire différente à chaque partie ---- */
+const VILLAGES=['Thiercelieux','Brumevalle','Sombrecombe','Valnoire','Hautloup','Fontgivre','Morteroche','Saint-Hurlant','Bois-Fendu','Lunebrune'];
+const LIEUX=['près du vieux puits','derrière le moulin','à l\'orée de la forêt','sur le chemin du cimetière','au bord de la rivière','devant la chapelle','dans la grange du père Mathurin','sous le grand chêne de la place'];
+const JOBS=['qui tient la boulangerie','qui forge les fers des chevaux','qui garde les moutons','qui sert à boire à la taverne','qui coud les habits du village','qui fait tourner le moulin','qui prépare les remèdes','qui sonne les cloches de la chapelle','qui coupe le bois dans la forêt','qui pêche dans la rivière','qui cultive les citrouilles','qui répare les toits','qui fabrique les tonneaux','qui vend des fromages au marché','qui garde la porte du village','qui écrit les lettres de tout le monde','qui élève des poules','qui allume les lanternes le soir'];
+const IND_NIGHT=['Le vent siffle entre les maisons…','Un hurlement déchire le silence, quelque part dans les bois.','On entend des pas lourds dans la boue…','Les chiens du village aboient sans raison.','Une silhouette passe devant la fenêtre de la taverne…','Les volets claquent. Quelque chose rôde.'];
+const DEATHS={
+ night:[`Au petit matin, on retrouve {n}, {j}, {l}. Des traces de griffes partout… C'était {r}.`,`Le cri de {n} a réveillé tout le monde à l'aube. Trop tard : {n}, {j}, gît {l}. C'était {r}.`,`La porte de {n} est restée ouverte toute la nuit. On ne reverra plus celui ou celle {j2}. C'était {r}.`],
+ vote:[`Le village a tranché. {n}, {j}, est conduit hors du village sous les regards. On découvre son secret : c'était {r}.`,`Sous les huées, {n} doit quitter Thiercelieux pour toujours. Sa carte est retournée : {r}.`],
+ hunter:[`Un coup de feu résonne ! {n} s'effondre, touché par la dernière balle du Chasseur. C'était {r}.`],
+ love:[`Le cœur brisé, {n} ne survit pas à la perte de son amour. C'était {r}.`],
+};
+function job(p){return p.job||'du village'}
+function storyIntro(){
+  const ps=shuffle(H.players).slice(0,Math.min(5,H.players.length));
+  const pres=ps.map(p=>`${p.name}, ${p.job}`).join(' ; ');
+  const nW=H.comp.filter(r=>r==='loup').length;
+  return rnd([
+    `Il était une fois, au cœur d'une forêt sombre, le petit village de ${H.village}. Depuis quelques semaines, des bêtes rôdent la nuit… On dit que ${nW>1?nW+' loups-garous se cachent':'un loup-garou se cache'} parmi les habitants. Il y a là ${pres}… et bien d'autres. Chacun découvre maintenant son rôle, en secret.`,
+    `Bienvenue à ${H.village}, un village tranquille… en apparence. Ce soir, la lune est rousse et les anciens sont inquiets. Parmi ${H.players.length} habitants, ${nW>1?nW+' sont':'un seul est'} des loups-garous. Il y a ${pres}. À vous de découvrir qui ment. Regardez votre rôle, sans le montrer à personne.`,
+    `On raconte qu'à ${H.village}, quand les cloches sonnent minuit, certains habitants changent de visage. Ce soir, ${H.players.length} villageois se réunissent sur la place : ${pres}, et les autres. Mais attention : ${nW>1?nW+' loups':'un loup'} les écoute. Découvrez votre rôle en secret.`])
+}
+function storyDeath(p,cause){
+  const t=rnd(DEATHS[cause]||DEATHS.night);
+  return t.replace(/\{n\}/g,p.name).replace(/\{j\}/g,job(p)).replace(/\{j2\}/g,job(p)).replace(/\{l\}/g,rnd(LIEUX)).replace(/\{r\}/g,`${/^[AEIOU]/.test(ROLES[p.role].n)?'l\'':ROLES[p.role].n==='Voyante'||ROLES[p.role].n==='Sorcière'||ROLES[p.role].n==='Petite Fille'?'la ':'le '}${ROLES[p.role].n}`).replace('Thiercelieux',H.village);
+}
+function storyDay(){ // ce qui s'est passé hier, raconté
+  const bits=[];
+  const lastVote=(H.votesHist||[]).find(h=>h.day===H.day-1);
+  const el=H.players.find(p=>p.cause==='vote'&&p.deathDay===H.day-1);
+  if(el)bits.push(`Hier, le village a chassé ${el.name}, qui était ${ROLES[el.role].team==='loups'?'bien un loup… la meute est furieuse':'innocent… les loups ont bien ri'}.`);
+  const accs={};(H.accus||[]).filter(a=>a.day===H.day-1&&!a.def).forEach(a=>accs[a.to]=(accs[a.to]||0)+1);
+  const top=Object.entries(accs).sort((a,b)=>b[1]-a[1])[0];
+  if(top&&P(top[0])?.alive)bits.push(`${P(top[0]).name} a été beaucoup accusé hier, et il est toujours là.`);
+  const nd=H.players.filter(p=>p.deathDay===H.day&&p.cause==='night').length;
+  if(H.day>1&&!nd)bits.push(`Cette nuit, personne n'est mort : quelqu'un protège-t-il le village ?`);
+  return bits.length?' '+bits.slice(0,2).join(' '):'';
+}
+function storyVote(){
+  const accs={};(H.accus||[]).filter(a=>a.day===H.day&&!a.def).forEach(a=>accs[a.to]=(accs[a.to]||0)+1);
+  const top=Object.entries(accs).sort((a,b)=>b[1]-a[1]).slice(0,2).filter(([id])=>P(id)?.alive);
+  if(!top.length)return "Le débat s'achève sans vrai suspect… Il est temps de voter.";
+  return `Le débat s'achève. Aujourd'hui, on a surtout parlé ${top.map(([id,n])=>`${deN(P(id).name)} (${n} accusation${n>1?'s':''})`).join(' et ')}. Il est temps de voter.`;
+}
+function storyEnd(w){
+  const wolves=H.players.filter(p=>p.role==='loup').map(p=>p.name);
+  const first=H.players.filter(p=>p.deathDay).sort((a,b)=>a.deathDay-b.deathDay)[0];
+  let t=`Ainsi s'achève l'histoire de ${H.village}, après ${H.day} jour${H.day>1?'s':''}. Les loups-garous étaient ${listFr(wolves)}.`;
+  if(first)t+=` La première victime fut ${first.name}.`;
+  if((H.cards||[]).some(c=>c.fake))t+=` Et oui : une des cartes indices était une fausse, glissée par les loups !`;
+  t+={village:' Grâce à son courage, le village peut enfin dormir en paix.',loups:' Désormais, la nuit appartient aux loups…',amoureux:" Seuls les amoureux s'en vont main dans la main.",personne:" Il ne reste que le silence."}[w];
+  return t;
+}
+
 /* ---- questions déjà jouées : mémorisées pour ne pas revenir d'une partie à l'autre ---- */
 function freshPick(key,bank,n){
   let used=[];try{used=JSON.parse(localStorage.getItem('lg_used_'+key)||'[]')}catch(e){}
@@ -360,16 +437,18 @@ async function startGame(){
   H.players=hs;
   const nb=Math.max(0,H.settings.target-hs.length);
   const names=shuffle(BOTNAMES).filter(n=>!hs.some(h=>h.name.toLowerCase()===n.toLowerCase()));
-  const bav=shuffle(BOTAV);for(let i=0;i<nb;i++)H.players.push({id:Math.random().toString(36).slice(2,10),name:names[i]||('Bot '+(i+1)),av:bav[i%bav.length],bot:true,connected:true,pers:rnd(PERS)});
+  H.village=rnd(VILLAGES);const jb=shuffle(JOBS);hs.forEach((p,i)=>p.job=jb[i%jb.length]);
+  const bav=shuffle(BOTAV);for(let i=0;i<nb;i++)H.players.push({id:Math.random().toString(36).slice(2,10),name:names[i]||('Bot '+(i+1)),av:bav[i%bav.length],bot:true,connected:true,pers:rnd(PERS),job:jb[(hs.length+i)%jb.length]});
   if(H.players.length<5)return toast('Il faut au moins 5 personnages (ajoute des bots).');
   const roles=shuffle(composition(H.players.length));
   H.players=shuffle(H.players);
+  bots().forEach((b,i)=>{b.voice={v:i,p:+(.7+Math.random()*.7).toFixed(2),r:+(.9+Math.random()*.22).toFixed(2)}});
   H.players.forEach((p,i)=>{Object.assign(p,{role:roles[i],alive:true,lover:null,potLife:roles[i]==='sorciere',potDeath:roles[i]==='sorciere',ready:false,readyVote:false,ask:null,view:null});
     p.sus={};p.known={};H.players.forEach(o=>{if(o!==p)p.sus[o.id]=Math.random()*.6});p.known[p.id]=p.role;
     if(p.role==='loup')H.players.forEach(o=>{if(roles[H.players.indexOf(o)]==='loup')p.known[o.id]='loup'});
   });
   H.players.forEach(p=>{if(p.role==='loup')H.players.forEach(o=>{if(o.role==='loup')p.known[o.id]='loup'})});
-  Object.assign(H,{qfail:0,cards:[],lastQuest:null,day:0,feed:[],accus:[],claims:[],votesHist:[],lastProtect:null,ended:null,hl:null,voteShow:null,claimedSeer:{},spoken:{}});
+  Object.assign(H,{story:[],questLog:[],bubble:null,tab:'journal',qfail:0,cards:[],lastQuest:null,day:0,feed:[],accus:[],claims:[],votesHist:[],lastProtect:null,ended:null,hl:null,voteShow:null,claimedSeer:{},spoken:{}});
   H.comp=composition(H.players.length);
   H.phase='roles';
   sendPlayers();
@@ -377,7 +456,7 @@ async function startGame(){
   bots().forEach(b=>setTimeout(()=>{b.ready=true;render()},(3000+Math.random()*12000)*SPD));
   SND.amb('night');
   feed(`La partie commence avec ${H.players.length} villageois, dont ${H.comp.filter(r=>r==='loup').length} loup(s)-garou(s).`,null,'sys');
-  await narrate(N('intro'));
+  await narrate(storyIntro());
   H.skip=false;const end=Date.now()+90000*SPD;
   while(!H.skip&&Date.now()<end&&!H.players.every(p=>p.ready||(!p.bot&&!p.connected)))await rawSleep(250);
   await narrate(N('go'));
@@ -397,7 +476,7 @@ async function loop(from){
   }
 }
 /* ---- sauvegarde : si le plateau se recharge, on reprend la partie ---- */
-const SAVEKEYS=['fakeCard','silenced','code','settings','day','feed','cards','comp','accus','claims','votesHist','lastProtect','qfail','lastQuest','claimedSeer','wolfCards','rigged','step','nightDeaths','nightSus','dayEv','nightEv','lastEv','raven','attacked'];
+const SAVEKEYS=['story','village','questLog','fakeCard','silenced','code','settings','day','feed','cards','comp','accus','claims','votesHist','lastProtect','qfail','lastQuest','claimedSeer','wolfCards','rigged','step','nightDeaths','nightSus','dayEv','nightEv','lastEv','raven','attacked'];
 function saveGame(){
   try{const o={ts:Date.now(),players:H.players.map(p=>{const c={...p};delete c.conn;delete c.ask;return c})};
     SAVEKEYS.forEach(k=>o[k]=H[k]);o.feed=(H.feed||[]).slice(-40);
@@ -425,7 +504,7 @@ async function night(){
   H.day++;H.phase='night';H.hl=null;H.voteShow=null;document.body.classList.remove('day');
   H.nightSus={};H.protect=null;H.wolfVotes={};H.spy=false;H.raven=null;H.banner='';H.dayEv=null;SND.amb('night');
   viewAll({s:'sleep'});sendPlayers();
-  await narrate(N('night',{d:H.day}));
+  await narrate(N('night',{d:H.day}).replace('Thiercelieux',H.village));
   H.nightEv=await rollEvent('night');
   const a=alive();
   if(H.day===1&&H.comp.includes('cupidon')){
@@ -510,13 +589,13 @@ function topOf(arr){const c={};arr.forEach(x=>c[x]=(c[x]||0)+1);const m=Math.max
 /* ---- MATIN ---- */
 async function morning(){
   H.phase='morning';document.body.classList.add('day');render();SND.amb('day');SND.bell();
-  await narrate(N('morning'));
+  await narrate(N('morning').replace('Thiercelieux',H.village)+' '+rnd(IND_NIGHT));
   if(!H.nightDeaths.length){await narrate(N('nodeath'));feed("☀️ Personne n'est mort cette nuit.",null,'sys')}
   else await kill(H.nightDeaths.map(id=>[id,'night']));
   const ns=Object.entries(H.nightSus||{}).sort((a,b)=>b[1]-a[1]);
   if(ns.length&&P(ns[0][0]).alive)feed(`🌙 Cette nuit, le village a surtout soupçonné ${P(ns[0][0]).name}.`,null,'sys');
   bots().forEach(b=>Object.keys(b.sus).forEach(k=>b.sus[k]+=(Math.random()-.5)*(b.pers==='parano'?.8:.3)));
-  if(H.raven&&P(H.raven).alive){feed(`🐦‍⬛ Le Corbeau a désigné <b>${esc(P(H.raven).name)}</b> : 2 voix contre lui au vote.`,null,'claim');await narrate(`Le Corbeau a laissé une plume sur la porte de ${P(H.raven).name}. Deux voix contre lui au prochain vote !`)}
+  if(H.raven&&P(H.raven).alive){feed(`🐦‍⬛ Le Corbeau a désigné <b>${esc(P(H.raven).name)}</b> : 2 voix contre lui au vote.`,null,'claim');await narrate(`Le Corbeau a laissé une plume sur la porte ${deN(P(H.raven).name)}. Deux voix contre lui au prochain vote !`)}
   H.dayEv=await rollEvent('day');
 }
 const CAUSE={night:"a été retrouvé·e sans vie ce matin",vote:"est éliminé·e par le village",hunter:"est abattu·e par le Chasseur",love:"meurt de chagrin"};
@@ -525,7 +604,7 @@ async function kill(list){
   while(q.length){
     const [id,cause]=q.shift();const p=P(id);if(!p||!p.alive)continue;
     p.alive=false;p.cause=cause;p.deathDay=H.day;H.hl=p.id;render();SND.death();
-    await narrate(`${p.name} ${CAUSE[cause]}. C'était : ${ROLES[p.role].n} !`);
+    await narrate(storyDeath(p,cause));
     feed(`💀 ${p.name} ${CAUSE[cause]} — c'était ${ROLES[p.role].e} ${ROLES[p.role].n}.`,null,'sys');
     learnDeath(p,cause);
     sendMe(p);if(!p.bot)setView(p,{s:'dead'});sendPlayers();
@@ -557,7 +636,7 @@ function makeQuest(){
     return mk(q+' = ?',String(r),[...bad])})};
   if(type==='memoire')return {type,title:'🧩 Mémoire',rule:'Mémorise les symboles, puis trouve celui qui n\'y était PAS. 2 bonnes réponses sur 3.',need:2,items:[0,1,2].map(()=>{const e=shuffle(EMO);const shown=e.slice(0,6);return {...mk("Lequel n'était PAS affiché ?",e[6],shuffle(shown).slice(0,3)),show:shown.join(' ')}})};
   if(type==='code'){const L=Math.min(4,alive().length);let code='';for(let i=0;i<L;i++)code+=Math.floor(Math.random()*10);
-    return {type,title:'🔐 Code secret',rule:`Chacun reçoit UN chiffre du code à ${L} chiffres. Annoncez vos chiffres, reconstituez le code et tapez-le ! Attention : un loup peut mentir…`,need:1,items:[1],code,L}}
+    return {type,title:'🔐 Code secret',rule:`Chacun reçoit UN chiffre du code à ${L} chiffres. Annoncez vos chiffres (à voix haute ET sur le téléphone), reconstituez le code et tapez-le ! Un loup peut mentir… mais si la quête réussit, le vrai code est révélé.`,need:1,items:[1],code,L}}
   return {type:'reflexe',title:'⚡ Réflexe',rule:"Touche l'écran dès qu'il devient VERT. 2 réactions rapides sur 3 (moins d'une demi-seconde).",need:2,items:[1,2,3],limit:520};
 }
 async function quest(){
@@ -569,13 +648,18 @@ async function quest(){
     bots().filter(b=>b.alive).forEach(b=>setTimeout(()=>{if(H.phase!=='quest')return;const lie=b.role==='loup'&&Math.random()<.5;let d=b.clue.d;if(lie)do{d=Math.floor(Math.random()*10)}while(d===b.clue.d);codeSay(b,d)},(3000+Math.random()*9000)*SPD))}
   const pub=Qd.type==='code'?{...Qd,code:null}:Qd;
   await Promise.all(a.map(p=>ask(p,'quest',{title:Qd.title,quest:pub,clue:p.clue||null,wolf:p.role==='loup'},Qd.type==='code'?120000:90000,()=>null).then(v=>{
-    if(v&&Qd.type==='code')v={ok:String(v.code||'')===Qd.code?1:0,sab:v.sab,t:v.t};
+    if(v&&Qd.type==='code')v={ok:String(v.code||'')===Qd.code?1:0,typed:String(v.code||''),sab:false,t:v.t};
     res[p.id]=v;H.quest.done[p.id]=1;render()})));
   const parts=Object.entries(res).filter(([,v])=>v);
-  const fails=parts.filter(([,v])=>v.sab||v.ok<Qd.need).length;
+  const failed=id=>{const v=res[id];return !v||v.sab||v.ok<Qd.need};
+  const fails=parts.filter(([id])=>failed(id)).length;
   const okN=parts.length-fails;
-  const allowed=Math.floor(a.length/5);
-  H.phase='questres';H.quest.result={okN,fails};render();
+  const allowed=Qd.type==='code'?parts.length-Math.ceil(parts.length/2):Math.floor(a.length/5);
+  // résultats joueur par joueur : on voit qui a raté (maladresse… ou sabotage ?)
+  const rows=a.map(p=>{const v=res[p.id];return {id:p.id,name:p.name,av:p.av,absent:!v,ok:v?v.ok:0,fail:failed(p.id),t:v&&v.t?Math.round(v.t/1000):null,said:Qd.type==='code'?H.codeSaid[p.id]:undefined,pos:p.clue?p.clue.pos:undefined}}).sort((x,y)=>x.fail-y.fail);
+  H.questLog=H.questLog||[];const logE={day:H.day,title:Qd.title,type:Qd.type,need:Qd.need,n:Qd.items.length,rows};H.questLog.push(logE);
+  H.phase='questres';H.tab='quetes';H.quest.result={okN,fails,rows};render();
+  bots().forEach(b=>{if(b.role==='loup')return;rows.forEach(r=>{if(r.id!==b.id&&r.fail)b.sus[r.id]=(b.sus[r.id]||0)+(r.absent?.2:Qd.type==='code'?.25:.55)})});
   SND.drum();await narrate(`Résultat de la quête : ${okN} réussite${okN>1?'s':''} et ${fails} échec${fails>1?'s':''}.`);
   feed(`🏆 Quête « ${Qd.title} » : ✅ ${okN} · ❌ ${fails}`,null,'sys');
   if(!parts.length||fails>allowed){
@@ -588,6 +672,9 @@ async function quest(){
     return;
   }
   SND.win();H.qfail=0;
+  if(Qd.type==='code'){ // code révélé : ceux qui ont annoncé un faux chiffre sont démasqués
+    logE.code=Qd.code;feed(`🔐 Le code était <b>${Qd.code}</b>.`,null,'claim');await narrate(`Le code secret était ${Qd.code.split('').join(' ')}.`);
+    rows.forEach(r=>{if(r.said!==undefined&&+Qd.code[r.pos]!==r.said){feed(`🤥 <b>${esc(r.name)}</b> avait annoncé un faux chiffre !`,null,'claim');bots().forEach(b=>{if(b.id!==r.id&&b.role!=='loup')b.sus[r.id]=(b.sus[r.id]||0)+2.5})}})}
   await narrate(N('qok'));
   await drawCard(parts,Qd);
   if(H.dayEv==='marche'){await narrate("Jour de marché : une deuxième carte !");await drawCard(parts,Qd)}
@@ -679,22 +766,24 @@ function sendCards(){bcast({t:'cards',list:H.cards.map(c=>({e:c.e,n:c.n,text:c.t
 
 /* ---- JOUR : DÉBAT ---- */
 async function debate(){
-  H.phase='debate';H.skip=false;H.dayAccus={};render();
+  H.phase='debate';H.tab='journal';H.skip=false;H.dayAccus={};H.reactQ=[];H.talking={};render();
   alive().forEach(p=>{p.readyVote=false;if(p.bot)p.rvAt=Date.now()+(H.settings.debate*1000*(.4+Math.random()*.5))*SPD});
   viewAll({s:'day'});
-  await narrate(N('debate',{d:H.day})+recap());
+  await narrate(N('debate',{d:H.day})+storyDay()+recap());
   const hum=()=>alive().filter(p=>!p.bot);
   const dur=(hum().length?H.settings.debate:15)*1000*(H.dayEv==='proces'?.5:1);
   const end=Date.now()+dur*SPD;
-  let next=Date.now()+(2500+Math.random()*3000)*SPD;let said=0;
+  let next=Date.now()+(3000+Math.random()*3000)*SPD;let said=0;
   while(Date.now()<end&&!H.skip){
     H.timer=fmt((end-Date.now())/SPD);renderTimer();
     bots().forEach(b=>{if(b.alive&&!b.readyVote&&Date.now()>b.rvAt)b.readyVote=true});
-    if(Date.now()>=next){const bs=bots().filter(b=>b.alive&&b.id!==H.silenced);if(bs.length&&said<bs.length*3){botSpeak(pickSpeaker(bs));said++}next=Date.now()+(5000+Math.random()*7000)*SPD}
+    const humanTalking=Object.values(H.talking||{}).some(t=>Date.now()-t<20000);
+    if(!humanTalking&&H.reactQ.length){const f=H.reactQ.shift();await f();next=Math.max(next,Date.now()+3500*SPD)}
+    else if(!humanTalking&&Date.now()>=next){const bs=bots().filter(b=>b.alive&&b.id!==H.silenced);if(bs.length&&said<bs.length*2){botSpeak(pickSpeaker(bs));said++;await (H.lastTalk||Promise.resolve())}next=Date.now()+(4500+Math.random()*6000)*SPD}
     if(hum().length&&alive().every(p=>p.readyVote||(!p.bot&&!p.connected)))break;
     await rawSleep(250);
   }
-  H.timer='';
+  H.timer='';H.talking={};H.bubble=null;
 }
 function pickSpeaker(bs){const w=bs.map(b=>({b,w:{bavard:2.2,discret:.4,parano:1.3}[b.pers]||1}));let r=Math.random()*w.reduce((s,x)=>s+x.w,0);for(const x of w){r-=x.w;if(r<=0)return x.b}return bs[0]}
 function recap(){
@@ -705,6 +794,8 @@ function recap(){
   if(dead.length){const acc=H.accus.filter(a=>a.from===dead[0].id&&!a.def).map(a=>P(a.to)).filter(p=>p.alive);
     if(acc.length)bits.push(` Étrange… ${dead[0].name} soupçonnait ${acc[acc.length-1].name} avant de mourir.`)}
   if(H.cards.length&&Math.random()<.5)bits.push(" N'oubliez pas les cartes indices gagnées !");
+  const lq=(H.questLog||[]).filter(e=>e.day===H.day).pop();
+  if(lq){const ko=lq.rows.filter(r=>r.fail&&!r.absent&&P(r.id).alive);if(ko.length&&ko.length<=3)bits.push(` Pendant la quête, ${listFr(ko.map(r=>r.name))} ${ko.length>1?'ont':'a'} échoué… maladresse ou sabotage ?`)}
   return bits.length?rnd(bits):'';
 }
 function fmt(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -712,7 +803,7 @@ function fmt(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+
 /* ---- JOUR : VOTE ---- */
 async function vote(){
   H.phase='vote';H.skip=false;H.curVotes={};H.silenced=null;render();
-  await narrate(N('vote'));
+  await narrate(storyVote());
   const a=alive();const voters=a.filter(p=>!p.idiotOut);
   const jobs=voters.map(p=>ask(p,'vote',{title:'Qui veux-tu éliminer ?',opts:ids(a.filter(x=>x!==p))},75000,()=>null).then(v=>{H.curVotes[p.id]=v;render()}));
   await Promise.all(jobs);
@@ -722,11 +813,13 @@ async function vote(){
   const tally={};votes.forEach(([f,t])=>tally[t]=(tally[t]||0)+(H.rigged&&P(f).role==='loup'?2:1));
   if(H.raven&&P(H.raven).alive)tally[H.raven]=(tally[H.raven]||0)+2;
   H.rigged=false;H.raven=null;
-  H.voteShow=tally;H.phase='votes';render();
+  H.voteShow=tally;H.phase='votes';H.tab='votes';render();
   if(fog)feed(`🌫️ Votes anonymes : ${Object.entries(tally).map(([t,n])=>`${P(t).name} (${n})`).join(', ')}`,null,'vote');
   else votes.forEach(([f,t])=>feed(`🗳️ ${P(f).name} → ${P(t).name}`,null,'vote'));
   SND.drum();
   await narrate("Voici les résultats du vote.");
+  if(!fog){const sp=shuffle(votes.filter(([f])=>P(f).bot&&P(f).lastVote)).slice(0,3);
+    for(const [f,t] of sp){const b=P(f);const line=`Je vote contre ${P(t).name}. ${b.lastVote.why||''}`.trim();await talk(b,line)}}
   await sleep(2500);
   if(!Object.keys(tally).length){await narrate("Personne n'a voté. Le village reste indécis.");return}
   const m=Math.max(...Object.values(tally));const top=Object.keys(tally).filter(k=>tally[k]===m);
@@ -765,6 +858,7 @@ async function checkEnd(){
   sendPlayers();SND.stop();if(w==='loups')SND.howl();else SND.win();
   humans().forEach(p=>{const won=w==='amoureux'?!!(p.lover&&p.alive):w==='village'?ROLES[p.role].team==='village':w==='loups'?p.role==='loup':false;setView(p,{s:'end',text:txt,won})});
   await narrate(txt);
+  await narrate(storyEnd(w));
   return true;
 }
 function newGame(){
@@ -802,13 +896,13 @@ function botDecide(b,kind,d){
     if(d.death){const t=topSus(b,opts);if(t&&(b.known[t.id]==='loup'||((b.sus[t.id]||0)>2.2&&Math.random()<.5)))kill=t.id}
     return {save,kill};
   }
-  if(kind==='vote')return botVote(b,opts).id;
+  if(kind==='vote'){const t=botVote(b,opts);b.lastVote={t:t.id,why:reasonFor(b,t),day:H.day};return t.id}
   if(kind==='raven'){if(Math.random()<.2)return null;const t=topSus(b,opts);return t?t.id:null}
   if(kind==='pick3'){const t=topSus(b,opts);const rest=shuffle(opts.filter(p=>p!==t&&!b.known[p.id]));const g=[t,...rest,...shuffle(opts)].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);return g.map(p=>p.id)}
   if(kind==='silence')return (wolfPick(b,opts)||rnd(opts)).id;
   if(kind==='faux'){const w=opts.filter(p=>p.role==='loup').sort((x,y)=>(H.dayAccus?.[y.id]||0)-(H.dayAccus?.[x.id]||0));return (w[0]||rnd(opts)).id}
   if(kind==='quest'&&d.quest.type==='code'){const g=codeGuess(b);const sab=b.role==='loup'&&Math.random()<.4;return {code:sab?g.split('').reverse().join('')+'':g,sab:false,t:5000+Math.random()*9000}}
-  if(kind==='quest'){const q=d.quest;const sab=b.role==='loup'&&Math.random()<.4;const ok=sab?Math.floor(Math.random()*q.need):(Math.random()<.88?q.need+(Math.random()<.5?1:0):q.need-1);return {ok:Math.min(ok,3),sab:false,t:2000+Math.random()*8000}}
+  if(kind==='quest'){const q=d.quest;const sab=b.role==='loup'&&Math.random()<.35;const ok=sab?Math.floor(Math.random()*q.need):(Math.random()<.88?q.need+(Math.random()<.5?1:0):q.need-1);return {ok:Math.max(0,Math.min(ok,3)),sab:false,t:3000+Math.random()*9000}}
   if(kind==='lantern'){const un=opts.filter(p=>!b.known[p.id]);return (topSus(b,un.length?un:opts)||rnd(opts)).id}
   if(kind==='spy')return Math.random()<.4?'spy':'sleep';
   return null;
@@ -829,7 +923,7 @@ function register(from,k,to,wolf){
   const day=H.day;
   if(k==='accuse'){H.accus.push({day,from,to});H.dayAccus[to]=(H.dayAccus[to]||0)+1;
     bots().forEach(b=>{if(b.id!==to&&b.sus[from]<2)b.sus[to]=(b.sus[to]||0)+.35});
-    const tb=P(to);if(tb.bot&&tb.alive&&Math.random()<.8)setTimeout(()=>{if(H.phase==='debate'&&tb.alive)botSpeak(tb,'selfdef')},(1500+Math.random()*2500)*SPD)}
+    const tb=P(to);if(tb.bot&&tb.alive&&H.phase==='debate'&&Math.random()<.85&&!(H.reactQ||[]).some(f=>f.who===tb.id)){const f=()=>botReply(tb,P(from));f.who=tb.id;(H.reactQ=H.reactQ||[]).push(f)}}
   if(k==='defend'){H.accus.push({day,from,to,def:true});bots().forEach(b=>{if(b.id!==to)b.sus[to]=(b.sus[to]||0)-.25})}
   if(k==='seer'){
     const other=Object.keys(H.claimedSeer).find(x=>x!==from&&P(x).alive);
@@ -840,7 +934,7 @@ function register(from,k,to,wolf){
     if(wolf){H.dayAccus[to]=(H.dayAccus[to]||0)+2;
       // un loup bot accusé par une "voyante" peut contre-attaquer
       const t=P(to);const wb=bots().filter(x=>x.alive&&x.role==='loup');
-      if(t.role==='loup'&&wb.length&&!other&&Math.random()<.5){const liar=rnd(wb);setTimeout(()=>{if(H.phase==='debate'&&liar.alive&&!H.claimedSeer[liar.id]){announce(liar,'phrase',null,1);setTimeout(()=>{if(H.phase==='debate'&&liar.alive)announce(liar,'seer',from,true)},1500*SPD)}},(2500+Math.random()*3000)*SPD)}
+      if(t.role==='loup'&&wb.length&&!other&&Math.random()<.5){const liar=rnd(wb);(H.reactQ=H.reactQ||[]).push(async()=>{if(H.phase==='debate'&&liar.alive&&!H.claimedSeer[liar.id]){await talk(liar,"C'est faux ! C'est MOI la vraie Voyante.");announce(liar,'seer',from,true);await H.lastTalk}})}
     }
   }
   if(k==='innocent')bots().forEach(b=>{if(b.id!==from)b.sus[from]=(b.sus[from]||0)-.08});
@@ -872,11 +966,27 @@ function reasonFor(b,t){
   if(b.pers==='parano')ev.push(`${t.name} me regarde bizarrement depuis ce matin.`,`${t.name} chuchote trop, je n'aime pas ça.`);
   if(b.pers==='suiveur'&&(H.dayAccus?.[t.id]||0)>0)ev.push(`Tout le monde le soupçonne, il doit bien y avoir une raison.`);
   if(ev.length&&Math.random()<.8)return rnd(ev);
-  return rnd(REASONS);
+  const gen=["Il est beaucoup trop calme.","Il accuse tout le monde au hasard.","Mon intuition ne me trompe jamais.","Il défend un peu trop les autres.","Je n'aime pas sa façon de se justifier."];
+  if((H.votesHist||[]).length)gen.push("Son vote d'hier est louche.");
+  const lq=(H.questLog||[]).slice(-1)[0];if(lq){const r=lq.rows.find(r=>r.id===t.id);if(r&&r.fail&&!r.absent)gen.push(`Il a raté la quête, ${r.ok} sur ${lq.n}… bizarre.`,`Il a raté la quête, c'est peut-être lui le saboteur.`)}
+  return rnd(gen);
 }
 
 /* ---- annonces : même format pour les humains et les bots (impossible de les distinguer) ---- */
+function talk(b,text){ // bulle + voix du bot
+  return speak(text,b.voice,()=>{H.bubble={id:b.id,av:b.av,name:b.name,text};render()}).then(()=>{if(H.bubble&&H.bubble.id===b.id&&H.bubble.text===text){H.bubble=null;render()}});
+}
+function sentence(b,k,t,extra){
+  const n=t&&t.name;
+  if(k==='accuse')return rnd([`Je pense que c'est ${n}.`,`Moi, je vote contre ${n}.`,`${n}, tu nous caches quelque chose.`,`Ouvrez les yeux : ${n} est un loup.`])+(extra?' '+extra:'');
+  if(k==='defend')return rnd([`Je fais confiance à ${n}.`,`Laissez ${n} tranquille, je le crois innocent.`,`${n} est avec nous, j'en suis presque sûr.`])+(extra?' '+extra:'');
+  if(k==='seer')return `Écoutez-moi ! Je suis la Voyante, et j'ai vu que ${n} est ${extra?'un loup-garou':'innocent'} !`;
+  if(k==='phrase')return PHRASES[extra];
+  if(k==='msg')return extra;
+  return '';
+}
 function announce(p,k,to,extra){
+  if(p.bot&&(k==='accuse'||k==='defend'||k==='seer'||k==='phrase')){const t=to&&P(to);const line=sentence(p,k,t,k==='seer'?extra:(k==='phrase'?extra:extra));p.lastLine=line;H.lastTalk=talk(p,line)}
   const sig=k+'|'+to+'|'+extra;if(p.bot&&p.lastSig===sig&&k!=='seer'){if(k==='accuse'){extra=null;if(p.lastSig===k+'|'+to+'|null')return}else return}p.lastSig=k+'|'+to+'|'+extra;
   const t=to&&P(to);const N=`<b>${esc(p.av)} ${esc(p.name)}</b>`;
   if(k==='accuse')feed(`👉 ${N} accuse <b>${esc(t.name)}</b> !${extra?` « ${esc(extra)} »`:''}`,p.id);
@@ -886,6 +996,59 @@ function announce(p,k,to,extra){
   if(k==='phrase')feed(`💬 ${N} : « ${esc(PHRASES[extra])} »`,p.id);
   if(k==='phrase'&&SELF_IDX.includes(extra))register(p.id,'innocent');
   else if(k!=='phrase')register(p.id,k,to,extra);
+}
+async function botReply(b,acc){
+  if(!b.alive||!acc)return;
+  if(b.id===H.silenced)return;
+  const key=H.day+'|'+acc.id;b.replied=b.replied||{};if(b.replied[key])return;b.replied[key]=1;
+  let line;
+  const counter=(b.role==='loup'||(b.sus[acc.id]||0)>1)&&Math.random()<.7;
+  if(counter){const why=reasonFor(b,acc);line=rnd([`Moi ? ${acc.name}, c'est plutôt toi qui es louche.`,`Tiens donc… ${acc.name} m'accuse. Comme par hasard.`,`${acc.name}, tu essaies de détourner l'attention ?`,`Je retourne la question à ${acc.name}.`])+(why.includes(acc.name)?' '+why:'');register(b.id,'accuse',acc.id)}
+  else line=rnd(["Moi ? Je suis un simple villageois, je vous le jure !",`${acc.name}, tu te trompes de cible. Regarde plutôt les votes d'hier.`,"Vous perdez du temps avec moi, le loup est ailleurs.","Si vous m'éliminez, vous allez le regretter…",`${acc.name}, je n'ai rien fait de suspect, cite-moi un seul fait !`,"Je comprends qu'on doute, mais vous faites erreur."]);
+  feed(`💬 <b>${esc(b.av)} ${esc(b.name)}</b> : « ${esc(line)} »`,b.id);
+  await talk(b,line);
+}
+async function botAnswer(b,asker){ // un humain pose une question à un bot
+  if(!b.alive)return;
+  const others=alive().filter(p=>p!==b);
+  const t=b.role==='loup'?botVote(b,others):topSus(b,others);
+  let line;
+  if(b.lastVote&&P(b.lastVote.t)&&Math.random()<.5)line=`${asker.name}, hier j'ai voté contre ${P(b.lastVote.t).name}. ${b.lastVote.why||''}`;
+  else if(t&&t===asker){const w=reasonFor(b,t);line=`${asker.name}, franchement, c'est toi que je soupçonne.`+(w.includes(t.name)?' '+w:'')}
+  else if(t)line=`${asker.name}, moi je soupçonne ${t.name}. ${reasonFor(b,t)}`;
+  else line="Honnêtement, je n'en sais rien.";
+  feed(`💬 <b>${esc(b.av)} ${esc(b.name)}</b> : « ${esc(line)} »`,b.id);
+  await talk(b,line);
+}
+/* ---- ce que disent les humains au micro : le jeu comprend les prénoms et les mots-clés ---- */
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,"'");
+function hearSpeech(p,text){
+  text=String(text||'').slice(0,300).trim();if(!text||!p.alive)return;
+  feed(`🗣️ <b>${esc(p.av)} ${esc(p.name)}</b> : « ${esc(text)} »`,p.id,'speech');
+  H.bubble={id:p.id,av:p.av,name:p.name,text,human:true};render();
+  setTimeout(()=>{if(H.bubble&&H.bubble.text===text){H.bubble=null;render()}},6000);
+  if(H.phase!=='debate'||p.id===H.silenced)return;
+  const t=norm(text);
+  const named=alive().filter(x=>x!==p&&new RegExp('(^|[^a-z])'+norm(x.name).replace(/[.*+?^${}()|[\]\\]/g,'')+'([^a-z]|$)').test(t));
+  const notWolf=/(n'?est pas|pas (un |le )?|jamais (un )?)loup/.test(t);
+  const wolfW=!notWolf&&/(loup|suspect|louche|ment(eur|euse|ir|\b)|coupable|elimin|contre|accuse|bizarre|cache|vire|degage|traitre)/.test(t);
+  const goodW=notWolf||/(innocent|confiance|villageois|gentil|avec nous|crois en|defend|laisse[zr]? .* tranquille)/.test(t);
+  const askW=/(pourquoi|qu'?est-ce|explique|t'?en penses|tu penses|qui (tu|vous)|comment|tu crois)/.test(t)||/\?/.test(text);
+  if(/je suis (la )?voyante/.test(t)&&named[0]){announceSilent(p,'seer',named[0].id,wolfW||/est (un )?loup/.test(t));return}
+  if(!named.length&&/(je suis innocent|c'?est pas moi|ce n'?est pas moi|je suis (un )?(simple )?villageois|je suis pas (un )?loup)/.test(t)){register(p.id,'innocent');return}
+  named.forEach(x=>{
+    if(askW&&x.bot&&!/loup/.test(t)){const f=()=>botAnswer(x,p);f.who=x.id;H.reactQ.unshift(f);return}
+    if(goodW)register(p.id,'defend',x.id);
+    else if(wolfW||named.length===1&&!askW)register(p.id,'accuse',x.id);
+  });
+  // un autre bot rebondit parfois sur l'accusation
+  if(named.length&&wolfW&&!(askW&&!/loup/.test(t))&&Math.random()<.45){const x=named[0];const others=bots().filter(b=>b.alive&&b!==x&&b.id!==H.silenced);const b=rnd(others);
+    if(b)H.reactQ.push(async()=>{const agree=b.role==='loup'?x.role!=='loup':(b.sus[x.id]||0)>.8;const line=agree?`Je suis d'accord avec ${p.name}. ${reasonFor(b,x)}`:`Je ne suis pas d'accord, ${p.name}. Je ne crois pas que ${x.name} soit un loup.`;
+      register(b.id,agree?'accuse':'defend',x.id);feed(`💬 <b>${esc(b.av)} ${esc(b.name)}</b> : « ${esc(line)} »`,b.id);await talk(b,line)})}
+}
+function announceSilent(p,k,to,extra){ // l'humain l'a déjà dit à voix haute : on l'inscrit sans le répéter
+  const t=P(to);if(k==='seer')feed(`🔮 <b>${esc(p.name)}</b> affirme être la Voyante : <b>${esc(t.name)}</b> est ${extra?'un LOUP-GAROU':'innocent'}.`,p.id,'claim');
+  register(p.id,k,to,extra);
 }
 function botSpeak(b,mode){
   if(!b.alive||H.phase!=='debate')return;
@@ -903,11 +1066,13 @@ function fresh(b,pool){b.said=b.said||[];let f=pool.filter(i=>!b.said.includes(i
 
 /* ---- actions des humains pendant le débat ---- */
 function humanAct(p,d){
+  if(d.k==='speech'){hearSpeech(p,d.text);return}
   if(d.k==='code'&&H.phase==='quest'&&H.quest&&H.quest.type==='code'&&p.alive){codeSay(p,+d.d);return}
   if(H.phase!=='debate'||!p.alive)return;
   if(p.id===H.silenced){send(p,{t:'info',title:'🤫 Silence !',text:"Un sort des loups t'empêche de parler aujourd'hui."});return}
   const now=Date.now();if(p.lastAct&&now-p.lastAct<3000)return;p.lastAct=now;
   if(d.k==='phrase'){const i=+d.i;if(PHRASES[i])announce(p,'phrase',null,i);return}
+  if(d.k==='innocent'){announce(p,'phrase',null,0);return}
   if(d.k==='msg'){const m=String(d.m||'').replace(/\s+/g,' ').trim().slice(0,90);if(m)announce(p,'msg',null,m);return}
   const t=d.target&&P(d.target);if(!t||!t.alive||t===p)return;
   if(d.k==='accuse')announce(p,'accuse',t.id,REASONS[+d.r]||null);
@@ -930,22 +1095,29 @@ function draw(){
   if(H.phase==='vote')ctrl=`<button class="btn ghost sm" onclick="cancelPending(['vote'])">Clore le vote</button><span class="mut">${Object.keys(H.curVotes||{}).length}/${alive().length} votes</span>`;
   if(H.phase==='nightact'||H.phase==='witch')ctrl=`<button class="btn ghost sm" onclick="cancelPending()">⏭ Accélérer la nuit</button>`;
   if(H.phase==='quest')ctrl=`<span class="mut">${Object.keys(H.quest?.done||{}).length}/${alive().length} ont terminé la quête</span><button class="btn ghost sm" onclick="cancelPending(['quest'])">Arrêter la quête</button>`;
-  if(H.phase==='end')ctrl=`<button class="btn" onclick="newGame()">Nouvelle partie 🔁</button>`;
+  if(H.phase==='end'){ctrl=`<button class="btn" onclick="newGame()">Nouvelle partie 🔁</button>`;}
   const cards=H.players.map(p=>{
     const showRole=!p.alive||H.phase==='end'||p.idiotOut;
     const done=(H.phase==='quest'&&H.quest&&H.quest.done[p.id])||(H.phase==='vote'&&H.curVotes&&p.id in H.curVotes)||(H.phase==='roles'&&p.ready)||(H.phase==='debate'&&p.readyVote);
     const vb=H.voteShow&&H.voteShow[p.id]?`<div class="vb">${H.voteShow[p.id]}</div>`:'';
-    return `<div class="pc ${p.alive?'':'dead'} ${H.hl===p.id?'hl':''}">${vb}${done?'<div class="done">✅</div>':''}<div class="av">${esc(p.av)}</div><div class="nm">${esc(p.name)}</div>${p.bot&&H.phase==='end'?'<div class="bot">🤖 c\'était un bot</div>':''}${showRole?`<div class="rl">${ROLES[p.role].e} ${ROLES[p.role].n}${H.phase==='end'&&p.lover?' 💘':''}</div>`:''}</div>`}).join('');
+    return `<div class="pc ${p.alive?'':'dead'} ${H.hl===p.id?'hl':''} ${H.bubble&&H.bubble.id===p.id?'talk':''}">${vb}${done?'<div class="done">✅</div>':''}<div class="av">${esc(p.av)}</div><div class="nm">${esc(p.name)}</div>${p.bot&&H.phase==='end'?'<div class="bot">🤖 c\'était un bot</div>':''}${showRole?`<div class="rl">${ROLES[p.role].e} ${ROLES[p.role].n}${H.phase==='end'&&p.lover?' 💘':''}</div>`:''}</div>`}).join('');
   const comp=Object.entries((H.comp||[]).reduce((o,r)=>(o[r]=(o[r]||0)+1,o),{})).map(([r,n])=>`<span class="chip">${ROLES[r].e} ${n>1?n+' × ':''}${ROLES[r].n}</span>`).join('');
   const fe=H.feed.slice(-40).reverse().map(f=>`<div class="fe ${f.kind}">${f.text}</div>`).join('')||'<div class="mut">Les échanges du village s\'afficheront ici.</div>';
+  const tab=H.tab||'journal';
+  const vt=(H.votesHist||[]).slice().reverse().map(h=>{const e=Object.entries(h.votes||{});const el=H.players.find(p=>p.cause==='vote'&&p.deathDay===h.day);
+    return `<div class="vday"><h4>Jour ${h.day}${el?` → ${esc(el.name)} éliminé (${ROLES[el.role].e} ${ROLES[el.role].n})`:''}</h4>${e.length?e.map(([f,t])=>`<div class="vline">${esc(P(f)?.av)} <b>${esc(P(f)?.name)}</b> → ${esc(P(t)?.name)}${P(t)&&!P(t).alive?` <span class="mut">(${ROLES[P(t).role].e})</span>`:''}</div>`).join(''):'<div class="mut">Votes anonymes (brouillard)</div>'}</div>`}).join('')||'<div class="mut">Aucun vote pour l\'instant.</div>';
+  const qrows=(r,e)=>r.map(x=>`<div class="qr-row ${x.fail?'ko':''}"><span>${x.fail?'❌':'✅'} ${esc(x.av)} ${esc(x.name)}</span><span>${x.absent?'absent':e.type==='code'?`n°${x.pos+1} : annonce ${x.said??'—'}${e.code&&x.said!==undefined&&+e.code[x.pos]!==x.said?' 🤥':''}`:`${x.ok}/${e.n}${x.t?' · '+x.t+' s':''}`}</span></div>`).join('');
+  const qt=(H.questLog||[]).slice().reverse().map(e=>`<div class="vday"><h4>Jour ${e.day} · ${esc(e.title)}${e.code?' · code '+e.code:''}</h4>${qrows(e.rows,e)}</div>`).join('')||'<div class="mut">Aucune quête pour l\'instant.</div>';
+  const side=`<div class="tabs">${[['histoire','📖 Histoire'],['journal','📜 Journal'],['votes','🗳️ Votes'],['quetes','🏆 Quêtes']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="H.tab='${k}';render()">${l}</button>`).join('')}</div><div class="feed">${tab==='votes'?vt:tab==='quetes'?qt:tab==='histoire'?((H.story||[]).slice().reverse().map(x=>`<div class="fe sys">${x.d?`<b>${x.d===0?'':'Jour '+x.d}</b> · `:''}${esc(x.t)}</div>`).join('')||'<div class="mut">L\'histoire commence…</div>'):fe}</div>`;
+  const bub=H.bubble?`<div class="bubble ${H.bubble.human?'human':''}"><div class="bav">${esc(H.bubble.av)}</div><div><div class="bnm">${esc(H.bubble.name)}</div><div class="btx">${esc(H.bubble.text)}</div></div></div>`:`<div class="narr card">${esc(H.narr)}</div>`;
   const endBox=H.phase==='end'?`<div class="end card"><div class="big">${{village:'🏡',loups:'🐺',amoureux:'💘',personne:'🕯️'}[H.ended]}</div><h2 class="ti">${{village:'Victoire du village',loups:'Victoire des loups',amoureux:'Victoire des amoureux',personne:'Village désert'}[H.ended]}</h2></div>`:'';
-  const qbox=(H.phase==='quest'||H.phase==='questres')&&H.quest?`<div class="card" style="text-align:center"><h2 class="ti">${esc(H.quest.title)}</h2><div class="mut">${esc(H.quest.rule)}</div><div class="mut">Échecs tolérés pour le village : <b>${Math.floor(alive().length/5)}</b></div>${H.quest.result?`<div class="big" style="font-size:48px">✅ ${H.quest.result.okN} · ❌ ${H.quest.result.fails}</div>`:'<div style="margin-top:8px">Tout le monde joue sur son téléphone… 🐺 Attention, les loups peuvent saboter !</div>'}</div>`:'';
+  const qbox=(H.phase==='quest'||H.phase==='questres')&&H.quest?`<div class="card" style="text-align:center"><h2 class="ti">${esc(H.quest.title)}</h2><div class="mut">${esc(H.quest.rule)}</div><div class="mut">${H.quest.type==='code'?'Réussite si au moins la moitié du village trouve le bon code.':`Échecs tolérés pour le village : <b>${Math.floor(alive().length/5)}</b>`}</div>${H.quest.result?`<div class="big" style="font-size:48px">✅ ${H.quest.result.okN} · ❌ ${H.quest.result.fails}</div><div style="text-align:left;columns:2;column-gap:10px">${qrows(H.quest.result.rows,H.questLog[H.questLog.length-1])}</div>`:'<div style="margin-top:8px">Tout le monde joue sur son téléphone… Les scores de chacun seront affichés : qui ratera exprès ? 🐺</div>'}</div>`:'';
   const cbox=(H.cards||[]).length?`<div class="card"><h3 style="margin:0 0 8px">🃏 Cartes indices du village</h3>${H.cards.map(c=>`<div class="fe claim">${c.e} <b>${esc(c.n)}</b> : ${esc(c.text)}</div>`).join('')}</div>`:'';
   if(H.phase==='end')H.cards.forEach(c=>{if(c.fake&&!c.text.includes('FAUSSE'))c.text+=' (🎭 FAUSSE CARTE des loups !)'});
   el.innerHTML=`<div class="top"><div class="moon" style="font-size:44px">${ph[0]}</div><h1 class="ti">${ph[1]}</h1><button class="btn ghost sm" onclick="H.settings.voice^=1;render()" title="Voix">${H.settings.voice?'🗣️':'🤐'}</button><button class="btn ghost sm" onclick="SND.music^=1;SND.music?SND.amb(document.body.classList.contains('day')?'day':'night'):SND.stop();render()" title="Musique">${SND.music?'🎵':'🔇'}</button><div class="timer" id="tm">${H.timer||''}</div></div>
   <div class="comp">${comp}</div>
-  <div class="stage"><div style="display:grid;gap:14px;align-content:start">${endBox}${qbox}<div class="narr card">${esc(H.narr)}</div><div class="grid">${cards}</div><div class="ctrl">${ctrl}</div>${cbox}</div>
-  <div class="card"><h3 style="margin:0 0 10px">📜 Le village parle</h3><div class="feed">${fe}</div></div></div>`;
+  <div class="stage"><div style="display:grid;gap:14px;align-content:start">${endBox}${qbox}${bub}<div class="grid">${cards}</div><div class="ctrl">${ctrl}</div>${cbox}</div>
+  <div class="card">${side}</div></div>`;
 }
 function lobbyHTML(){
   const hs=humans();const n=Math.max(H.settings.target,hs.length);const nb=Math.max(0,H.settings.target-hs.length);
@@ -1056,7 +1228,7 @@ function roleCard(){
   return `<div class="rolecard ${R.team}"><div class="e">${R.e}</div><h2 class="ti">${R.n}</h2><div class="mut">Camp : ${R.team==='loups'?'les Loups-Garous':'le Village'}</div><div>${R.d}</div>${extra}</div>`;
 }
 function plist(roles){return `<div class="card"><div class="chips">${C.players.map(p=>`<span class="chip" style="${p.alive===false?'opacity:.5':''}">${esc(p.av)} ${esc(p.name)}${p.bot?' 🤖':''}${p.role&&(roles||p.alive===false)?' · '+ROLES[p.role].e:''}</span>`).join('')}</div></div>`}
-function feedHTML(){return `<div class="card pfeed"><div class="feed" style="max-height:40vh">${C.feed.slice(-12).reverse().map(f=>`<div class="fe ${f.kind||''}">${f.text}</div>`).join('')||'<div class="mut">Rien pour l\'instant.</div>'}</div></div>`}
+function feedHTML(){return `<div class="card pfeed"><div class="feed" style="max-height:40vh">${C.feed.slice(-6).reverse().map(f=>`<div class="fe ${f.kind||''}">${f.text}</div>`).join('')||'<div class="mut">Rien pour l\'instant.</div>'}</div></div>`}
 function pbtns(opts,multi){return `<div class="pick">${opts.map(id=>{const p=pn(id);return `<button class="${C.sel.includes(id)?'on':''}" onclick="selP('${id}',${multi||1})"><span class="a">${esc(p.av)}</span><span>${esc(p.name)}${p.bot?' 🤖':''}</span></button>`}).join('')}</div>`}
 function selP(id,n){if(C.sent)return;if(n===1)C.sel=[id];else{C.sel=C.sel.includes(id)?C.sel.filter(x=>x!==id):[...C.sel,id].slice(-n)}prender()}
 function answer(v){if(C.sent)return;C.sent=true;csend({t:'ans',rid:C.ask.rid,v});prender()}
@@ -1085,11 +1257,11 @@ function askHTML(){
 let qTimer=null;
 function questHTML(){
   const a=C.ask,q=a.quest,s=C.qs;
-  const sab=a.wolf?`<button class="btn ghost sm" style="opacity:.7" onclick="C.qs.sab=!C.qs.sab;prender()">${s.sab?'🐺 Sabotage activé (discret)':'🐺 Saboter en douce'}</button>`:'';
+  const sab='';
   const prog=`<div class="note">${q.type==='reflexe'?'Manche':'Question'} ${Math.min(s.i+1,q.items.length)} / ${q.items.length}</div>`;
   if(C.sent||s.phase==='done'){if(q.type==='code')return `<div class="center"><div class="big">🔐</div><h2 class="ti">Code envoyé : ${esc(s.code||'—')}</h2><div class="mut">Résultat quand tout le monde aura répondu…</div></div>`;
     return `<div class="center"><div class="big">${s.sab?'🐺':s.ok>=q.need?'✅':'❌'}</div><h2 class="ti">${s.sab?'Sabotage envoyé…':s.ok>=q.need?'Quête réussie pour toi !':'Raté…'}</h2><div class="mut">${s.ok} / ${q.items.length} · Attends les autres villageois…</div></div>`}
-  if(s.phase==='intro')return `<div class="center" style="margin-top:2vh"><h2 class="ti">${esc(q.title)}</h2><div class="card">${esc(q.rule)}</div><button class="btn" onclick="qGo()">C'est parti !</button>${sab}${a.wolf?'<div class="note">Tu es loup : joue le jeu pour passer inaperçu, ou rate exprès / sabote pour priver le village de sa carte.</div>':''}</div>`;
+  if(s.phase==='intro')return `<div class="center" style="margin-top:2vh"><h2 class="ti">${esc(q.title)}</h2><div class="card">${esc(q.rule)}</div><button class="btn" onclick="qGo()">C'est parti !</button>${sab}${a.wolf?'<div class="note">🐺 Tu es loup : réussis pour passer inaperçu, ou rate exprès pour faire échouer la quête… mais attention, tout le monde verra ton score !</div>':''}<div class="note">Les résultats de chacun seront affichés sur le plateau.</div></div>`;
   if(q.type==='reflexe'){
     const bg={wait:'var(--blood)',go:'var(--vil)',rres:'var(--card)'}[s.phase];
     const txt={wait:'Attends le vert…',go:'TOUCHE !',rres:s.msg}[s.phase];
@@ -1099,7 +1271,7 @@ function questHTML(){
     const said=C.feed.filter(f=>f.kind==='code').map(f=>`<div class="fe">${f.text}</div>`).join('')||'<div class="mut">Personne n\'a encore parlé…</div>';
     const cl=a.clue;
     return `<h2 class="ti" style="font-size:24px;text-align:center">🔐 Code secret à ${q.L} chiffres</h2>
-    <div class="card" style="text-align:center;font-size:20px">Ton indice : le chiffre n°<b>${cl.pos+1}</b> est <b style="font-size:30px;color:var(--gold)">${cl.d}</b>${a.wolf?'<div class="note">Tu es loup : tu peux annoncer un faux chiffre pour tromper le village…</div>':''}</div>
+    <div class="card" style="text-align:center;font-size:20px">Ton indice : le chiffre n°<b>${cl.pos+1}</b> est <b style="font-size:30px;color:var(--gold)">${cl.d}</b>${a.wolf?'<div class="note">Tu es loup : tu peux annoncer un faux chiffre… mais si la quête réussit, le vrai code sera révélé et ton mensonge aussi !</div>':''}</div>
     ${s.said===undefined?`<div class="mut" style="text-align:center">Annonce ton chiffre aux autres (n°${cl.pos+1}) :</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${[0,1,2,3,4,5,6,7,8,9].map(d=>`<button class="btn ghost sm" onclick="C.qs.said=${d};csend({t:'act',k:'code',d:${d}});prender()">${d}</button>`).join('')}</div>`:`<div class="sent">Tu as annoncé : ${s.said}</div>`}
     <div class="card pfeed"><div class="mut" style="margin-bottom:6px">Annonces du village</div><div class="feed" style="max-height:28vh">${said}</div></div>
     <input id="codein" inputmode="numeric" maxlength="${q.L}" placeholder="Code ?" value="${esc(s.code||'')}" oninput="C.qs.code=this.value.replace(/\D/g,'')" style="text-align:center;font-size:28px;letter-spacing:.3em">
@@ -1133,10 +1305,30 @@ function dayHTML(){
     ${a==='accuse'&&C.sel.length?`<div class="mut">Pourquoi ? (facultatif)</div><div style="display:grid;gap:6px">${REASONS.map((r,i)=>`<button class="btn ghost sm" style="text-align:left" onclick="doAct('accuse',false,${i})">${esc(r)}</button>`).join('')}</div>`:''}
     ${a==='seer'?`<div class="acts"><button ${C.sel.length?'':'disabled'} onclick="doAct('seer',true)">🐺 C'est un loup</button><button ${C.sel.length?'':'disabled'} onclick="doAct('seer',false)">😇 Innocent</button></div>`:`<button class="btn" ${C.sel.length?'':'disabled'} onclick="doAct('${a}')">Annoncer</button>`}
     <button class="btn ghost sm" onclick="C.act=null;prender()">Retour</button>`}
-  return `<div class="center" style="margin-top:0"><div class="big" style="font-size:54px">☀️</div><h2 class="ti" style="font-size:24px">Le village débat</h2><div class="mut">Parlez entre vous ! Tes annonces s'affichent sur le plateau et influencent les bots.</div></div>
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const mic=SR?`<button class="btn ${C.talking?'red':''}" style="min-height:86px;font-size:22px" onclick="micToggle()">${C.talking?'⏹️ J\'ai fini de parler':'🎤 Appuie, puis parle'}</button>
+    ${C.talking?`<div class="card" style="text-align:center;font-size:18px">${esc(C.heard||'Je t\'écoute…')}</div>`:'<div class="note">Dis par exemple : « Je pense que Gaston est un loup » ou « Margot, pourquoi tu as voté contre moi ? ». Les bots comprennent et te répondent.</div>'}${C.micErr?`<div class="note" style="color:var(--blood)">Micro : ${esc(C.micErr)}</div>`:''}`
+    :'<div class="note">Ton téléphone ne permet pas la reconnaissance vocale : utilise les boutons ci-dessous.</div>';
+  return `<div class="center" style="margin-top:0"><h2 class="ti" style="font-size:24px">☀️ Le village débat</h2><div class="mut">Parlez à voix haute ! Pour que les bots t'entendent, utilise le micro.</div></div>
+  ${mic}
   <div class="acts"><button onclick="C.act='accuse';C.sel=[];prender()">👉 Accuser</button><button onclick="C.act='defend';C.sel=[];prender()">🤝 Défendre</button><button onclick="doAct('innocent')">😇 Je suis innocent</button><button onclick="C.act='seer';C.sel=[];prender()">🔮 Je suis la Voyante…</button><button style="grid-column:1/-1" onclick="C.act='phrase';prender()">💬 Écrire ou dire une phrase…</button></div>
   ${cardsHTML()}<button class="btn" onclick="csend({t:'readyVote'});this.disabled=true;this.textContent='✋ Prêt à voter'">✋ Je suis prêt à voter</button>${feedHTML()}`;
 }
+/* ---- micro : le téléphone écoute et transmet le texte au plateau ---- */
+let REC=null,recSent=false,recTimer=null;
+function micToggle(){if(C.talking)micStop();else micStart()}
+function micStart(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+  try{REC=new SR();REC.lang='fr-FR';REC.interimResults=true;REC.continuous=true;REC.maxAlternatives=1}catch(e){C.micErr='indisponible';prender();return}
+  C.heard='';C.micErr='';recSent=false;
+  REC.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';C.heard=t.trim();prender()};
+  REC.onerror=e=>{if(e.error==='not-allowed')C.micErr="autorise l'accès au micro dans ton navigateur";else if(e.error!=='no-speech'&&e.error!=='aborted')C.micErr=e.error;prender()};
+  REC.onend=()=>micDone();
+  try{REC.start();C.talking=true;csend({t:'talking',on:true});buzz();clearTimeout(recTimer);recTimer=setTimeout(micStop,25000)}catch(e){C.micErr='déjà en cours';}
+  prender();
+}
+function micStop(){clearTimeout(recTimer);try{REC&&REC.stop()}catch(e){}setTimeout(micDone,1500)}
+function micDone(){if(recSent)return;recSent=true;C.talking=false;csend({t:'talking',on:false});const t=(C.heard||'').trim();if(t)csend({t:'act',k:'speech',text:t.slice(0,300)});prender()}
 function doAct(k,wolf,r){csend({t:'act',k,target:C.sel[0]||null,wolf:!!wolf,r:r??null});C.act=null;C.sel=[];prender()}
 function sendMsg(){const e=$('#msgin');const m=(e?e.value:'').trim();if(!m)return;csend({t:'act',k:'msg',m});C.act=null;prender()}
 function joinGo(){
