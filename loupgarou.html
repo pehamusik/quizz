@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1e">
+<title>Loups-Garous — Le Village</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+/* Ambiance : village la nuit (bleu nuit, lune dorée, rouge sang) / le jour (ciel chaud) */
+:root{--bg:#0b0f1e;--bg2:#141a30;--card:#1a2140;--line:#2c3560;--ink:#f3efe2;--mut:#a3a9c4;--gold:#f5c451;--blood:#d6334a;--wolf:#c0392b;--vil:#3fa46a;--sky:#2e6fd8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 70% at 50% -10%,#24305e 0%,var(--bg) 65%) fixed,var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:hidden;transition:background .8s}
+body.day{--bg:#2a1d14;--bg2:#3a2a1c;--card:#4a3524;--line:#6b4e34;background:radial-gradient(120% 70% at 50% -10%,#e9a24c 0%,#8a4a24 45%,#2a1d14 100%) fixed}
+.ti{font-family:"Cinzel Decorative",Georgia,serif;font-weight:900;letter-spacing:.02em;line-height:1.05;margin:0}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:46px;color:inherit;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn{background:var(--gold);color:#2a1a00;font-weight:800;padding:12px 24px;font-size:clamp(16px,1.4vw,22px);box-shadow:0 5px 0 #a87d1c}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d1c}
+.btn.red{background:var(--blood);color:#fff;box-shadow:0 5px 0 #8b1d2e}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.sm{padding:8px 14px;font-size:15px;min-height:40px}
+input{font:inherit;font-size:20px;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);width:100%}
+.card{background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line);border-radius:20px;padding:18px}
+.mut{color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.moon{font-size:64px;filter:drop-shadow(0 0 30px #f5c45188)}
+
+/* ===== PLATEAU ===== */
+#host{min-height:100vh;display:flex;flex-direction:column;padding:clamp(12px,2vw,28px);gap:16px}
+.lobby{display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.2fr);gap:20px;align-items:start}
+.qrbox{background:#fff;border-radius:20px;padding:14px;display:grid;place-items:center;max-width:340px;margin:auto}
+.qrbox svg{width:100%;height:auto;display:block}
+.code{font-family:"Cinzel Decorative",serif;font-size:clamp(34px,5vw,64px);color:var(--gold);text-align:center;letter-spacing:.15em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600}
+.tog{background:var(--bg2);border:2px solid var(--line);border-radius:999px;padding:6px 14px;min-height:42px;font-weight:600}
+.tog.on{background:var(--gold);color:#2a1a00;border-color:var(--gold)}
+.set{display:grid;gap:14px}
+.set h3{margin:0 0 6px;font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.step{display:flex;align-items:center;gap:12px}
+.step b{font-size:32px;min-width:44px;text-align:center}
+.step button{width:46px;background:var(--bg2);border:2px solid var(--line);font-size:22px;font-weight:800}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top .ti{font-size:clamp(24px,3vw,44px)}
+.timer{margin-left:auto;font-family:"Cinzel Decorative",serif;font-size:clamp(24px,3vw,40px);color:var(--gold);min-width:80px;text-align:right}
+.stage{display:grid;grid-template-columns:1fr minmax(260px,340px);gap:16px;flex:1}
+.narr{font-size:clamp(20px,2.4vw,36px);font-weight:800;text-align:center;min-height:2.6em;display:grid;place-items:center;padding:10px;text-wrap:balance}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(96px,10vw,140px),1fr));gap:10px}
+.pc{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center;position:relative;transition:.3s}
+.pc .av{font-size:clamp(30px,3.4vw,48px);line-height:1.1}
+.pc .nm{font-weight:800;font-size:clamp(13px,1.2vw,18px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .rl{font-size:12px;color:var(--gold);margin-top:2px}
+.pc .bot{font-size:12px;opacity:.8}
+.pc.dead{opacity:.45;filter:grayscale(.8)}
+.pc.dead .av::after{content:"💀";position:absolute;top:4px;right:6px;font-size:20px}
+.pc.hl{border-color:var(--blood);box-shadow:0 0 24px #d6334a88;transform:scale(1.05)}
+.pc .vb{position:absolute;top:-10px;left:-8px;background:var(--blood);color:#fff;border-radius:999px;font-weight:800;min-width:30px;height:30px;display:grid;place-items:center;font-size:16px}
+.pc .off{font-size:11px;color:var(--blood)}
+.pc .done{position:absolute;top:4px;left:6px;font-size:14px}
+.feed{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow:auto;padding-right:4px}
+.fe{background:var(--bg2);border-radius:12px;padding:8px 12px;font-size:15px}
+.fe b{color:var(--gold)}
+.fe.sys{background:transparent;border:1px dashed var(--line);color:var(--ink);opacity:.85}
+.fe.claim{border:1px solid var(--gold)}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.big{font-size:clamp(40px,7vw,96px);text-align:center}
+.end{text-align:center;display:grid;gap:14px;justify-items:center}
+.comp{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+@media (max-width:820px){.lobby,.stage{grid-template-columns:1fr}.feed{max-height:34vh}}
+
+/* ===== TÉLÉPHONE ===== */
+#phone{max-width:560px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));gap:14px}
+.pbar{display:flex;align-items:center;gap:10px}
+.pbar .me{font-weight:800;font-size:18px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmain{flex:1;display:flex;flex-direction:column;gap:14px}
+.center{text-align:center;display:grid;gap:12px;justify-items:center;margin-top:6vh}
+.avs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.avs button{font-size:28px;background:var(--bg2);border:2px solid var(--line);padding:4px;min-height:50px}
+.avs button.on{border-color:var(--gold);background:#3a3216}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pick button{background:var(--card);border:2px solid var(--line);padding:10px;display:flex;align-items:center;gap:8px;text-align:left;font-weight:700;min-height:58px}
+.pick button .a{font-size:28px}
+.pick button.on{border-color:var(--gold);background:#3a3216}
+.pick button.wolfmate{border-style:dashed}
+.rolecard{border-radius:24px;padding:26px 18px;text-align:center;background:linear-gradient(160deg,var(--card),var(--bg2));border:2px solid var(--gold);display:grid;gap:10px}
+.rolecard .e{font-size:88px;line-height:1}
+.rolecard.loups{border-color:var(--wolf);box-shadow:0 0 40px #c0392b55}
+.rolecard.back{border-style:dashed;cursor:pointer;min-height:260px;place-items:center}
+.sheet{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:20}
+.sheet>div{max-width:480px;width:100%;display:grid;gap:12px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts button{background:var(--card);border:2px solid var(--line);font-weight:700;padding:10px}
+.pfeed .fe{font-size:14px}
+.sent{color:var(--vil);font-weight:800;text-align:center}
+.note{font-size:14px;color:var(--mut);text-align:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--blood);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:30}
+</style>
+</head>
+<body>
+<div id="host" class="hidden"></div>
+<div id="phone" class="hidden"></div>
+
+<script>
+/* ================= COMMUN ================= */
+const Q=new URLSearchParams(location.search);
+const ROOM=(Q.get('room')||'').toUpperCase();
+const SPD=Q.get('fast')?(+Q.get('fast')||0.03):1;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms*SPD));
+const rawSleep=ms=>new Promise(r=>setTimeout(r,ms));
+const AVATARS=['🧔','👵','👨‍🦳','👩‍🦰','🧑‍🦱','👩‍🌾','🧓','👱‍♀️','👨‍🍳','👩‍🎨','🧙','🧝','🤠','👩‍🔧','🕵️','👨‍🎤','🧛','🧚','🐻','🐸','🦉','🐱','🐼','🐰'];
+const ROLES={
+ loup:{n:'Loup-Garou',e:'🐺',team:'loups',d:"Chaque nuit, avec les autres loups, tu choisis une victime. Le jour, fais-toi passer pour un innocent villageois."},
+ villageois:{n:'Villageois',e:'🧑‍🌾',team:'village',d:"Tu n'as aucun pouvoir, mais ton vote compte. Observe, débats et démasque les loups."},
+ voyante:{n:'Voyante',e:'🔮',team:'village',d:"Chaque nuit, tu découvres le vrai rôle d'un joueur. Partage ce que tu sais… sans te faire dévorer."},
+ sorciere:{n:'Sorcière',e:'🧪',team:'village',d:"Tu as une potion de vie (sauver la victime des loups) et une potion de mort (éliminer quelqu'un). Une seule fois chacune."},
+ chasseur:{n:'Chasseur',e:'🏹',team:'village',d:"Si tu meurs, tu tires une dernière balle et tu emportes quelqu'un avec toi."},
+ cupidon:{n:'Cupidon',e:'💘',team:'village',d:"La première nuit, tu désignes deux amoureux. Si l'un meurt, l'autre meurt de chagrin."},
+ salvateur:{n:'Salvateur',e:'🛡️',team:'village',d:"Chaque nuit, tu protèges un joueur contre les loups (jamais deux fois de suite le même)."},
+ corbeau:{n:'Corbeau',e:'🐦‍⬛',team:'village',d:"Chaque nuit, tu peux désigner un joueur : au prochain vote, il commencera avec 2 voix contre lui."},
+ renard:{n:'Renard',e:'🦊',team:'village',d:"Chaque nuit, tu flaires trois joueurs : tu sais s'il y a au moins un loup parmi eux. Si tu ne flaires aucun loup, tu perds ton flair."},
+ ancien:{n:'Ancien',e:'👴',team:'village',d:"Tu es coriace : tu survis à la première attaque des loups."},
+ idiot:{n:'Idiot du village',e:'🤪',team:'village',d:"Si le village vote contre toi, tu es gracié au dernier moment… mais tu perds ton droit de vote."},
+ petitefille:{n:'Petite Fille',e:'👧',team:'village',d:"La nuit, tu peux espionner les loups : tu apercevras peut-être l'un d'eux… mais s'ils te repèrent, c'est toi qu'ils dévorent !"},
+};
+const SPECIALS=['voyante','sorciere','cupidon','salvateur','petitefille','chasseur','corbeau','renard','ancien','idiot'];
+const PHRASES=["Je suis innocent, je vous le jure !","Arrêtez de m'accuser, vous perdez votre temps.","Si vous m'éliminez, vous allez le regretter…","Regardez plutôt qui m'accuse !","Qui a voté contre la dernière victime ?","Les loups sont parmi nous, ouvrez l'œil.","Je n'ai aucune piste pour l'instant…","Quelqu'un a une info à partager ?","La Voyante, c'est le moment de parler !","Je trouve qu'il y a quelqu'un de bien trop calme…","Votez avec moi, je suis sûr de mon coup.","Je ne fais confiance à personne ce soir."];
+const SELF_IDX=[0,1,2,3],GEN_IDX=[4,5,6,7,8,9,10,11];
+const REASONS=["Son vote d'hier est louche.","Il défend un peu trop les autres.","Il est beaucoup trop calme.","Il accuse tout le monde au hasard.","La carte indice parle de lui.","Il a été bizarre pendant la quête…","Il a annoncé un chiffre suspect au code secret.","Mon intuition ne me trompe jamais."];
+const PERS=['logique','parano','suiveur','bavard','discret'];
+
+/* ---- banques pour les quêtes ---- */
+const QUIZ=[["Quelle est la capitale de l'Espagne ?","Madrid","Barcelone","Séville","Valence"],["Combien de pattes a une araignée ?","8","6","10","12"],["Quelle planète est surnommée la planète rouge ?","Mars","Vénus","Jupiter","Saturne"],["Quel animal est le roi de la jungle ?","Le lion","Le tigre","L'éléphant","Le gorille"],["Combien y a-t-il de jours dans une année bissextile ?","366","365","364","367"],["Dans quelle ville se trouve la tour Eiffel ?","Paris","Lyon","Marseille","Lille"],["Quelle couleur obtient-on avec du bleu et du jaune ?","Vert","Violet","Orange","Marron"],["Quel est le plus grand océan du monde ?","Pacifique","Atlantique","Indien","Arctique"],["Combien de joueurs dans une équipe de foot sur le terrain ?","11","10","12","9"],["Qui a peint la Joconde ?","Léonard de Vinci","Picasso","Van Gogh","Monet"],["Quel est le cri du loup ?","Il hurle","Il brame","Il barrit","Il rugit"],["Quelle est la capitale de l'Italie ?","Rome","Milan","Venise","Naples"],["Combien de côtés a un hexagone ?","6","5","8","7"],["Quel fruit est jaune et courbé ?","La banane","Le citron","La poire","La mangue"],["Quel est le plus long fleuve de France ?","La Loire","La Seine","Le Rhône","La Garonne"],["En quelle année l'homme a-t-il marché sur la Lune ?","1969","1959","1979","1989"],["Quel instrument a 6 cordes en général ?","La guitare","Le violon","La harpe","Le piano"],["Combien de minutes dans une heure ?","60","100","30","90"],["Quel pays a la forme d'une botte ?","L'Italie","La Grèce","L'Espagne","Le Portugal"],["Quel est l'animal le plus rapide sur terre ?","Le guépard","Le lion","L'antilope","Le cheval"],["De quelle couleur est le ciel par beau temps ?","Bleu","Vert","Gris","Violet"],["Quelle est la monnaie utilisée en France ?","L'euro","Le franc","Le dollar","La livre"],["Combien font 7 × 8 ?","56","54","48","64"],["Qui chante « La Bohème » ?","Charles Aznavour","Johnny Hallyday","Jacques Brel","Édith Piaf"],["Quel légume fait pleurer quand on le coupe ?","L'oignon","La carotte","Le poireau","La tomate"],["Quelle est la capitale de la Belgique ?","Bruxelles","Liège","Anvers","Bruges"],["Combien de continents compte-t-on habituellement ?","5","4","7","6"],["Quel oiseau ne vole pas ?","L'autruche","Le pigeon","L'aigle","Le moineau"],["Dans quel sport utilise-t-on une raquette et un volant ?","Le badminton","Le tennis","Le squash","Le ping-pong"],["Quel est le personnage moustachu de Nintendo ?","Mario","Sonic","Link","Pac-Man"],["Quelle est la saison la plus froide ?","L'hiver","L'automne","Le printemps","L'été"],["Combien de cartes dans un jeu classique ?","52","54","32","48"],["Quel gaz respirons-nous pour vivre ?","L'oxygène","L'azote","L'hélium","Le carbone"],["Quelle ville est la capitale de la Somme ?","Amiens","Abbeville","Lille","Beauvais"],["Quel est le féminin de « loup » ?","La louve","La loupe","La loutre","La lupine"],["Combien de semaines dans une année ?","52","48","50","56"],["Quel est le plus grand animal du monde ?","La baleine bleue","L'éléphant","La girafe","Le requin blanc"],["Quel métal est attiré par un aimant ?","Le fer","L'or","L'aluminium","Le cuivre"],["Qui a écrit « Les Misérables » ?","Victor Hugo","Émile Zola","Molière","Balzac"],["Quelle est la langue la plus parlée au Brésil ?","Le portugais","L'espagnol","Le brésilien","L'anglais"],["Combien de zéros dans un million ?","6","5","7","9"],["Quel astre éclaire la nuit ?","La Lune","Le Soleil","Mars","Vénus"],["Quel dessert breton est fin et rond ?","La crêpe","Le flan","Le far","Le clafoutis"],["Que fabrique l'abeille ?","Du miel","Du lait","De la soie","De la cire seulement"],["Combien de lettres dans l'alphabet français ?","26","24","28","25"],["Quel est le symbole chimique de l'eau ?","H2O","CO2","O2","NaCl"],["Quelle est la capitale du Canada ?","Ottawa","Toronto","Montréal","Vancouver"],["Combien de cordes a un violon ?","4","5","6","3"],["Quel animal produit la laine ?","Le mouton","La vache","La chèvre","Le cochon"],["Dans quel pays se trouvent les pyramides de Gizeh ?","L'Égypte","Le Mexique","Le Pérou","La Grèce"],["Combien d'heures dans une journée ?","24","12","20","36"],["Quel est l'hymne national français ?","La Marseillaise","Le Chant des partisans","Douce France","La Vie en rose"],["Quelle fête célèbre-t-on le 14 juillet ?","La fête nationale","Noël","Pâques","La fête de la musique"],["Combien de pieds pour un alexandrin ?","12","10","8","14"],["Quelle couleur obtient-on avec du rouge et du blanc ?","Rose","Orange","Violet","Marron"],["Quel est le plus haut sommet des Alpes ?","Le mont Blanc","Le Cervin","L'Everest","Le Vignemale"],["Combien de joueurs dans une équipe de rugby à XV ?","15","11","13","12"],["Quelle reine a été guillotinée en 1793 ?","Marie-Antoinette","Catherine de Médicis","Anne d'Autriche","Joséphine"],["Combien de faces a un dé classique ?","6","8","4","12"],["Quel animal est le symbole de la France ?","Le coq","L'aigle","Le lion","L'ours"],["Quel est le petit du cheval ?","Le poulain","Le veau","Le chevreau","L'ânon"],["Quelle est la capitale de l'Allemagne ?","Berlin","Munich","Francfort","Hambourg"],["Quel est le contraire de « nocturne » ?","Diurne","Lunaire","Sombre","Matinal"],["Combien de pattes a un insecte ?","6","8","4","10"],["Quelle note vient après « do » ?","Ré","Mi","Si","Fa"],["Quel super-héros est surnommé l'homme chauve-souris ?","Batman","Superman","Spider-Man","Iron Man"],["Quelle boisson chaude est faite avec des grains torréfiés ?","Le café","Le thé","La tisane","Le chocolat"],["Combien de mois ont 31 jours ?","7","6","5","8"],["Qui est le meilleur ami d'Astérix ?","Obélix","Idéfix","Panoramix","Abraracourcix"],["Quel organe pompe le sang ?","Le cœur","Les poumons","Le foie","L'estomac"],["Quel pays a pour capitale Lisbonne ?","Le Portugal","L'Espagne","Le Brésil","L'Italie"],["Combien de points vaut un essai au rugby ?","5","3","7","4"],["De quelle couleur est la robe d'un zèbre ?","Noir et blanc","Marron et blanc","Gris","Noir et jaune"],["Quel est le plus petit nombre premier ?","2","1","3","0"],["Quel fleuve traverse Paris ?","La Seine","La Loire","Le Rhône","La Marne"],["Quelle forme a un panneau STOP ?","Octogone","Triangle","Rond","Carré"],["Quel dessert est composé de couches de pâte feuilletée et de crème ?","Le mille-feuille","L'éclair","Le paris-brest","Le baba"],["Combien de doigts sur deux mains ?","10","8","12","5"],["Quel métier exerce un boulanger ?","Il fait du pain","Il répare des voitures","Il soigne les animaux","Il coupe les cheveux"]];
+const INTRUS=[[["Pomme","Poire","Fraise"],"Carotte"],[["Chien","Chat","Lapin"],"Sapin"],[["Rouge","Vert","Bleu"],"Rapide"],[["Guitare","Piano","Batterie"],"Pinceau"],[["Paris","Lyon","Marseille"],"Madrid"],[["Lundi","Mardi","Jeudi"],"Juillet"],[["Football","Tennis","Rugby"],"Échecs"],[["Lion","Tigre","Panthère"],"Requin"],[["Avion","Hélicoptère","Fusée"],"Sous-marin"],[["Pied","Main","Bras"],"Chaussure"],[["Mars","Vénus","Jupiter"],"Lune"],[["Rose","Tulipe","Marguerite"],"Chêne"],[["Fourchette","Couteau","Cuillère"],"Casserole"],[["Euro","Dollar","Yen"],"Mètre"],[["Corbeau","Pigeon","Aigle"],"Chauve-souris"],[["Été","Hiver","Printemps"],"Midi"],[["Violon","Harpe","Guitare"],"Trompette"],[["Baleine","Dauphin","Phoque"],"Thon"],[["Tomate","Fraise","Cerise"],"Banane"],[["Sorcière","Voyante","Chasseur"],"Loup-Garou"],[["Marteau","Tournevis","Scie"],"Saladier"],[["Lyon","Marseille","Lille"],"Bruxelles"],[["Vache","Chèvre","Brebis"],"Loup"],[["Mercure","Saturne","Neptune"],"Soleil"],[["Croissant","Baguette","Brioche"],"Camembert"],[["Hiver","Neige","Glace"],"Plage"],[["Triangle","Carré","Cercle"],"Cube"],[["Ski","Luge","Snowboard"],"Surf"],[["Lune","Étoile","Soleil"],"Nuage"],[["Hibou","Chouette","Chauve-souris"],"Pigeon"],[["Bleu","Cyan","Turquoise"],"Rouge"],[["Mozart","Beethoven","Bach"],"Picasso"],[["Pain","Fromage","Vin"],"Savon"],[["Batterie","Tambour","Cymbale"],"Flûte"],[["Janvier","Mars","Mai"],"Mardi"]];
+QUIZ.push(...[["Quelle est la capitale du Japon ?", "Tokyo", "Kyoto", "Osaka", "Pékin"], ["Quelle est la capitale de l'Australie ?", "Canberra", "Sydney", "Melbourne", "Perth"], ["Quelle est la capitale du Maroc ?", "Rabat", "Casablanca", "Marrakech", "Fès"], ["Quelle est la capitale de la Suisse ?", "Berne", "Genève", "Zurich", "Lausanne"], ["Quelle est la capitale de l'Égypte ?", "Le Caire", "Alexandrie", "Louxor", "Assouan"], ["Quelle est la capitale de la Russie ?", "Moscou", "Saint-Pétersbourg", "Kiev", "Minsk"], ["Quelle est la capitale de l'Irlande ?", "Dublin", "Belfast", "Cork", "Galway"], ["Quelle est la capitale de la Norvège ?", "Oslo", "Stockholm", "Helsinki", "Copenhague"], ["Quelle est la capitale de la Grèce ?", "Athènes", "Sparte", "Thessalonique", "Corinthe"], ["Quelle est la capitale des États-Unis ?", "Washington", "New York", "Los Angeles", "Chicago"], ["Quelle est la capitale de l'Argentine ?", "Buenos Aires", "Santiago", "Lima", "Montevideo"], ["Quelle est la capitale du Mexique ?", "Mexico", "Cancún", "Guadalajara", "Monterrey"], ["Quelle est la capitale de la Pologne ?", "Varsovie", "Cracovie", "Prague", "Gdansk"], ["Quelle est la capitale de l'Autriche ?", "Vienne", "Salzbourg", "Innsbruck", "Graz"], ["Quelle est la capitale des Pays-Bas ?", "Amsterdam", "Rotterdam", "La Haye", "Utrecht"], ["Quelle est la capitale de la Suède ?", "Stockholm", "Oslo", "Göteborg", "Malmö"], ["Quelle est la capitale du Danemark ?", "Copenhague", "Oslo", "Aarhus", "Stockholm"], ["Quelle est la capitale de la Chine ?", "Pékin", "Shanghai", "Hong Kong", "Canton"], ["Quelle est la capitale de l'Inde ?", "New Delhi", "Bombay", "Calcutta", "Bangalore"], ["Quelle est la capitale de la Turquie ?", "Ankara", "Istanbul", "Izmir", "Antalya"], ["Quelle est la capitale du Sénégal ?", "Dakar", "Bamako", "Abidjan", "Saint-Louis"], ["Quelle est la capitale de l'Algérie ?", "Alger", "Oran", "Constantine", "Tunis"], ["Quelle est la capitale de la Tunisie ?", "Tunis", "Sfax", "Sousse", "Alger"], ["Quelle est la capitale du Royaume-Uni ?", "Londres", "Manchester", "Édimbourg", "Liverpool"], ["Quelle est la capitale de l'Écosse ?", "Édimbourg", "Glasgow", "Aberdeen", "Dundee"], ["Quelle est la capitale de la Corse ?", "Ajaccio", "Bastia", "Corte", "Calvi"], ["Dans quel pays se trouve Venise ?", "L'Italie", "La Grèce", "La Croatie", "L'Espagne"], ["Dans quel pays se trouve la ville de Marrakech ?", "Le Maroc", "L'Algérie", "La Tunisie", "L'Égypte"], ["Dans quel pays se trouve le Machu Picchu ?", "Le Pérou", "Le Mexique", "Le Chili", "La Bolivie"], ["Dans quel pays se trouve la statue de la Liberté ?", "Les États-Unis", "La France", "Le Canada", "L'Angleterre"], ["Dans quelle ville se trouve le Colisée ?", "Rome", "Athènes", "Naples", "Florence"], ["Dans quelle ville se trouve Big Ben ?", "Londres", "Dublin", "Paris", "Bruxelles"], ["Dans quelle ville se trouve la Sagrada Família ?", "Barcelone", "Madrid", "Séville", "Lisbonne"], ["Dans quelle ville se trouve le Manneken-Pis ?", "Bruxelles", "Amsterdam", "Lille", "Genève"], ["Dans quelle ville française se trouve la cathédrale la plus grande de France ?", "Amiens", "Paris", "Reims", "Chartres"], ["Quel pays est le plus grand du monde par sa superficie ?", "La Russie", "Le Canada", "La Chine", "Les États-Unis"], ["Quel pays a le plus d'habitants au monde ?", "L'Inde", "La Chine", "Les États-Unis", "L'Indonésie"], ["Quel est le plus long fleuve du monde ?", "Le Nil", "Le Rhin", "Le Danube", "La Seine"], ["Quel est le plus grand désert chaud du monde ?", "Le Sahara", "Le Gobi", "Le Kalahari", "L'Atacama"], ["Quelle est la plus haute montagne du monde ?", "L'Everest", "Le mont Blanc", "Le Kilimandjaro", "Le K2"], ["Sur quel continent se trouve le Kenya ?", "L'Afrique", "L'Asie", "L'Amérique du Sud", "L'Océanie"], ["Sur quel continent se trouve le Brésil ?", "L'Amérique du Sud", "L'Afrique", "L'Europe", "L'Asie"], ["Quelle mer borde Marseille ?", "La Méditerranée", "La Manche", "La mer du Nord", "L'océan Atlantique"], ["Quelle mer sépare la France de l'Angleterre ?", "La Manche", "La mer du Nord", "La Baltique", "La Méditerranée"], ["Quel océan borde la côte ouest de la France ?", "L'Atlantique", "Le Pacifique", "L'Indien", "L'Arctique"], ["Quel fleuve traverse Amiens ?", "La Somme", "La Seine", "L'Oise", "L'Authie"], ["Quel fleuve traverse Lyon avec la Saône ?", "Le Rhône", "La Loire", "La Seine", "La Garonne"], ["Quel fleuve traverse Bordeaux ?", "La Garonne", "La Dordogne", "La Loire", "Le Lot"], ["Quelle région française est célèbre pour ses châteaux sur la Loire ?", "Le Centre-Val de Loire", "La Bretagne", "L'Alsace", "La Normandie"], ["Quelle île française est surnommée l'île de Beauté ?", "La Corse", "La Réunion", "L'île de Ré", "Belle-Île"], ["Combien de départements compte la France métropolitaine ?", "96", "101", "95", "100"], ["Quel est le numéro du département de la Somme ?", "80", "59", "62", "60"], ["Quel est le numéro du département de Paris ?", "75", "92", "93", "78"], ["Dans quelle région se trouve Amiens ?", "Les Hauts-de-France", "La Normandie", "Le Grand Est", "L'Île-de-France"], ["Quelle ville est surnommée la Ville rose ?", "Toulouse", "Marseille", "Nice", "Montpellier"], ["Quelle ville est la capitale des Gaules ?", "Lyon", "Paris", "Marseille", "Vienne"], ["Quelle ville accueille le Festival de Cannes ?", "Cannes", "Nice", "Antibes", "Monaco"], ["Dans quelle ville se déroulent les 24 Heures automobiles ?", "Le Mans", "Spa", "Monaco", "Magny-Cours"], ["Quelle ville française est célèbre pour sa moutarde ?", "Dijon", "Lyon", "Reims", "Metz"], ["Quelle ville est célèbre pour son champagne ?", "Reims", "Bordeaux", "Cognac", "Colmar"], ["Quel monument parisien a été construit pour l'Exposition universelle de 1889 ?", "La tour Eiffel", "L'Arc de triomphe", "Le Sacré-Cœur", "Le Louvre"], ["Quel musée abrite la Joconde ?", "Le Louvre", "Orsay", "Beaubourg", "Le Prado"], ["Qui était le premier président de la Ve République ?", "Charles de Gaulle", "Georges Pompidou", "François Mitterrand", "Vincent Auriol"], ["En quelle année a eu lieu la prise de la Bastille ?", "1789", "1792", "1815", "1776"], ["En quelle année a commencé la Première Guerre mondiale ?", "1914", "1918", "1939", "1870"], ["En quelle année s'est terminée la Seconde Guerre mondiale ?", "1945", "1944", "1918", "1950"], ["En quelle année est tombé le mur de Berlin ?", "1989", "1991", "1979", "1961"], ["En quelle année Christophe Colomb a-t-il atteint l'Amérique ?", "1492", "1515", "1789", "1610"], ["Quel roi de France était surnommé le Roi-Soleil ?", "Louis XIV", "Louis XVI", "Henri IV", "François Ier"], ["Quel empereur français a perdu à Waterloo ?", "Napoléon Ier", "Napoléon III", "Charlemagne", "Louis XVIII"], ["Qui a été sacré empereur en l'an 800 ?", "Charlemagne", "Clovis", "Napoléon", "Jules César"], ["Quelle héroïne a libéré Orléans en 1429 ?", "Jeanne d'Arc", "Marie Curie", "Catherine de Médicis", "Aliénor d'Aquitaine"], ["Quel peuple a construit les pyramides de Gizeh ?", "Les Égyptiens", "Les Romains", "Les Grecs", "Les Mayas"], ["Quel célèbre bateau a coulé en 1912 ?", "Le Titanic", "Le Queen Mary", "Le Normandie", "Le Mayflower"], ["Qui a été le premier homme à marcher sur la Lune ?", "Neil Armstrong", "Buzz Aldrin", "Youri Gagarine", "Thomas Pesquet"], ["Qui a été le premier homme dans l'espace ?", "Youri Gagarine", "Neil Armstrong", "John Glenn", "Alan Shepard"], ["Quelle guerre a opposé le Nord et le Sud des États-Unis ?", "La guerre de Sécession", "La guerre de Cent Ans", "La guerre froide", "La guerre d'indépendance"], ["Combien de temps a duré la guerre de Cent Ans ?", "116 ans", "100 ans", "99 ans", "50 ans"], ["Quel peintre a coupé son oreille ?", "Van Gogh", "Picasso", "Monet", "Dalí"], ["Qui a peint « Les Nymphéas » ?", "Claude Monet", "Paul Cézanne", "Renoir", "Manet"], ["Qui a sculpté « Le Penseur » ?", "Auguste Rodin", "Michel-Ange", "Camille Claudel", "Bartholdi"], ["Qui a écrit « Le Petit Prince » ?", "Antoine de Saint-Exupéry", "Jules Verne", "Victor Hugo", "Marcel Pagnol"], ["Qui a écrit « Vingt mille lieues sous les mers » ?", "Jules Verne", "Alexandre Dumas", "Victor Hugo", "H. G. Wells"], ["Qui a écrit « Les Trois Mousquetaires » ?", "Alexandre Dumas", "Victor Hugo", "Balzac", "Flaubert"], ["Qui a écrit « Roméo et Juliette » ?", "Shakespeare", "Molière", "Racine", "Dickens"], ["Qui a écrit les fables « Le Corbeau et le Renard » ?", "Jean de La Fontaine", "Charles Perrault", "Molière", "Voltaire"], ["Qui a écrit « Le Petit Chaperon rouge » en français ?", "Charles Perrault", "Jean de La Fontaine", "Les frères Grimm", "Andersen"], ["Qui a écrit « Harry Potter » ?", "J. K. Rowling", "J. R. R. Tolkien", "Stephen King", "Roald Dahl"], ["Qui a écrit « Le Seigneur des anneaux » ?", "J. R. R. Tolkien", "C. S. Lewis", "J. K. Rowling", "George R. R. Martin"], ["Dans quelle ville Jules Verne a-t-il vécu ses 34 dernières années ?", "Amiens", "Nantes", "Paris", "Lille"], ["Quel auteur a écrit « L'Avare » ?", "Molière", "Racine", "Corneille", "Voltaire"], ["Qui a composé « Les Quatre Saisons » ?", "Vivaldi", "Mozart", "Bach", "Beethoven"], ["Quel compositeur est devenu sourd ?", "Beethoven", "Mozart", "Chopin", "Vivaldi"], ["Qui chante « Je te promets » ?", "Johnny Hallyday", "Michel Sardou", "Florent Pagny", "Patrick Bruel"], ["Qui chante « L'aventurier » ?", "Indochine", "Téléphone", "Noir Désir", "Les Rita Mitsouko"], ["Qui chante « Les lacs du Connemara » ?", "Michel Sardou", "Johnny Hallyday", "Joe Dassin", "Claude François"], ["Qui chante « Alexandrie Alexandra » ?", "Claude François", "Michel Sardou", "Joe Dassin", "Christophe"], ["Qui chante « Les Champs-Élysées » ?", "Joe Dassin", "Yves Montand", "Charles Aznavour", "Serge Gainsbourg"], ["Qui chante « Ne me quitte pas » ?", "Jacques Brel", "Georges Brassens", "Léo Ferré", "Charles Aznavour"], ["Qui chantait « La Vie en rose » ?", "Édith Piaf", "Dalida", "Barbara", "Juliette Gréco"], ["Qui chante « Femme like you » ?", "K-Maro", "Corneille", "Kendji Girac", "Matt Pokora"], ["Qui chante « Bella » ?", "Maître Gims", "Stromae", "Black M", "Soprano"], ["Qui chante « Alors on danse » ?", "Stromae", "David Guetta", "Bob Sinclar", "Maître Gims"], ["Qui chante « Tous les mêmes » ?", "Stromae", "Angèle", "Indila", "Zaz"], ["Qui chante « Dernière danse » ?", "Indila", "Zaz", "Louane", "Vitaa"], ["Qui chante « Je veux » ?", "Zaz", "Indila", "Louane", "Angèle"], ["Quel groupe a chanté « Bohemian Rhapsody » ?", "Queen", "The Beatles", "ABBA", "The Rolling Stones"], ["Quel groupe a chanté « Dancing Queen » ?", "ABBA", "Queen", "Boney M.", "Bee Gees"], ["Quel chanteur est surnommé le roi de la pop ?", "Michael Jackson", "Elvis Presley", "Prince", "Madonna"], ["Quel chanteur est surnommé le King ?", "Elvis Presley", "Michael Jackson", "Frank Sinatra", "Johnny Cash"], ["De quel pays viennent les Beatles ?", "L'Angleterre", "Les États-Unis", "L'Irlande", "L'Australie"], ["Quel instrument joue un batteur ?", "La batterie", "La basse", "Le clavier", "La trompette"], ["Combien de touches a un piano classique ?", "88", "76", "100", "64"], ["Combien de cordes a une guitare basse classique ?", "4", "6", "5", "3"], ["Quelle est la note de référence pour accorder un instrument ?", "Le la", "Le do", "Le sol", "Le mi"], ["Quel instrument à vent est en cuivre et à coulisse ?", "Le trombone", "La trompette", "Le saxophone", "La flûte"], ["Le saxophone est-il un instrument en bois ou en cuivre ?", "De la famille des bois", "De la famille des cuivres", "Une percussion", "Un instrument à cordes"], ["Combien de notes dans une gamme classique (do ré mi…) ?", "7", "8", "5", "12"], ["Qui a réalisé le film « Titanic » ?", "James Cameron", "Steven Spielberg", "Ridley Scott", "Luc Besson"], ["Qui a réalisé « E.T. l'extra-terrestre » ?", "Steven Spielberg", "George Lucas", "James Cameron", "Tim Burton"], ["Dans quel film entend-on « Que la Force soit avec toi » ?", "Star Wars", "Star Trek", "Matrix", "Avatar"], ["Comment s'appelle le lion du « Roi Lion » ?", "Simba", "Nala", "Scar", "Timon"], ["Quel acteur joue dans « Bienvenue chez les Ch'tis » avec Kad Merad ?", "Dany Boon", "Jean Dujardin", "Gad Elmaleh", "Omar Sy"], ["Dans quelle région se passe « Bienvenue chez les Ch'tis » ?", "Le Nord", "La Bretagne", "La Provence", "L'Alsace"], ["Quel acteur joue Driss dans « Intouchables » ?", "Omar Sy", "Jamel Debbouze", "Kad Merad", "Gad Elmaleh"], ["Comment s'appelle le chien de Tintin ?", "Milou", "Idéfix", "Rantanplan", "Pluto"], ["Qui est l'ami marin de Tintin ?", "Le capitaine Haddock", "Le professeur Tournesol", "Dupond", "Rastapopoulos"], ["Quel est le prénom de la souris de Disney ?", "Mickey", "Jerry", "Speedy", "Stuart"], ["Quel est le nom du cowboy de « Toy Story » ?", "Woody", "Buzz", "Andy", "Rex"], ["Comment s'appelle le poisson-clown de Pixar ?", "Nemo", "Dory", "Marin", "Gill"], ["Quel personnage vit dans un ananas sous la mer ?", "Bob l'éponge", "Patrick", "Carlo", "Nemo"], ["Quel est le vrai nom de Superman ?", "Clark Kent", "Bruce Wayne", "Peter Parker", "Tony Stark"], ["Quel est le vrai nom de Spider-Man ?", "Peter Parker", "Bruce Wayne", "Clark Kent", "Steve Rogers"], ["Comment s'appelle le sorcier ami de Harry Potter, aux cheveux roux ?", "Ron Weasley", "Neville Londubat", "Drago Malefoy", "Cedric Diggory"], ["Dans « Shrek », qu'est-ce que Shrek ?", "Un ogre", "Un troll", "Un géant", "Un lutin"], ["Quelle série met en scène une famille jaune ?", "Les Simpson", "Les Griffin", "South Park", "Les Pierrafeu"], ["Quel jeu vidéo met en scène des blocs à empiler qui tombent ?", "Tetris", "Pac-Man", "Minecraft", "Pong"], ["Dans quel jeu vidéo construit-on avec des cubes ?", "Minecraft", "Fortnite", "Tetris", "Zelda"], ["Quel est le hérisson bleu de Sega ?", "Sonic", "Mario", "Kirby", "Crash"], ["Comment s'appelle la princesse dans « Zelda » ?", "Zelda", "Peach", "Daisy", "Rosalina"], ["Quel Pokémon est jaune et électrique ?", "Pikachu", "Salamèche", "Bulbizarre", "Carapuce"], ["Combien de joueurs dans une équipe de basket sur le terrain ?", "5", "6", "7", "4"], ["Combien de joueurs dans une équipe de volley sur le terrain ?", "6", "5", "7", "9"], ["Combien de joueurs dans une équipe de handball sur le terrain ?", "7", "6", "11", "5"], ["Combien de sets faut-il gagner pour remporter un match de tennis masculin en Grand Chelem ?", "3", "2", "4", "5"], ["Quel tournoi de tennis se joue sur terre battue à Paris ?", "Roland-Garros", "Wimbledon", "L'US Open", "L'Open d'Australie"], ["Quelle course cycliste se termine sur les Champs-Élysées ?", "Le Tour de France", "Paris-Roubaix", "Le Giro", "La Vuelta"], ["Quelle couleur porte le leader du Tour de France ?", "Jaune", "Vert", "Rouge", "Blanc à pois rouges"], ["Combien de temps dure un match de foot (hors prolongations) ?", "90 minutes", "80 minutes", "100 minutes", "60 minutes"], ["Quel pays a gagné la Coupe du monde de football en 2018 ?", "La France", "La Croatie", "L'Allemagne", "Le Brésil"], ["Quel pays a gagné la Coupe du monde de football en 1998 ?", "La France", "Le Brésil", "L'Italie", "L'Argentine"], ["Quel joueur français était surnommé « Zizou » ?", "Zinédine Zidane", "Thierry Henry", "Michel Platini", "Kylian Mbappé"], ["Dans quel sport s'illustre Teddy Riner ?", "Le judo", "La boxe", "La lutte", "Le rugby"], ["Dans quel sport s'illustre Tony Parker ?", "Le basket", "Le tennis", "Le handball", "Le foot"], ["Dans quel sport utilise-t-on un club et une petite balle blanche ?", "Le golf", "Le hockey", "Le cricket", "Le polo"], ["Combien d'anneaux sur le drapeau olympique ?", "5", "4", "6", "7"], ["Tous les combien d'années ont lieu les Jeux olympiques d'été ?", "4 ans", "2 ans", "3 ans", "5 ans"], ["Dans quelle ville ont eu lieu les Jeux olympiques de 2024 ?", "Paris", "Londres", "Tokyo", "Los Angeles"], ["Au judo, quelle est la ceinture la plus haute parmi celles-ci ?", "Noire", "Marron", "Bleue", "Verte"], ["Combien de cases a un échiquier ?", "64", "36", "81", "100"], ["Quelle pièce des échecs se déplace en L ?", "Le cavalier", "Le fou", "La tour", "La dame"], ["Combien de joueurs le plus souvent au tarot ?", "4", "2", "6", "8"], ["Quel est l'animal le plus grand en hauteur ?", "La girafe", "L'éléphant", "L'autruche", "Le chameau"], ["Quel animal a une trompe ?", "L'éléphant", "Le rhinocéros", "L'hippopotame", "La girafe"], ["Combien de bosses a un dromadaire ?", "1", "2", "3", "0"], ["Quel est le petit de la vache ?", "Le veau", "Le poulain", "L'agneau", "Le cabri"], ["Quel est le petit de la brebis ?", "L'agneau", "Le chevreau", "Le veau", "Le porcelet"], ["Quel animal est connu pour changer de couleur ?", "Le caméléon", "Le lézard vert", "L'iguane", "La salamandre"], ["Quel animal dort la tête en bas ?", "La chauve-souris", "Le hibou", "Le singe", "Le koala"], ["Quel mammifère vit dans la mer et respire de l'air ?", "Le dauphin", "Le requin", "Le thon", "La raie"], ["Quel oiseau est le symbole de la paix ?", "La colombe", "Le rouge-gorge", "Le cygne", "L'aigle"], ["De quoi se nourrit principalement le panda ?", "De bambou", "De poisson", "De miel", "De fruits"], ["Combien de cœurs a une pieuvre ?", "3", "1", "2", "8"], ["Quel animal est le plus lent parmi ceux-ci ?", "Le paresseux", "Le chat", "Le lapin", "Le cheval"], ["Quel insecte produit de la soie ?", "Le ver à soie", "L'abeille", "La fourmi", "La guêpe"], ["Quel animal est le meilleur ami de l'homme selon l'expression ?", "Le chien", "Le chat", "Le cheval", "Le perroquet"], ["Comment appelle-t-on la maison du lapin sauvage ?", "Un terrier", "Un nid", "Une tanière", "Une ruche"], ["Comment appelle-t-on un groupe de loups ?", "Une meute", "Un troupeau", "Une harde", "Un essaim"], ["Quel animal hurle à la lune dans les histoires ?", "Le loup", "Le chien", "Le renard", "Le hibou"], ["Quel est le plus grand félin ?", "Le tigre", "Le lion", "Le jaguar", "Le léopard"], ["Combien de pattes a un crabe ?", "10", "8", "6", "12"], ["Quel animal pond des œufs : le canard ou le chat ?", "Le canard", "Le chat", "Aucun des deux", "Les deux"], ["Quel oiseau est réputé pour répéter les mots ?", "Le perroquet", "Le corbeau", "Le moineau", "Le merle"], ["Quelle planète est la plus proche du Soleil ?", "Mercure", "Vénus", "Mars", "La Terre"], ["Quelle est la plus grosse planète du système solaire ?", "Jupiter", "Saturne", "Neptune", "La Terre"], ["Quelle planète est célèbre pour ses anneaux ?", "Saturne", "Mars", "Vénus", "Mercure"], ["Combien de planètes dans le système solaire ?", "8", "9", "7", "10"], ["Combien de temps met la Terre pour faire le tour du Soleil ?", "Un an", "Un mois", "Un jour", "Une semaine"], ["Quelle est l'étoile la plus proche de la Terre ?", "Le Soleil", "L'étoile polaire", "Sirius", "Bételgeuse"], ["Que mesure un thermomètre ?", "La température", "La pression", "Le vent", "L'humidité"], ["À quelle température l'eau bout-elle (au niveau de la mer) ?", "100 °C", "90 °C", "80 °C", "120 °C"], ["À quelle température l'eau gèle-t-elle ?", "0 °C", "-10 °C", "10 °C", "4 °C"], ["Quel est l'organe le plus grand du corps humain ?", "La peau", "Le foie", "Le cerveau", "L'intestin"], ["Combien d'os a un adulte environ ?", "206", "150", "300", "412"], ["Combien de dents a un adulte, dents de sagesse comprises ?", "32", "28", "30", "36"], ["Quel organe permet de respirer ?", "Les poumons", "Le cœur", "Le foie", "Les reins"], ["De quelle couleur est le sang qui sort d'une coupure ?", "Rouge", "Bleu", "Violet", "Noir"], ["Quelle vitamine le soleil aide-t-il à fabriquer ?", "La vitamine D", "La vitamine C", "La vitamine A", "La vitamine B12"], ["Quelle scientifique a reçu deux prix Nobel et travaillait avec Pierre Curie ?", "Marie Curie", "Rosalind Franklin", "Ada Lovelace", "Simone Veil"], ["Qui a découvert la gravitation, selon la légende de la pomme ?", "Isaac Newton", "Albert Einstein", "Galilée", "Archimède"], ["Qui a inventé l'ampoule électrique moderne ?", "Thomas Edison", "Nikola Tesla", "Graham Bell", "Louis Pasteur"], ["Qui a inventé le vaccin contre la rage ?", "Louis Pasteur", "Marie Curie", "Alexander Fleming", "Robert Koch"], ["Qui a inventé le téléphone ?", "Graham Bell", "Edison", "Marconi", "Tesla"], ["Quels frères ont inventé le cinéma ?", "Les frères Lumière", "Les frères Wright", "Les frères Grimm", "Les frères Montgolfier"], ["Quels frères ont fait voler la première montgolfière ?", "Les frères Montgolfier", "Les frères Lumière", "Les frères Wright", "Les frères Dalton"], ["Quelle forme a la Terre ?", "Une sphère", "Un disque plat", "Un cube", "Un cylindre"], ["Quel est le symbole chimique de l'or ?", "Au", "Or", "Ag", "Fe"], ["Quel est le symbole chimique du fer ?", "Fe", "Fr", "Ir", "F"], ["Quel est le symbole chimique de l'oxygène ?", "O", "Ox", "Og", "Ö"], ["Combien de côtés a un triangle ?", "3", "4", "5", "6"], ["Combien de côtés a un pentagone ?", "5", "6", "4", "8"], ["Combien font 12 × 12 ?", "144", "124", "132", "154"], ["Combien font 15 + 27 ?", "42", "32", "43", "52"], ["Combien font 100 ÷ 4 ?", "25", "20", "40", "50"], ["Combien font 9 × 9 ?", "81", "72", "99", "89"], ["Combien de centimètres dans un mètre ?", "100", "10", "1000", "50"], ["Combien de grammes dans un kilo ?", "1000", "100", "10", "500"], ["Combien de secondes dans une minute ?", "60", "100", "30", "120"], ["Combien de jours dans le mois de février d'une année normale ?", "28", "29", "30", "31"], ["Combien de jours dans une semaine ?", "7", "5", "6", "8"], ["Combien de mois dans une année ?", "12", "10", "13", "11"], ["Quel est le chiffre romain pour 10 ?", "X", "V", "L", "C"], ["Quel est le chiffre romain pour 50 ?", "L", "C", "X", "D"], ["Combien font 3 au carré ?", "9", "6", "12", "27"], ["Quelle est la moitié de 250 ?", "125", "120", "150", "115"], ["Combien de minutes dans deux heures et demie ?", "150", "120", "130", "250"], ["Quel est le plus grand nombre : 0,9 ou 0,45 ?", "0,9", "0,45", "Ils sont égaux", "Impossible à dire"], ["Quel fromage est fabriqué en Normandie ?", "Le camembert", "Le roquefort", "Le comté", "Le reblochon"], ["Avec quel fromage fait-on la tartiflette ?", "Le reblochon", "Le camembert", "Le brie", "La mozzarella"], ["Quel plat est une spécialité alsacienne ?", "La choucroute", "La bouillabaisse", "Le cassoulet", "La ratatouille"], ["Quel plat est une spécialité de Marseille ?", "La bouillabaisse", "La choucroute", "La raclette", "Le cassoulet"], ["Quelle spécialité picarde est une crêpe garnie de jambon et champignons ?", "La ficelle picarde", "La flamiche", "Le welsh", "Le gâteau battu"], ["Quelle tarte aux poireaux est typique de Picardie ?", "La flamiche", "La quiche", "La tarte tatin", "La pissaladière"], ["De quel pays vient la pizza ?", "L'Italie", "La Grèce", "L'Espagne", "Les États-Unis"], ["De quel pays viennent les sushis ?", "Le Japon", "La Chine", "La Corée", "La Thaïlande"], ["De quel pays vient la paella ?", "L'Espagne", "Le Portugal", "L'Italie", "Le Mexique"], ["Avec quel fruit fait-on le cidre ?", "La pomme", "La poire", "Le raisin", "La prune"], ["Avec quel fruit fait-on le vin ?", "Le raisin", "La pomme", "La cerise", "La fraise"], ["Quel ingrédient principal compose le guacamole ?", "L'avocat", "La tomate", "Le concombre", "Le poivron"], ["Quelle céréale sert à faire le pop-corn ?", "Le maïs", "Le riz", "Le blé", "L'orge"], ["Quel est l'ingrédient de base de la mayonnaise avec l'huile ?", "Le jaune d'œuf", "La crème", "Le beurre", "Le lait"], ["Quel légume est orange et apprécié des lapins ?", "La carotte", "Le navet", "La betterave", "Le radis"], ["De quelle couleur est une pistache ?", "Verte", "Jaune", "Rouge", "Bleue"], ["Quel fruit a la peau couverte de petites graines ?", "La fraise", "La cerise", "La pêche", "La prune"], ["Quel est le fruit du chêne ?", "Le gland", "La noisette", "La châtaigne", "La noix"], ["Quel arbre perd ses aiguilles en hiver ?", "Le mélèze", "Le sapin", "L'épicéa", "Le pin"], ["Quel arbre donne les marrons non comestibles ?", "Le marronnier", "Le châtaignier", "Le chêne", "Le noisetier"], ["Quelle fleur est le symbole de l'amour ?", "La rose", "La tulipe", "Le muguet", "La marguerite"], ["Quelle fleur offre-t-on traditionnellement le 1er mai ?", "Le muguet", "La rose", "La jonquille", "Le lilas"], ["Quelle plante pique et pousse dans le désert ?", "Le cactus", "La fougère", "Le lierre", "Le trèfle"], ["Combien de feuilles a un trèfle porte-bonheur ?", "4", "3", "5", "2"], ["Quelle est la couleur du drapeau français, de gauche à droite ?", "Bleu, blanc, rouge", "Rouge, blanc, bleu", "Blanc, bleu, rouge", "Bleu, rouge, blanc"], ["Quelles sont les couleurs du drapeau italien ?", "Vert, blanc, rouge", "Bleu, blanc, rouge", "Rouge, jaune, rouge", "Vert, jaune, rouge"], ["Quel pays a une feuille d'érable sur son drapeau ?", "Le Canada", "La Suisse", "La Belgique", "L'Australie"], ["Quel pays a un soleil rouge sur fond blanc pour drapeau ?", "Le Japon", "La Chine", "La Corée du Sud", "Le Vietnam"], ["Quelle est la devise de la France ?", "Liberté, Égalité, Fraternité", "Paix et Travail", "Unité et Progrès", "Honneur et Patrie"], ["Quel est le symbole féminin de la République française ?", "Marianne", "Jeanne", "Gabrielle", "Sophie"], ["Quelle langue parle-t-on principalement au Québec ?", "Le français", "L'anglais", "L'espagnol", "Le portugais"], ["Combien de langues officielles compte la Suisse ?", "4", "2", "3", "1"], ["Dans quelle langue dit-on « Danke » pour merci ?", "L'allemand", "Le néerlandais", "Le suédois", "Le polonais"], ["Dans quelle langue dit-on « Gracias » ?", "L'espagnol", "L'italien", "Le portugais", "Le roumain"], ["Que veut dire « Hello » en français ?", "Bonjour", "Au revoir", "Merci", "S'il vous plaît"], ["Que signifie l'expression « avoir le cafard » ?", "Être triste", "Avoir faim", "Avoir peur des insectes", "Être en retard"], ["Que signifie « poser un lapin » ?", "Ne pas venir à un rendez-vous", "Faire un cadeau", "Courir vite", "Mentir"], ["Que signifie « avoir un poil dans la main » ?", "Être paresseux", "Être poilu", "Être généreux", "Être malade"], ["Que signifie « tomber dans les pommes » ?", "S'évanouir", "Tomber amoureux", "Faire la cueillette", "Se tromper"], ["Que signifie « coûter les yeux de la tête » ?", "Être très cher", "Faire mal aux yeux", "Être gratuit", "Être difficile à voir"], ["Que signifie « avoir la chair de poule » ?", "Avoir froid ou peur", "Avoir faim", "Être malade", "Être en colère"], ["Que signifie « appeler un chat un chat » ?", "Dire les choses franchement", "Aimer les chats", "Se tromper de nom", "Chuchoter"], ["Que signifie « être dans la lune » ?", "Être distrait", "Être astronaute", "Être fatigué", "Être heureux"], ["Quel est le pluriel de « cheval » ?", "Chevaux", "Chevals", "Chevaus", "Chevales"], ["Quel est le pluriel de « œil » ?", "Yeux", "Œils", "Œuils", "Yeus"], ["Quel est le contraire de « généreux » ?", "Avare", "Gentil", "Riche", "Calme"], ["Quel mot est un synonyme de « rapide » ?", "Véloce", "Lent", "Lourd", "Calme"], ["Combien de syllabes dans le mot « loup-garou » ?", "3", "2", "4", "5"], ["Quelle est la première lettre de l'alphabet grec ?", "Alpha", "Bêta", "Oméga", "Gamma"], ["Combien de couleurs dans un arc-en-ciel ?", "7", "5", "6", "9"], ["Quelle couleur obtient-on en mélangeant du rouge et du jaune ?", "Orange", "Vert", "Violet", "Rose"], ["Quelle couleur obtient-on en mélangeant du bleu et du rouge ?", "Violet", "Vert", "Orange", "Marron"], ["Quel jour suit le jeudi ?", "Le vendredi", "Le mercredi", "Le samedi", "Le mardi"], ["Quelle fête célèbre-t-on le 25 décembre ?", "Noël", "Pâques", "La Toussaint", "Le Nouvel An"], ["Quelle fête est associée aux citrouilles et aux déguisements ?", "Halloween", "Mardi gras", "Carnaval", "Pâques"], ["Quelle fête est associée aux œufs en chocolat ?", "Pâques", "Noël", "La Chandeleur", "L'Épiphanie"], ["À quelle fête mange-t-on des crêpes en février ?", "La Chandeleur", "Mardi gras", "Pâques", "L'Épiphanie"], ["Qu'est-ce qu'on cache dans une galette des rois ?", "Une fève", "Une pièce", "Une bague", "Un bonbon"], ["Qui apporte les cadeaux à Noël ?", "Le père Noël", "Le lapin de Pâques", "La petite souris", "Saint Nicolas en été"], ["Qui récupère les dents de lait des enfants en France ?", "La petite souris", "La fée Clochette", "Le marchand de sable", "Le père Fouettard"], ["Combien de nains dans « Blanche-Neige » ?", "7", "5", "6", "8"], ["Dans quel conte une citrouille se transforme en carrosse ?", "Cendrillon", "Blanche-Neige", "La Belle au bois dormant", "Raiponce"], ["Quel personnage voit son nez s'allonger quand il ment ?", "Pinocchio", "Peter Pan", "Aladdin", "Le Chat botté"], ["Quelle fée accompagne Peter Pan ?", "La fée Clochette", "La fée Marraine", "La fée Carabosse", "Mélusine"], ["Dans quel conte trouve-t-on un loup déguisé en grand-mère ?", "Le Petit Chaperon rouge", "Les Trois Petits Cochons", "Pierre et le loup", "Boucle d'or"], ["Combien de petits cochons dans le conte ?", "3", "2", "4", "7"], ["Quel héros vole aux riches pour donner aux pauvres ?", "Robin des Bois", "Zorro", "Arsène Lupin", "D'Artagnan"], ["Quel gentleman-cambrioleur a été créé par Maurice Leblanc ?", "Arsène Lupin", "Sherlock Holmes", "Fantômas", "Hercule Poirot"], ["Quel détective habite au 221B Baker Street ?", "Sherlock Holmes", "Hercule Poirot", "Columbo", "Maigret"], ["Quelle créature boit du sang dans les légendes ?", "Le vampire", "Le loup-garou", "Le zombie", "Le fantôme"], ["Que craint un vampire selon les légendes ?", "L'ail", "Le sel", "Le lait", "Le miel"], ["Qu'est-ce qui transforme un homme en loup-garou dans les légendes ?", "La pleine lune", "L'éclipse", "L'orage", "Le solstice"], ["Avec quoi tue-t-on un loup-garou selon la légende ?", "Une balle en argent", "Un pieu en bois", "De l'eau bénite", "Une épée en or"], ["Quel est le chiffre porte-malheur selon la superstition ?", "13", "7", "4", "9"], ["Quel animal noir porte malheur s'il traverse la route, selon la superstition ?", "Le chat", "Le corbeau", "Le chien", "Le cheval"], ["Quel objet porte malheur si on le casse, selon la superstition ?", "Un miroir", "Une assiette", "Un verre", "Une tasse"]]);
+INTRUS.push(...[[["Abeille", "Guêpe", "Frelon"], "Araignée"], [["Tulipe", "Rose", "Lys"], "Champignon"], [["Rhône", "Loire", "Seine"], "Alpes"], [["Rome", "Madrid", "Berlin"], "Italie"], [["Cuivre", "Fer", "Or"], "Bois"], [["Mozart", "Chopin", "Vivaldi"], "Molière"], [["Rugby", "Football", "Handball"], "Natation"], [["Mercredi", "Samedi", "Dimanche"], "Décembre"], [["Carotte", "Poireau", "Navet"], "Pomme"], [["Hibou", "Aigle", "Faucon"], "Pingouin"], [["Tigre", "Guépard", "Lynx"], "Loup"], [["Stylo", "Crayon", "Feutre"], "Gomme"], [["Couteau", "Ciseaux", "Scie"], "Cuillère"], [["Voiture", "Camion", "Moto"], "Bateau"], [["Pluie", "Neige", "Grêle"], "Soleil"], [["Chêne", "Hêtre", "Bouleau"], "Rosier"], [["Euro", "Dollar", "Franc"], "Kilo"], [["Nord", "Sud", "Est"], "Haut"], [["Jupiter", "Saturne", "Uranus"], "Comète"], [["Blanche-Neige", "Cendrillon", "Raiponce"], "Shrek"], [["Mario", "Luigi", "Peach"], "Sonic"], [["Batman", "Superman", "Spider-Man"], "Harry Potter"], [["Trompette", "Tuba", "Trombone"], "Violoncelle"], [["Lait", "Beurre", "Fromage"], "Jambon"], [["Requin", "Thon", "Saumon"], "Baleine"], [["Laine", "Coton", "Soie"], "Plastique"], [["Paris", "Marseille", "Toulouse"], "Genève"], [["Lion", "Zèbre", "Girafe"], "Kangourou"], [["Bonnet", "Casquette", "Chapeau"], "Écharpe"], [["Tennis", "Badminton", "Ping-pong"], "Golf"]]);
+const EMO=['🐺','🌕','🔮','🧪','🏹','💘','🛡️','👧','🕯️','🗝️','🍄','🦉','⚰️','🌲','🔔','🐈‍⬛','🧄','📜','⚔️','🍷'];
+const CARDS={meute:{n:'Indice de meute',e:'🐾'},innocent:{n:'Innocent certifié',e:'😇'},compte:{n:'Recensement',e:'🧮'},lanterne:{n:'La Lanterne',e:'🏮'}};
+
+/* ---- sons et musique (générés, aucun fichier) ---- */
+const SND={ctx:null,on:1,music:1,nodes:[],timers:[],
+ init(){if(this.ctx)return;try{const c=this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.out=c.createGain();this.out.gain.value=.7;this.out.connect(c.destination);this.mus=c.createGain();this.mus.gain.value=.35;this.mus.connect(this.out)}catch(e){}},
+ ok(){return this.ctx&&this.on&&SPD===1},
+ env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)},
+ tone(f,type,a,peak,d,dest,f2){const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+d);this.env(g,t,a,peak,d);o.connect(g);g.connect(dest||this.out);o.start(t);o.stop(t+a+d+.1)},
+ howl(){if(!this.ok())return;const c=this.ctx,t=c.currentTime,lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.connect(this.out);
+  [0,7].forEach(det=>{const o=c.createOscillator(),g=c.createGain(),v=c.createOscillator(),vg=c.createGain();o.type='sawtooth';o.detune.value=det;
+   o.frequency.setValueAtTime(260,t);o.frequency.linearRampToValueAtTime(520,t+.9);o.frequency.setValueAtTime(520,t+2);o.frequency.linearRampToValueAtTime(330,t+3.2);
+   v.frequency.value=5.5;vg.gain.value=9;v.connect(vg);vg.connect(o.frequency);
+   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.13,t+.6);g.gain.setValueAtTime(.13,t+2.2);g.gain.exponentialRampToValueAtTime(0.0001,t+3.4);
+   o.connect(g);g.connect(lp);o.start(t);v.start(t);o.stop(t+3.5);v.stop(t+3.5)})},
+ bell(n=3){if(!this.ok())return;for(let i=0;i<n;i++)setTimeout(()=>{[1,2.76,5.4].forEach((m,k)=>this.tone(392*m,'sine',.005,[.35,.12,.06][k],2.4-k*.6))},i*900)},
+ death(){if(!this.ok())return;[220,208,196,147].forEach((f,i)=>setTimeout(()=>this.tone(f,'triangle',.02,.25,.9),i*260))},
+ drum(){if(!this.ok())return;for(let i=0;i<14;i++)setTimeout(()=>this.tone(90,'sine',.003,.5-i*.02,.18,null,45),i*110)},
+ win(){if(!this.ok())return;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.tone(f,'triangle',.01,.25,.6),i*180))},
+ stop(){this.nodes.forEach(n=>{try{n.stop?n.stop():n.disconnect()}catch(e){}});this.nodes=[];this.timers.forEach(clearInterval);this.timers=[]},
+ noise(){const c=this.ctx,b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;s.loop=true;return s},
+ amb(kind){this.stop();if(!this.ctx||!this.music||SPD<1)return;const c=this.ctx,t=c.currentTime;
+  const pad=(fs,type,vol)=>fs.forEach(f=>{const o=c.createOscillator(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;l.frequency.value=.08+Math.random()*.1;lg.gain.value=vol*.6;l.connect(lg);lg.connect(g.gain);o.connect(g);g.connect(this.mus);o.start();l.start();this.nodes.push(o,l)});
+  if(kind==='night'){
+   const n=this.noise(),bp=c.createBiquadFilter(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.7;l.frequency.value=.07;lg.gain.value=300;l.connect(lg);lg.connect(bp.frequency);g.gain.value=.12;n.connect(bp);bp.connect(g);g.connect(this.mus);n.start();l.start();this.nodes.push(n,l);
+   pad([55,82.4,110,130.8],'sine',.09);
+   this.timers.push(setInterval(()=>{if(Math.random()<.6)for(let i=0;i<3;i++)setTimeout(()=>this.tone(4300+Math.random()*300,'sine',.005,.025,.05,this.mus),i*70)},900));
+  }else{
+   pad([130.8,196,261.6,329.6],'triangle',.05);
+   this.timers.push(setInterval(()=>{if(Math.random()<.5){const f=2200+Math.random()*1500;this.tone(f,'sine',.01,.05,.12,this.mus,f*1.4);setTimeout(()=>this.tone(f*1.1,'sine',.01,.04,.1,this.mus,f*.9),160)}},1300));
+  }},
+ duck(on){if(this.mus)this.mus.gain.setTargetAtTime(on?.12:.35,this.ctx.currentTime,.2)}
+};
+async function wake(){try{if('wakeLock' in navigator)await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+
+/* ================= PLATEAU (HÔTE) ================= */
+const H={code:'',peer:null,players:[],phase:'lobby',day:0,feed:[],pending:{},rid:0,
+ settings:{target:8,wolves:0,roles:{voyante:1,sorciere:1,chasseur:0,cupidon:1,salvateur:1,petitefille:1,corbeau:0,renard:0,ancien:0,idiot:0},debate:120,voice:1,quests:1,events:1},
+ narr:'',timer:'',hl:null,voteShow:null,skip:false,ended:null};
+const BOTNAMES=['Gaston','Margot','Bertrand','Lucette','Firmin','Odette','Anatole','Suzon','Léonce','Mireille','Hector','Paulette','Edmond','Germaine','Ferdinand','Josette'];
+const BOTAV=['🧔','👵','👨‍🦳','👩‍🦰','🧓','👩‍🌾','👨‍🍳','👱‍♀️','🧙','🤠','👩‍🔧','🕵️','🧝','👩‍🎨','🧑‍🦱','👨‍🎤'];
+const P=id=>H.players.find(p=>p.id===id);
+const alive=()=>H.players.filter(p=>p.alive);
+const aliveRole=r=>H.players.find(p=>p.alive&&p.role===r);
+const ids=a=>a.map(p=>p.id);
+const humans=()=>H.players.filter(p=>!p.bot);
+
+function genCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=L[Math.floor(Math.random()*L.length)];return s}
+function joinUrl(){return location.origin+location.pathname+'?room='+H.code}
+
+function hostInit(code){
+  $('#host').classList.remove('hidden');
+  H.code=code||genCode();
+  H.peer=new Peer('lgarou-'+H.code.toLowerCase());
+  H.peer.on('open',()=>render());
+  H.peer.on('error',e=>{
+    // après un rechargement, l'ancien identifiant peut rester réservé quelques secondes : on réessaie le même code
+    if(e.type==='unavailable-id'){H.peer.destroy();if(H.resuming)setTimeout(()=>hostInit(H.code),3000);else hostInit();return}
+    toast('Connexion : '+e.type);
+  });
+  H.peer.on('disconnected',()=>{try{H.peer.reconnect()}catch(e){}});
+  H.peer.on('connection',c=>{
+    c.on('data',d=>onMsg(c,d));
+    c.on('close',()=>{const p=H.players.find(p=>p.conn===c);if(p){p.connected=false;render()}});
+  });
+  render();wake();
+}
+
+function send(p,m){if(p&&!p.bot&&p.conn&&p.conn.open){try{p.conn.send(m)}catch(e){}}}
+function bcast(m){humans().forEach(p=>send(p,m))}
+function pubList(v){const all=H.phase==='end'||(v&&v.alive===false&&H.phase!=='lobby');return H.players.map(p=>({id:p.id,name:p.name,av:p.av,bot:H.phase==='end'&&!!p.bot,alive:p.alive!==false,role:(all||p.alive===false||p.idiotOut)?p.role:null}))}
+function sendPlayers(){humans().forEach(p=>send(p,{t:'players',list:pubList(p)}))}
+function sendMe(p){
+  if(p.bot)return;
+  const me={t:'me',id:p.id,name:p.name,av:p.av,role:p.role||null,alive:p.alive!==false};
+  if(p.role==='loup')me.wolves=H.players.filter(x=>x.role==='loup'&&x!==p).map(x=>x.name);
+  if(p.lover)me.lover=P(p.lover).name;
+  if(p.role==='sorciere')me.pot={life:p.potLife,death:p.potDeath};
+  send(p,me);
+}
+function setView(p,v){p.view=v;send(p,{t:'view',...v})}
+function viewAll(v){alive().forEach(p=>!p.bot&&setView(p,v))}
+
+function onMsg(c,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='join'){
+    const name=String(d.name||'').trim().slice(0,14)||'Joueur';
+    let p=H.players.find(x=>!x.bot&&x.id===d.pid);
+    if(p){p.conn=c;p.connected=true;
+      send(p,{t:'welcome',code:H.code,phase:H.phase});sendMe(p);sendPlayers();
+      if(p.view)send(p,{t:'view',...p.view});
+      send(p,{t:'feedall',list:H.feed.slice(-20)});if(H.cards)send(p,{t:'cards',list:H.cards.map(c=>({e:c.e,n:c.n,text:c.text}))});
+      if(p.ask)send(p,{t:'ask',...p.ask});
+      render();return}
+    if(H.phase!=='lobby'){c.on('open',()=>{});trySend(c,{t:'err',m:'La partie a déjà commencé. Attends la prochaine !'});return}
+    if(humans().length>=16){trySend(c,{t:'err',m:'Le village est complet (16 joueurs).'});return}
+    let nm=name;let k=2;while(H.players.some(x=>x.name.toLowerCase()===nm.toLowerCase()))nm=name+' '+(k++);
+    p={id:String(d.pid||Math.random()).slice(0,20),name:nm,av:AVATARS.includes(d.av)?d.av:rnd(AVATARS),conn:c,connected:true,bot:false};
+    H.players.push(p);
+    send(p,{t:'welcome',code:H.code,phase:'lobby'});sendMe(p);setView(p,{s:'lobby'});sendPlayers();
+    render();return}
+  const p=H.players.find(x=>x.conn===c);if(!p)return;
+  if(d.t==='ans'){const q=H.pending[d.rid];if(q&&q.pid===p.id)q.fin(d.v,true);return}
+  if(d.t==='ready'){p.ready=true;render();return}
+  if(d.t==='readyVote'){p.readyVote=true;render();return}
+  if(d.t==='act')humanAct(p,d);
+}
+function trySend(c,m){const go=()=>{try{c.send(m)}catch(e){}};if(c.open)go();else c.on('open',go)}
+
+/* ---- questions posées aux joueurs (humains ou bots) ---- */
+function ask(p,kind,data,timeout,dflt){
+  return new Promise(res=>{
+    if(p.bot){setTimeout(()=>res(botDecide(p,kind,data)),(kind==='quest'?(data.quest&&data.quest.type==='code'?30000+Math.random()*20000:14000+Math.random()*16000):700+Math.random()*3500)*SPD);return}
+    const rid=++H.rid;const q={rid,kind,...data};let done=false;
+    const fin=(v,fromUser)=>{
+      if(done)return;
+      if(fromUser&&!valid(q,v))return;
+      done=true;clearTimeout(to);delete H.pending[rid];p.ask=null;send(p,{t:'askdone',rid});res(v);render()};
+    H.pending[rid]={pid:p.id,fin,dflt,kind};p.ask=q;send(p,{t:'ask',...q});
+    const to=setTimeout(()=>fin(dflt()),timeout*SPD);
+  });
+}
+function valid(q,v){
+  if(q.kind==='quest')return v&&typeof v==='object'&&typeof v.ok==='number';
+  if(q.kind==='witch')return v&&typeof v==='object'&&(!v.kill||q.opts.includes(v.kill));
+  if(q.kind==='pick3')return Array.isArray(v)&&v.length===3&&new Set(v).size===3&&v.every(x=>q.opts.includes(x));
+  if(v===null&&(q.kind==='raven'||q.kind==='lantern'))return true;
+  if(q.kind==='pick2')return Array.isArray(v)&&v.length===2&&v[0]!==v[1]&&v.every(x=>q.opts.includes(x));
+  if(v===null&&(q.kind==='suspect'||q.kind==='seer'))return true;
+  return q.opts.includes(v);
+}
+function cancelPending(kinds){Object.values(H.pending).forEach(q=>{if(!kinds||kinds.includes(q.kind))q.fin(q.dflt())})}
+
+/* ---- narration + voix ---- */
+let frVoice=null;
+function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.startsWith('fr'));frVoice=v.find(x=>/google|amélie|thomas|audrey|marie/i.test(x.name))||v[0]||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function narrate(t){
+  H.narr=t;render();
+  if(SPD<1)return rawSleep(40);
+  return new Promise(res=>{
+    const min=1400+t.length*45;
+    if(!H.settings.voice||!('speechSynthesis' in window)){setTimeout(res,min);return}
+    let ok=false;const end=()=>{if(!ok){ok=true;res()}};
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';if(frVoice)u.voice=frVoice;u.rate=.95;u.pitch=.9;SND.duck(1);u.onend=()=>{SND.duck(0);setTimeout(end,500)};u.onerror=()=>setTimeout(end,min);speechSynthesis.speak(u)}catch(e){setTimeout(end,min)}
+    setTimeout(end,min+6000);
+  });
+}
+function feed(text,who,kind){const e={text,who:who||null,kind:kind||''};H.feed.push(e);if(H.feed.length>80)H.feed.shift();bcast({t:'feed',e});render()}
+
+/* ---- événements aléatoires ---- */
+const EVENTS={
+ pleinelune:{t:'night',e:'🌕',n:'Pleine lune',d:"Cette nuit, la lune est pleine : la Sorcière et le Salvateur sont impuissants !"},
+ eclipse:{t:'night',e:'🌑',n:'Éclipse',d:"Une éclipse plonge le village dans le noir : la Voyante et le Renard ne verront rien cette nuit."},
+ tempete:{t:'day',e:'⛈️',n:'Tempête',d:"Une tempête s'abat sur le village : pas de quête aujourd'hui."},
+ marche:{t:'day',e:'🧺',n:'Jour de marché',d:"C'est jour de marché : si la quête réussit, le village gagne DEUX cartes !"},
+ brouillard:{t:'day',e:'🌫️',n:'Brouillard',d:"Un épais brouillard couvre la place : les votes d'aujourd'hui resteront anonymes."},
+ proces:{t:'day',e:'⚖️',n:'Procès express',d:"Le maire est pressé : le débat ne durera que la moitié du temps !"},
+};
+async function rollEvent(kind){
+  if(!H.settings.events||H.day<2||Math.random()>(Q.get('fe')?1:.35))return null;
+  let pool=Object.keys(EVENTS).filter(k=>EVENTS[k].t===kind&&k!==H.lastEv);
+  if(kind==='day'&&!H.settings.quests)pool=pool.filter(k=>k!=='tempete'&&k!=='marche');
+  if(!pool.length)return null;
+  const k=rnd(pool),E=EVENTS[k];H.lastEv=k;H.banner=`${E.e} ${E.n} : ${E.d}`;
+  feed(`${E.e} <b>Événement : ${E.n}</b> — ${esc(E.d)}`,null,'claim');render();
+  await narrate(`Événement ! ${E.n}. ${E.d}`);
+  return k;
+}
+
+/* ---- narrateur : plusieurs versions pour chaque moment, jamais la même d'affilée ---- */
+const NARR={
+ intro:["Bienvenue à Thiercelieux. Chacun découvre son rôle en secret sur son téléphone.","Un vent glacé souffle sur le village… Regardez votre rôle, et ne le montrez à personne.","Ce soir, certains d'entre vous ne sont pas ce qu'ils prétendent être. Découvrez votre rôle en secret.","Les cartes sont distribuées. Cachez bien votre écran, et découvrez qui vous êtes."],
+ go:["Que la partie commence !","Le soleil se couche… la partie commence.","Tout le monde est prêt ? Alors que la chasse commence."],
+ night:["Nuit {d}. Le village s'endort… Fermez les yeux.","Nuit {d}. La lune se lève sur Thiercelieux. Tout le monde ferme les yeux.","Nuit {d}. Les volets se ferment, les bougies s'éteignent… Dormez.","Nuit {d}. Un hurlement résonne au loin… Fermez vite les yeux."],
+ wake:["Les créatures de la nuit se réveillent. Chacun regarde son téléphone.","Dans l'ombre, certains ouvrent les yeux… Regardez tous votre téléphone.","La nuit s'anime. Tout le monde regarde son écran, sans un bruit."],
+ morning:["Le jour se lève sur le village…","Le coq chante. Le village se réveille…","Les premiers rayons du soleil éclairent Thiercelieux…","Le brouillard se dissipe. Le village ouvre les yeux…"],
+ nodeath:["Miracle ! Personne n'est mort cette nuit.","Tout le monde est là… Les loups ont fait chou blanc cette nuit !","Pas une goutte de sang ce matin. Quelqu'un veille sur le village…"],
+ debate:["Jour {d}. Le village débat : qui sont les loups-garous ?","Jour {d}. Place au débat ! Accusez, défendez-vous, mentez si besoin…","Jour {d}. Les regards se croisent, les soupçons montent. Qui ment ?","Jour {d}. Le village se rassemble sur la place. Il est temps de démasquer les loups."],
+ vote:["Place au vote ! Chacun désigne la personne à éliminer.","Le débat est clos. Votez sur votre téléphone !","L'heure du jugement a sonné. Votez !"],
+ tie:["Égalité entre {x} ! Personne n'est éliminé aujourd'hui.","Le village est divisé entre {x}… personne ne sera éliminé."],
+ deadwrong:["Quelle erreur… le village vient d'éliminer un innocent. Les loups doivent bien rire.","Un innocent de moins. Les loups se frottent les pattes…","Aïe. Le village s'est trompé de coupable."],
+ deadright:["Bien joué ! Un loup-garou de moins au village !","Enfin ! Le village a démasqué un loup !","Le village a vu juste. La meute s'affaiblit…"],
+ unani:["À l'unanimité !","Personne n'a hésité…"],
+ qok:["La quête est réussie ! Le village gagne une carte.","Bravo ! Quête réussie, voici votre récompense.","Le village s'en sort avec brio. Une carte indice est révélée !"],
+ qko:["La quête a échoué… Maladresse, ou sabotage des loups ?","Échec ! Quelqu'un a-t-il fait exprès de rater ?","Raté… Les loups ont peut-être glissé un grain de sable dans la machine."],
+ qko2:["Deuxième échec d'affilée… ça commence à sentir le sabotage !","Encore raté ! Il y a forcément un saboteur parmi vous."],
+};
+const lastN={};
+function N(k,v={}){const pool=NARR[k];let t;do{t=rnd(pool)}while(pool.length>1&&t===lastN[k]);lastN[k]=t;return t.replace(/\{(\w+)\}/g,(_,x)=>v[x]??'')}
+
+/* ---- questions déjà jouées : mémorisées pour ne pas revenir d'une partie à l'autre ---- */
+function freshPick(key,bank,n){
+  let used=[];try{used=JSON.parse(localStorage.getItem('lg_used_'+key)||'[]')}catch(e){}
+  let free=bank.map((_,i)=>i).filter(i=>!used.includes(i));
+  if(free.length<n){used=[];free=bank.map((_,i)=>i)}
+  const pick=shuffle(free).slice(0,n);
+  try{localStorage.setItem('lg_used_'+key,JSON.stringify([...used,...pick]))}catch(e){}
+  return pick.map(i=>bank[i]);
+}
+
+/* ---- mise en place ---- */
+function wolvesCount(n){if(H.settings.wolves)return Math.min(H.settings.wolves,Math.floor((n-1)/2));return n<=6?1:n<=11?2:n<=15?3:4}
+function composition(n){
+  const w=wolvesCount(n);const list=Array(w).fill('loup');
+  for(const r of SPECIALS)if(H.settings.roles[r]&&list.length<n)list.push(r);
+  while(list.length<n)list.push('villageois');
+  return list;
+}
+async function startGame(){
+  if(H.phase!=='lobby')return;SND.init();
+  const hs=humans();
+  H.players=hs;
+  const nb=Math.max(0,H.settings.target-hs.length);
+  const names=shuffle(BOTNAMES).filter(n=>!hs.some(h=>h.name.toLowerCase()===n.toLowerCase()));
+  const bav=shuffle(BOTAV);for(let i=0;i<nb;i++)H.players.push({id:Math.random().toString(36).slice(2,10),name:names[i]||('Bot '+(i+1)),av:bav[i%bav.length],bot:true,connected:true,pers:rnd(PERS)});
+  if(H.players.length<5)return toast('Il faut au moins 5 personnages (ajoute des bots).');
+  const roles=shuffle(composition(H.players.length));
+  H.players=shuffle(H.players);
+  H.players.forEach((p,i)=>{Object.assign(p,{role:roles[i],alive:true,lover:null,potLife:roles[i]==='sorciere',potDeath:roles[i]==='sorciere',ready:false,readyVote:false,ask:null,view:null});
+    p.sus={};p.known={};H.players.forEach(o=>{if(o!==p)p.sus[o.id]=Math.random()*.6});p.known[p.id]=p.role;
+    if(p.role==='loup')H.players.forEach(o=>{if(roles[H.players.indexOf(o)]==='loup')p.known[o.id]='loup'});
+  });
+  H.players.forEach(p=>{if(p.role==='loup')H.players.forEach(o=>{if(o.role==='loup')p.known[o.id]='loup'})});
+  Object.assign(H,{qfail:0,cards:[],lastQuest:null,day:0,feed:[],accus:[],claims:[],votesHist:[],lastProtect:null,ended:null,hl:null,voteShow:null,claimedSeer:{},spoken:{}});
+  H.comp=composition(H.players.length);
+  H.phase='roles';
+  sendPlayers();
+  humans().forEach(p=>{sendMe(p);setView(p,{s:'role'})});
+  bots().forEach(b=>setTimeout(()=>{b.ready=true;render()},(3000+Math.random()*12000)*SPD));
+  SND.amb('night');
+  feed(`La partie commence avec ${H.players.length} villageois, dont ${H.comp.filter(r=>r==='loup').length} loup(s)-garou(s).`,null,'sys');
+  await narrate(N('intro'));
+  H.skip=false;const end=Date.now()+90000*SPD;
+  while(!H.skip&&Date.now()<end&&!H.players.every(p=>p.ready||(!p.bot&&!p.connected)))await rawSleep(250);
+  await narrate(N('go'));
+  SND.init();try{await loop()}catch(e){console.error(e);toast('Erreur : '+e.message)}
+}
+const STEPS=['night','morning','quest','debate','vote'];
+async function loop(from){
+  let i=Math.max(0,STEPS.indexOf(from||'night'));
+  while(true){
+    const st=STEPS[i];H.step=st;saveGame();
+    if(st==='night')await night();
+    if(st==='morning'){await morning();if(await checkEnd())return}
+    if(st==='quest'&&H.settings.quests&&H.dayEv!=='tempete')await quest();
+    if(st==='debate')await debate();
+    if(st==='vote'){await vote();if(await checkEnd())return}
+    i=(i+1)%STEPS.length;
+  }
+}
+/* ---- sauvegarde : si le plateau se recharge, on reprend la partie ---- */
+const SAVEKEYS=['fakeCard','silenced','code','settings','day','feed','cards','comp','accus','claims','votesHist','lastProtect','qfail','lastQuest','claimedSeer','wolfCards','rigged','step','nightDeaths','nightSus','dayEv','nightEv','lastEv','raven','attacked'];
+function saveGame(){
+  try{const o={ts:Date.now(),players:H.players.map(p=>{const c={...p};delete c.conn;delete c.ask;return c})};
+    SAVEKEYS.forEach(k=>o[k]=H[k]);o.feed=(H.feed||[]).slice(-40);
+    localStorage.setItem('lg_save',JSON.stringify(o))}catch(e){}
+}
+function loadSave(){try{const o=JSON.parse(localStorage.getItem('lg_save')||'null');if(o&&Date.now()-o.ts<4*3600e3)return o}catch(e){}return null}
+function clearSave(){try{localStorage.removeItem('lg_save')}catch(e){}}
+async function resumeGame(){
+  const o=loadSave();if(!o)return;
+  SAVEKEYS.forEach(k=>{if(k!=='code')H[k]=o[k]});
+  H.players=o.players.map(p=>({...p,connected:!!p.bot,ask:null}));
+  H.phase='resume';H.narr='Reprise de la partie… les joueurs se reconnectent.';render();
+  SND.init();SND.amb(o.step==='night'?'night':'day');
+  feed('🔄 La partie reprend après une coupure.',null,'sys');
+  const end=Date.now()+40000;
+  while(Date.now()<end&&!humans().every(p=>p.connected)&&!H.skip)await rawSleep(300);
+  H.skip=false;
+  humans().forEach(p=>{sendMe(p);setView(p,p.alive?{s:'sleep'}:{s:'dead'})});sendPlayers();sendCards();
+  await narrate('La partie reprend !');
+  try{await loop(o.step)}catch(e){console.error(e);toast('Erreur : '+e.message)}
+}
+
+/* ---- NUIT ---- */
+async function night(){
+  H.day++;H.phase='night';H.hl=null;H.voteShow=null;document.body.classList.remove('day');
+  H.nightSus={};H.protect=null;H.wolfVotes={};H.spy=false;H.raven=null;H.banner='';H.dayEv=null;SND.amb('night');
+  viewAll({s:'sleep'});sendPlayers();
+  await narrate(N('night',{d:H.day}));
+  H.nightEv=await rollEvent('night');
+  const a=alive();
+  if(H.day===1&&H.comp.includes('cupidon')){
+    const c=aliveRole('cupidon');
+    await narrate("Cupidon se réveille et désigne deux amoureux.");
+    if(c){
+      const pr=await ask(c,'pick2',{title:'Choisis les deux amoureux',opts:ids(a)},60000,()=>ids(shuffle(a).slice(0,2)));
+      const [x,y]=pr.map(P);x.lover=y.id;y.lover=x.id;
+      [x,y].forEach(l=>{sendMe(l);send(l,{t:'info',title:'💘 Coup de foudre !',text:`Tu es amoureux·se de ${(l===x?y:x).name}. Si l'un de vous meurt, l'autre meurt de chagrin.`})});
+      if(c.bot)c.known.lovers=[x.id,y.id];
+    }else await sleep(4000);
+    await narrate("Les amoureux se reconnaissent… puis se rendorment.");
+    await sleep(2500);
+  }
+  SND.howl();
+  await narrate(N('wake'));
+  H.phase='nightact';render();
+  const wolves=a.filter(p=>p.role==='loup');const prey=a.filter(p=>p.role!=='loup');
+  const seer=aliveRole('voyante'),salv=aliveRole('salvateur'),girl=aliveRole('petitefille'),raven=aliveRole('corbeau');
+  const fox=H.players.find(p=>p.alive&&p.role==='renard'&&!p.lostFlair);
+  const moon=H.nightEv==='pleinelune',dark=H.nightEv==='eclipse';
+  const actors=new Set([...wolves,seer,salv,girl,raven,fox].filter(Boolean));
+  const jobs=[];
+  wolves.forEach(w=>jobs.push(ask(w,'wolf',{title:'Loups : choisissez votre victime',opts:ids(prey),mates:wolves.filter(x=>x!==w).map(x=>x.name)},60000,()=>null).then(v=>{H.wolfVotes[w.id]=v;sendWolfVotes(wolves)})));
+  if(seer)jobs.push(ask(seer,'seer',{title:'Voyante : qui veux-tu sonder ?',opts:ids(a.filter(p=>p!==seer))},60000,()=>null).then(v=>{
+    if(!v)return;const t=P(v);
+    if(dark){send(seer,{t:'info',title:'🌑 Éclipse',text:"Tout est noir… ta boule de cristal ne montre rien cette nuit."});return}
+    seer.known[v]=t.role;seer.seen=seer.seen||[];seer.seen.push(v);
+    send(seer,{t:'info',title:'🔮 Ta vision',text:`${t.name} est… ${ROLES[t.role].e} ${ROLES[t.role].n} !`})}));
+  if(raven)jobs.push(ask(raven,'raven',{title:'Corbeau : qui désignes-tu ? (2 voix contre lui au vote)',opts:ids(a.filter(p=>p!==raven))},60000,()=>null).then(v=>{H.raven=v}));
+  if(fox)jobs.push(ask(fox,'pick3',{title:'Renard : flaire trois joueurs',opts:ids(a.filter(p=>p!==fox))},60000,()=>null).then(v=>{
+    if(!v)return;
+    if(dark){send(fox,{t:'info',title:'🌑 Éclipse',text:"Ton flair ne sent rien dans ce noir complet…"});return}
+    const g=v.map(P),has=g.some(p=>p.role==='loup');
+    if(!has){fox.lostFlair=true;g.forEach(p=>fox.known[p.id]=fox.known[p.id]||'innocent')}else g.forEach(p=>{if(!fox.known[p.id])fox.sus[p.id]=(fox.sus[p.id]||0)+1.2});
+    send(fox,{t:'info',title:'🦊 Ton flair',text:has?`Ça sent le loup ! Au moins un loup se cache parmi ${g.map(p=>p.name).join(', ')}.`:`Aucun loup parmi ${g.map(p=>p.name).join(', ')}… mais tu as perdu ton flair.`})}));
+  if(salv&&moon)jobs.push(ask(salv,'suspect',{title:'🌕 Pleine lune : ton bouclier ne sert à rien cette nuit… qui soupçonnes-tu ?',opts:ids(a.filter(p=>p!==salv))},60000,()=>null));
+  if(salv&&!moon)jobs.push(ask(salv,'protect',{title:'Salvateur : qui protèges-tu cette nuit ?',opts:ids(a.filter(p=>p.id!==H.lastProtect))},60000,()=>null).then(v=>{H.protect=v}));
+  if(girl)jobs.push(ask(girl,'spy',{title:'Petite Fille : espionner les loups ?',opts:['spy','sleep']},60000,()=>'sleep').then(v=>{H.spy=v==='spy'}));
+  // les autres reçoivent aussi une question pour que personne ne repère qui agit
+  a.filter(p=>!p.bot&&!actors.has(p)).forEach(p=>ask(p,'suspect',{title:'Pendant que tu dors… qui soupçonnes-tu ?',opts:ids(a.filter(x=>x!==p))},60000,()=>null).then(v=>{if(v)H.nightSus[v]=(H.nightSus[v]||0)+1}));
+  jobs.push(sleep(9000+Math.random()*6000));
+  await Promise.all(jobs);
+  cancelPending(['suspect']);
+  // résultat des loups
+  let victim=null;
+  const vv=Object.values(H.wolfVotes).filter(Boolean);
+  if(wolves.length){victim=vv.length?topOf(vv):rnd(prey)?.id||null}
+  if(girl&&H.spy&&wolves.length){
+    if(Math.random()<.25){victim=girl.id;
+      send(girl,{t:'info',title:'😱 Repérée !',text:"Les loups t'ont surprise en train d'espionner… Ils se jettent sur toi !"});
+      wolves.forEach(w=>send(w,{t:'info',title:'👀 Une espionne !',text:`Vous avez surpris ${girl.name}, la Petite Fille ! Elle devient votre victime.`}));
+    }else if(Math.random()<.5){const w=rnd(wolves);girl.known[w.id]='loup';send(girl,{t:'info',title:'👀 Tu as vu…',text:`Entre tes doigts, tu reconnais ${w.name} parmi les loups !`})}
+    else send(girl,{t:'info',title:'👀 Trop sombre…',text:victim?`Tu n'as pas vu leurs visages… mais ils ont choisi ${P(victim).name}.`:"Tu n'as rien pu voir cette nuit."});
+  }
+  const attacked=victim;
+  if(victim&&H.protect===victim&&!moon)victim=null;
+  // sorcière
+  let poison=null;
+  if(H.comp.includes('sorciere')){
+    H.phase='witch';render();
+    await narrate("La Sorcière se réveille.");
+    const w=aliveRole('sorciere');
+    if(w&&moon){send(w,{t:'info',title:'🌕 Pleine lune',text:"Tes potions ne fonctionnent pas sous la pleine lune…"});await sleep(5000)}
+    else if(w&&(w.potLife||w.potDeath)){
+      const r=await ask(w,'witch',{title:'Sorcière : tes potions',victim:victim,victimName:victim?P(victim).name:null,life:w.potLife&&!!victim,death:w.potDeath,opts:ids(a.filter(p=>p!==w))},50000,()=>({save:false,kill:null}));
+      if(r&&r.save&&w.potLife&&victim){victim=null;w.potLife=false;w.savedSomeone=true}
+      if(r&&r.kill&&w.potDeath){poison=r.kill;w.potDeath=false}
+      sendMe(w);
+    }else await sleep(5000+Math.random()*4000);
+  }
+  // l'Ancien survit à sa première attaque
+  const anc=victim&&P(victim);
+  if(anc&&anc.role==='ancien'&&!anc.ancienHit){anc.ancienHit=true;victim=null;send(anc,{t:'info',title:'👴 Coriace !',text:"Les loups t'ont attaqué cette nuit… mais tu as survécu ! La prochaine fois, tu n'auras pas cette chance."})}
+  H.lastProtect=H.protect;
+  H.nightDeaths=[...new Set([victim,poison].filter(Boolean))];
+  H.attacked=attacked;
+}
+function sendWolfVotes(wolves){const list=wolves.map(w=>({name:w.name,target:H.wolfVotes[w.id]?P(H.wolfVotes[w.id]).name:null}));wolves.forEach(w=>send(w,{t:'wolfvotes',list}))}
+function topOf(arr){const c={};arr.forEach(x=>c[x]=(c[x]||0)+1);const m=Math.max(...Object.values(c));return rnd(Object.keys(c).filter(k=>c[k]===m))}
+
+/* ---- MATIN ---- */
+async function morning(){
+  H.phase='morning';document.body.classList.add('day');render();SND.amb('day');SND.bell();
+  await narrate(N('morning'));
+  if(!H.nightDeaths.length){await narrate(N('nodeath'));feed("☀️ Personne n'est mort cette nuit.",null,'sys')}
+  else await kill(H.nightDeaths.map(id=>[id,'night']));
+  const ns=Object.entries(H.nightSus||{}).sort((a,b)=>b[1]-a[1]);
+  if(ns.length&&P(ns[0][0]).alive)feed(`🌙 Cette nuit, le village a surtout soupçonné ${P(ns[0][0]).name}.`,null,'sys');
+  bots().forEach(b=>Object.keys(b.sus).forEach(k=>b.sus[k]+=(Math.random()-.5)*(b.pers==='parano'?.8:.3)));
+  if(H.raven&&P(H.raven).alive){feed(`🐦‍⬛ Le Corbeau a désigné <b>${esc(P(H.raven).name)}</b> : 2 voix contre lui au vote.`,null,'claim');await narrate(`Le Corbeau a laissé une plume sur la porte de ${P(H.raven).name}. Deux voix contre lui au prochain vote !`)}
+  H.dayEv=await rollEvent('day');
+}
+const CAUSE={night:"a été retrouvé·e sans vie ce matin",vote:"est éliminé·e par le village",hunter:"est abattu·e par le Chasseur",love:"meurt de chagrin"};
+async function kill(list){
+  const q=[...list];
+  while(q.length){
+    const [id,cause]=q.shift();const p=P(id);if(!p||!p.alive)continue;
+    p.alive=false;p.cause=cause;p.deathDay=H.day;H.hl=p.id;render();SND.death();
+    await narrate(`${p.name} ${CAUSE[cause]}. C'était : ${ROLES[p.role].n} !`);
+    feed(`💀 ${p.name} ${CAUSE[cause]} — c'était ${ROLES[p.role].e} ${ROLES[p.role].n}.`,null,'sys');
+    learnDeath(p,cause);
+    sendMe(p);if(!p.bot)setView(p,{s:'dead'});sendPlayers();
+    if(p.lover){const l=P(p.lover);if(l.alive){q.unshift([l.id,'love']);await narrate(`Hélas, ${p.name} et ${l.name} étaient amoureux…`)}}
+    if(p.role==='chasseur'){
+      const opts=alive();
+      if(opts.length){
+        await narrate(`${p.name} était Chasseur et tire une dernière balle…`);
+        const t=await ask(p,'hunter',{title:'Dernière balle : qui emportes-tu ?',opts:ids(opts)},45000,()=>rnd(opts).id);
+        if(t)q.push([t,'hunter']);
+      }
+    }
+  }
+  H.hl=null;render();
+}
+
+/* ---- QUÊTE DU JOUR ---- */
+function makeQuest(){
+  const types=['quiz','calcul','memoire','reflexe','intrus','code','quiz'].filter(t=>t!==H.lastQuest&&(t!=='code'||alive().length>=4));
+  const type=Q.get('fq')||rnd(types);H.lastQuest=type;
+  const mk=(q,good,bad)=>{const o=shuffle([good,...bad]);return {q,o,a:o.indexOf(good)}};
+  if(type==='quiz')return {type,title:'🧠 Quiz express',rule:'3 questions : 2 bonnes réponses pour réussir.',need:2,items:freshPick('quiz',QUIZ,3).map(x=>mk(x[0],x[1],x.slice(2)))};
+  if(type==='intrus')return {type,title:"🔍 Trouve l'intrus",rule:'3 séries : 2 bonnes réponses pour réussir.',need:2,items:freshPick('intrus',INTRUS,3).map(x=>mk("Lequel est l'intrus ?",x[1],x[0]))};
+  if(type==='calcul')return {type,title:'➗ Calcul mental',rule:'3 calculs : 2 bons pour réussir.',need:2,items:[0,1,2].map(i=>{let a,b,r,q;
+    if(i===0){a=12+Math.floor(Math.random()*60);b=9+Math.floor(Math.random()*40);r=a+b;q=`${a} + ${b}`}
+    else if(i===1){a=3+Math.floor(Math.random()*7);b=3+Math.floor(Math.random()*7);r=a*b;q=`${a} × ${b}`}
+    else{a=40+Math.floor(Math.random()*60);b=7+Math.floor(Math.random()*30);r=a-b;q=`${a} − ${b}`}
+    const bad=new Set();while(bad.size<3){const d=r+[-10,-2,-1,1,2,10,3,-3][Math.floor(Math.random()*8)];if(d!==r&&d>=0)bad.add(String(d))}
+    return mk(q+' = ?',String(r),[...bad])})};
+  if(type==='memoire')return {type,title:'🧩 Mémoire',rule:'Mémorise les symboles, puis trouve celui qui n\'y était PAS. 2 bonnes réponses sur 3.',need:2,items:[0,1,2].map(()=>{const e=shuffle(EMO);const shown=e.slice(0,6);return {...mk("Lequel n'était PAS affiché ?",e[6],shuffle(shown).slice(0,3)),show:shown.join(' ')}})};
+  if(type==='code'){const L=Math.min(4,alive().length);let code='';for(let i=0;i<L;i++)code+=Math.floor(Math.random()*10);
+    return {type,title:'🔐 Code secret',rule:`Chacun reçoit UN chiffre du code à ${L} chiffres. Annoncez vos chiffres, reconstituez le code et tapez-le ! Attention : un loup peut mentir…`,need:1,items:[1],code,L}}
+  return {type:'reflexe',title:'⚡ Réflexe',rule:"Touche l'écran dès qu'il devient VERT. 2 réactions rapides sur 3 (moins d'une demi-seconde).",need:2,items:[1,2,3],limit:520};
+}
+async function quest(){
+  const Qd=makeQuest();H.phase='quest';H.quest={...Qd,done:{}};render();
+  await narrate(`Quête du jour : ${Qd.title.replace(/^\S+\s/,'')} ! Réussissez-la pour gagner une carte indice.`);
+  const a=alive();
+  const res={};
+  if(Qd.type==='code'){H.codeSaid={};const order=shuffle(a);order.forEach((p,i)=>p.clue={pos:i%Qd.L,d:+Qd.code[i%Qd.L]});
+    bots().filter(b=>b.alive).forEach(b=>setTimeout(()=>{if(H.phase!=='quest')return;const lie=b.role==='loup'&&Math.random()<.5;let d=b.clue.d;if(lie)do{d=Math.floor(Math.random()*10)}while(d===b.clue.d);codeSay(b,d)},(3000+Math.random()*9000)*SPD))}
+  const pub=Qd.type==='code'?{...Qd,code:null}:Qd;
+  await Promise.all(a.map(p=>ask(p,'quest',{title:Qd.title,quest:pub,clue:p.clue||null,wolf:p.role==='loup'},Qd.type==='code'?120000:90000,()=>null).then(v=>{
+    if(v&&Qd.type==='code')v={ok:String(v.code||'')===Qd.code?1:0,sab:v.sab,t:v.t};
+    res[p.id]=v;H.quest.done[p.id]=1;render()})));
+  const parts=Object.entries(res).filter(([,v])=>v);
+  const fails=parts.filter(([,v])=>v.sab||v.ok<Qd.need).length;
+  const okN=parts.length-fails;
+  const allowed=Math.floor(a.length/5);
+  H.phase='questres';H.quest.result={okN,fails};render();
+  SND.drum();await narrate(`Résultat de la quête : ${okN} réussite${okN>1?'s':''} et ${fails} échec${fails>1?'s':''}.`);
+  feed(`🏆 Quête « ${Qd.title} » : ✅ ${okN} · ❌ ${fails}`,null,'sys');
+  if(!parts.length||fails>allowed){
+    H.qfail=(H.qfail||0)+1;
+    await narrate(!fails?"Personne n'a participé, la quête échoue.":N(H.qfail>=2?'qko2':'qko'));
+    bots().forEach(b=>Object.keys(b.sus).forEach(k=>b.sus[k]+=Math.random()*.15));
+    if(fails&&Qd.type==='code')codeBlame();
+    H.quest=null;
+    if(fails)await wolfCard();
+    return;
+  }
+  SND.win();H.qfail=0;
+  await narrate(N('qok'));
+  await drawCard(parts,Qd);
+  if(H.dayEv==='marche'){await narrate("Jour de marché : une deuxième carte !");await drawCard(parts,Qd)}
+  H.quest=null;
+}
+async function drawCard(parts,Qd){
+  if(H.fakeCard&&P(H.fakeCard)?.alive){const p=P(H.fakeCard);H.fakeCard=null;
+    const text=`${p.name} est innocent, c'est certain !`;
+    H.cards.push({k:'innocent',e:CARDS.innocent.e,n:CARDS.innocent.n,text,who:p.id,fake:true});
+    bots().forEach(b=>{if(b.role!=='loup'&&!b.known[p.id])b.sus[p.id]=(b.sus[p.id]||0)-1.6});
+    feed(`${CARDS.innocent.e} <b>Carte ${CARDS.innocent.n}</b> : ${esc(text)}`,null,'claim');sendCards();
+    await narrate(`Carte ${CARDS.innocent.n} : ${text}`);return}
+  H.fakeCard=null;
+  const a=alive(),wolves=a.filter(p=>p.role==='loup'),good=a.filter(p=>p.role!=='loup');
+  const certified=new Set(H.cards.filter(c=>c.k==='innocent').map(c=>c.who));
+  const opts=['meute','compte','lanterne'];if(good.some(p=>!certified.has(p.id)))opts.push('innocent','innocent');
+  const k=rnd(opts);let text='';
+  if(k==='meute'&&wolves.length){
+    const grp=shuffle([rnd(wolves),...shuffle(good).slice(0,2)]);
+    text=`Parmi ${grp.map(p=>p.name).join(', ')}, se cache au moins un loup-garou !`;
+    bots().forEach(b=>grp.forEach(p=>{if(p!==b&&!b.known[p.id])b.sus[p.id]=(b.sus[p.id]||0)+.8}));
+  }else if(k==='innocent'){
+    const p=rnd(good.filter(x=>!certified.has(x.id)));
+    text=`${p.name} est innocent, c'est certain !`;
+    bots().forEach(b=>{if(!b.known[p.id])b.sus[p.id]=(b.sus[p.id]||0)-1.6});
+    H.cards.push({k,e:CARDS[k].e,n:CARDS[k].n,text,who:p.id});
+  }else if(k==='compte'){
+    const grp=shuffle(a).slice(0,Math.min(4,a.length));const n=grp.filter(p=>p.role==='loup').length;
+    text=`Parmi ${grp.map(p=>p.name).join(', ')}, il y a ${n===0?'aucun':n} loup${n>1?'s':''}-garou${n>1?'s':''}.`;
+    bots().forEach(b=>grp.forEach(p=>{if(p===b||b.known[p.id])return;if(n===0)b.known[p.id]='innocent';else b.sus[p.id]=(b.sus[p.id]||0)+.5*n}));
+  }else{
+    // la Lanterne va au meilleur joueur de la quête (qui peut être un loup !)
+    const best=parts.filter(([,v])=>!v.sab).sort((x,y)=>(y[1].ok-x[1].ok)||((x[1].t||9e9)-(y[1].t||9e9)))[0];
+    const p=P(best?best[0]:rnd(a).id);
+    text=`${p.name} a été le plus brillant et reçoit la Lanterne : il découvre en secret le rôle d'un joueur.`;
+    feed(`${CARDS.lanterne.e} ${esc(text)}`,null,'claim');H.cards.push({k:'lanterne',e:CARDS.lanterne.e,n:CARDS.lanterne.n,text});sendCards();
+    await narrate(text);
+    const o=a.filter(x=>x!==p);
+    const t=await ask(p,'lantern',{title:'🏮 La Lanterne : de qui veux-tu voir le rôle ?',opts:ids(o)},45000,()=>null);
+    if(t){p.known[t]=P(t).role;send(p,{t:'info',title:'🏮 La Lanterne éclaire…',text:`${P(t).name} est ${ROLES[P(t).role].e} ${ROLES[P(t).role].n} !`})}
+    return;
+  }
+  if(k!=='innocent')H.cards.push({k,e:CARDS[k].e,n:CARDS[k].n,text});
+  feed(`${CARDS[k].e} <b>Carte ${CARDS[k].n}</b> : ${esc(text)}`,null,'claim');sendCards();
+  await narrate(`Carte ${CARDS[k].n} : ${text}`);
+}
+/* ---- Code secret : annonces des chiffres ---- */
+function codeSay(p,d){
+  if(!H.quest||H.quest.type!=='code'||!p.clue||!(d>=0&&d<=9)||H.codeSaid[p.id]!==undefined)return;
+  H.codeSaid[p.id]=d;
+  feed(`🔢 <b>${esc(p.av)} ${esc(p.name)}</b> : « le chiffre n°${p.clue.pos+1} est ${d} »`,p.id,'code');
+}
+function codeBlame(){ // les bots repèrent ceux qui ont annoncé un chiffre faux… si on peut le prouver
+  const byPos={};Object.entries(H.codeSaid||{}).forEach(([id,d])=>{const p=P(id);(byPos[p.clue.pos]=byPos[p.clue.pos]||[]).push([id,d])});
+  Object.values(byPos).forEach(l=>{const ds=new Set(l.map(x=>x[1]));if(ds.size>1)bots().forEach(b=>l.forEach(([id])=>{if(id!==b.id)b.sus[id]=(b.sus[id]||0)+.6}))});
+}
+function codeGuess(b){
+  const byPos={};Object.entries(H.codeSaid||{}).forEach(([id,d])=>{const p=P(id);if(!p)return;(byPos[p.clue.pos]=byPos[p.clue.pos]||[]).push({id,d})});
+  let out='';for(let i=0;i<H.quest.L;i++){
+    if(b.clue&&b.clue.pos===i){out+=b.clue.d;continue}
+    const l=byPos[i]||[];if(!l.length){out+=Math.floor(Math.random()*10);continue}
+    const c={};l.forEach(x=>c[x.d]=(c[x.d]||0)+1-(b.sus[x.id]||0)*.2);out+=Object.entries(c).sort((x,y)=>y[1]-x[1])[0][0]}
+  return out;
+}
+/* ---- cartes des loups : gagnées quand une quête échoue ---- */
+const WCARDS={silence:{e:'🤫',n:'Silence',d:"Un villageois de votre choix ne pourra ni accuser ni se défendre au débat d'aujourd'hui."},faux:{e:'🎭',n:'Faux indice',d:"Vous glissez une fausse carte « Innocent certifié » au nom du joueur de votre choix."},truque:{e:'🎲',n:'Vote truqué',d:"Au prochain vote, les voix des loups compteront double, en secret."}};
+async function wolfCard(){
+  const wolves=alive().filter(p=>p.role==='loup');if(!wolves.length)return;
+  const k=rnd(Object.keys(WCARDS)),W=WCARDS[k];
+  feed("🐺 Les loups ricanent dans l'ombre… ils gagnent une carte de sabotage.",null,'sys');
+  await narrate("Dans l'ombre, les loups ricanent… La quête ratée leur rapporte une carte de sabotage.");
+  wolves.forEach(w=>send(w,{t:'info',title:`🐺 Carte des loups : ${W.e} ${W.n}`,text:W.d}));
+  const lead=wolves.find(w=>!w.bot&&w.connected)||wolves[0];
+  if(k==='truque'){H.rigged=true;return}
+  if(k==='silence'){
+    const o=alive().filter(p=>p.role!=='loup');if(!o.length)return;
+    const t=await ask(lead,'silence',{title:'🤫 Qui réduire au silence aujourd\'hui ?',opts:ids(o)},40000,()=>rnd(o).id);
+    H.silenced=t;feed(`🤫 Un sort de silence frappe <b>${esc(P(t).name)}</b> : impossible d'accuser ou de se défendre aujourd'hui !`,null,'claim');
+    send(P(t),{t:'info',title:'🤫 Silence !',text:"Un sort des loups t'empêche de parler aujourd'hui (tu pourras quand même voter)."});
+    await narrate(`Un sort de silence frappe ${P(t).name} !`);return}
+  if(k==='faux'){
+    const o=alive();
+    const t=await ask(lead,'faux',{title:'🎭 Au nom de qui glisser la fausse carte « Innocent » ?',opts:ids(o)},40000,()=>(wolves.slice().sort((x,y)=>(H.dayAccus?.[y.id]||0)-(H.dayAccus?.[x.id]||0))[0]).id);
+    H.fakeCard=t;
+    wolves.forEach(w=>send(w,{t:'info',title:'🎭 Faux indice prêt',text:`La prochaine carte gagnée par le village sera votre fausse carte : « ${P(t).name} est innocent ».`}));
+  }
+}
+function sendCards(){bcast({t:'cards',list:H.cards.map(c=>({e:c.e,n:c.n,text:c.text}))})}
+
+/* ---- JOUR : DÉBAT ---- */
+async function debate(){
+  H.phase='debate';H.skip=false;H.dayAccus={};render();
+  alive().forEach(p=>{p.readyVote=false;if(p.bot)p.rvAt=Date.now()+(H.settings.debate*1000*(.4+Math.random()*.5))*SPD});
+  viewAll({s:'day'});
+  await narrate(N('debate',{d:H.day})+recap());
+  const hum=()=>alive().filter(p=>!p.bot);
+  const dur=(hum().length?H.settings.debate:15)*1000*(H.dayEv==='proces'?.5:1);
+  const end=Date.now()+dur*SPD;
+  let next=Date.now()+(2500+Math.random()*3000)*SPD;let said=0;
+  while(Date.now()<end&&!H.skip){
+    H.timer=fmt((end-Date.now())/SPD);renderTimer();
+    bots().forEach(b=>{if(b.alive&&!b.readyVote&&Date.now()>b.rvAt)b.readyVote=true});
+    if(Date.now()>=next){const bs=bots().filter(b=>b.alive&&b.id!==H.silenced);if(bs.length&&said<bs.length*3){botSpeak(pickSpeaker(bs));said++}next=Date.now()+(5000+Math.random()*7000)*SPD}
+    if(hum().length&&alive().every(p=>p.readyVote||(!p.bot&&!p.connected)))break;
+    await rawSleep(250);
+  }
+  H.timer='';
+}
+function pickSpeaker(bs){const w=bs.map(b=>({b,w:{bavard:2.2,discret:.4,parano:1.3}[b.pers]||1}));let r=Math.random()*w.reduce((s,x)=>s+x.w,0);for(const x of w){r-=x.w;if(r<=0)return x.b}return bs[0]}
+function recap(){
+  const bits=[];
+  const lastClaim=H.claims.filter(c=>c.day===H.day-1).pop();
+  if(lastClaim&&P(lastClaim.from).alive)bits.push(` Hier, ${P(lastClaim.from).name} prétendait être la Voyante… vrai ou bluff ?`);
+  const dead=H.players.filter(p=>!p.alive&&p.deathDay===H.day&&p.cause==='night');
+  if(dead.length){const acc=H.accus.filter(a=>a.from===dead[0].id&&!a.def).map(a=>P(a.to)).filter(p=>p.alive);
+    if(acc.length)bits.push(` Étrange… ${dead[0].name} soupçonnait ${acc[acc.length-1].name} avant de mourir.`)}
+  if(H.cards.length&&Math.random()<.5)bits.push(" N'oubliez pas les cartes indices gagnées !");
+  return bits.length?rnd(bits):'';
+}
+function fmt(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+
+/* ---- JOUR : VOTE ---- */
+async function vote(){
+  H.phase='vote';H.skip=false;H.curVotes={};H.silenced=null;render();
+  await narrate(N('vote'));
+  const a=alive();const voters=a.filter(p=>!p.idiotOut);
+  const jobs=voters.map(p=>ask(p,'vote',{title:'Qui veux-tu éliminer ?',opts:ids(a.filter(x=>x!==p))},75000,()=>null).then(v=>{H.curVotes[p.id]=v;render()}));
+  await Promise.all(jobs);
+  const votes=Object.entries(H.curVotes).filter(([,t])=>t);
+  const fog=H.dayEv==='brouillard';
+  if(!fog)H.votesHist.push({day:H.day,votes:Object.fromEntries(votes)});else H.votesHist.push({day:H.day,votes:{}});
+  const tally={};votes.forEach(([f,t])=>tally[t]=(tally[t]||0)+(H.rigged&&P(f).role==='loup'?2:1));
+  if(H.raven&&P(H.raven).alive)tally[H.raven]=(tally[H.raven]||0)+2;
+  H.rigged=false;H.raven=null;
+  H.voteShow=tally;H.phase='votes';render();
+  if(fog)feed(`🌫️ Votes anonymes : ${Object.entries(tally).map(([t,n])=>`${P(t).name} (${n})`).join(', ')}`,null,'vote');
+  else votes.forEach(([f,t])=>feed(`🗳️ ${P(f).name} → ${P(t).name}`,null,'vote'));
+  SND.drum();
+  await narrate("Voici les résultats du vote.");
+  await sleep(2500);
+  if(!Object.keys(tally).length){await narrate("Personne n'a voté. Le village reste indécis.");return}
+  const m=Math.max(...Object.values(tally));const top=Object.keys(tally).filter(k=>tally[k]===m);
+  if(top.length>1){await narrate(N('tie',{x:top.map(i=>P(i).name).join(' et ')}));feed('⚖️ Égalité : personne n\'est éliminé.',null,'sys');H.voteShow=null;return}
+  H.voteShow=null;
+  const unani=m===votes.length&&votes.length>2;
+  if(unani)await narrate(N('unani'));
+  const idi=P(top[0]);
+  if(idi.role==='idiot'&&!idi.idiotOut){idi.idiotOut=true;
+    await narrate(`${idi.name} monte sur l'échafaud… mais c'est l'Idiot du village ! Le village lui pardonne. Il ne pourra plus voter.`);
+    feed(`🤪 <b>${esc(idi.name)}</b> était l'Idiot du village : gracié, mais privé de vote.`,null,'claim');
+    bots().forEach(b=>b.known[idi.id]='idiot');sendPlayers();return}
+  await kill([[top[0],'vote']]);
+  const el=P(top[0]);if(el&&!el.alive){
+    // le narrateur réagit à ce qu'a dit le village
+    const acc=H.accus.filter(a=>a.to===el.id&&!a.def&&a.day===H.day).map(a=>P(a.from)).filter(p=>p&&p.alive);
+    await narrate(N(el.role==='loup'?'deadright':'deadwrong'));
+    if(acc.length&&el.role!=='loup'&&Math.random()<.7)await narrate(`${rnd(acc).name}, c'est toi qui l'accusais… Le village s'en souviendra.`);
+    if(acc.length&&el.role==='loup'&&Math.random()<.7)await narrate(`Chapeau à ${rnd(acc).name}, qui l'avait flairé !`);
+  }
+}
+
+/* ---- FIN ---- */
+function winner(){
+  const a=alive();if(!a.length)return 'personne';
+  if(a.length===2&&a[0].lover===a[1].id&&(a[0].role==='loup')!==(a[1].role==='loup'))return 'amoureux';
+  const w=a.filter(p=>p.role==='loup').length;
+  if(w===0)return 'village';
+  if(w>=a.length-w)return 'loups';
+  return null;
+}
+async function checkEnd(){
+  const w=winner();if(!w)return false;
+  clearSave();H.phase='end';H.ended=w;document.body.classList.toggle('day',w==='village');cancelPending();
+  const txt={village:"Le village a éliminé tous les loups-garous ! Victoire des villageois !",loups:"Les loups-garous ont dévoré le village ! Victoire des loups !",amoureux:"Seuls les amoureux ont survécu. L'amour triomphe !",personne:"Il n'y a plus personne au village…"}[w];
+  sendPlayers();SND.stop();if(w==='loups')SND.howl();else SND.win();
+  humans().forEach(p=>{const won=w==='amoureux'?!!(p.lover&&p.alive):w==='village'?ROLES[p.role].team==='village':w==='loups'?p.role==='loup':false;setView(p,{s:'end',text:txt,won})});
+  await narrate(txt);
+  return true;
+}
+function newGame(){
+  cancelPending();
+  H.players=humans().map(p=>({id:p.id,name:p.name,av:p.av,conn:p.conn,connected:p.connected,bot:false}));
+  Object.assign(H,{phase:'lobby',day:0,feed:[],ended:null,narr:'',timer:'',hl:null,voteShow:null});
+  document.body.classList.remove('day');SND.stop();
+  H.players.forEach(p=>{sendMe(p);setView(p,{s:'lobby'})});sendPlayers();render();
+}
+
+/* ================= BOTS ================= */
+const bots=()=>H.players.filter(p=>p.bot);
+function topSus(b,cands){
+  cands=cands.filter(p=>p!==b);if(!cands.length)return null;
+  const kw=cands.find(p=>b.known[p.id]==='loup'&&b.role!=='loup');if(kw)return kw;
+  return cands.map(p=>({p,s:(b.sus[p.id]||0)-(b.known[p.id]&&b.known[p.id]!=='loup'?5:0)+Math.random()*.25})).sort((x,y)=>y.s-x.s)[0].p;
+}
+function wolfPick(b,cands){
+  cands=cands.filter(p=>p.role!=='loup');if(!cands.length)return null;
+  return cands.map(p=>{let s=Math.random();
+    if(H.claimedSeer?.[p.id])s+=3;
+    s+=(H.accus||[]).filter(a=>a.from===p.id&&P(a.to).role==='loup').length*.8;
+    return {p,s}}).sort((x,y)=>y.s-x.s)[0].p;
+}
+function botDecide(b,kind,d){
+  const opts=(d.opts||[]).map(P).filter(Boolean);
+  if(kind==='wolf'){const v=Object.values(H.wolfVotes).filter(Boolean);if(v.length&&Math.random()<.85)return topOf(v);return wolfPick(b,opts)?.id||rnd(opts).id}
+  if(kind==='seer'){const un=opts.filter(p=>!b.known[p.id]);return (topSus(b,un.length?un:opts)||rnd(opts)).id}
+  if(kind==='protect'){const cs=opts.find(p=>H.claimedSeer?.[p.id]&&p.role!=='loup');if(cs&&Math.random()<.7)return cs.id;if(opts.includes(b)&&Math.random()<.4)return b.id;return rnd(opts).id}
+  if(kind==='pick2'){const o=shuffle(opts);return [o[0].id,o[1].id]}
+  if(kind==='hunter')return (topSus(b,opts)||rnd(opts)).id;
+  if(kind==='witch'){
+    let save=false,kill=null;
+    if(d.life&&d.victim)save=d.victim===b.id||Math.random()<.55;
+    if(d.death){const t=topSus(b,opts);if(t&&(b.known[t.id]==='loup'||((b.sus[t.id]||0)>2.2&&Math.random()<.5)))kill=t.id}
+    return {save,kill};
+  }
+  if(kind==='vote')return botVote(b,opts).id;
+  if(kind==='raven'){if(Math.random()<.2)return null;const t=topSus(b,opts);return t?t.id:null}
+  if(kind==='pick3'){const t=topSus(b,opts);const rest=shuffle(opts.filter(p=>p!==t&&!b.known[p.id]));const g=[t,...rest,...shuffle(opts)].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);return g.map(p=>p.id)}
+  if(kind==='silence')return (wolfPick(b,opts)||rnd(opts)).id;
+  if(kind==='faux'){const w=opts.filter(p=>p.role==='loup').sort((x,y)=>(H.dayAccus?.[y.id]||0)-(H.dayAccus?.[x.id]||0));return (w[0]||rnd(opts)).id}
+  if(kind==='quest'&&d.quest.type==='code'){const g=codeGuess(b);const sab=b.role==='loup'&&Math.random()<.4;return {code:sab?g.split('').reverse().join('')+'':g,sab:false,t:5000+Math.random()*9000}}
+  if(kind==='quest'){const q=d.quest;const sab=b.role==='loup'&&Math.random()<.4;const ok=sab?Math.floor(Math.random()*q.need):(Math.random()<.88?q.need+(Math.random()<.5?1:0):q.need-1);return {ok:Math.min(ok,3),sab:false,t:2000+Math.random()*8000}}
+  if(kind==='lantern'){const un=opts.filter(p=>!b.known[p.id]);return (topSus(b,un.length?un:opts)||rnd(opts)).id}
+  if(kind==='spy')return Math.random()<.4?'spy':'sleep';
+  return null;
+}
+function tallyNow(){const t={};Object.values(H.curVotes||{}).forEach(x=>{if(x)t[x]=(t[x]||0)+1});return t}
+function botVote(b,opts){
+  const t=tallyNow(),acc=H.dayAccus||{};
+  if(b.role==='loup'){
+    const c=opts.filter(p=>p.role!=='loup');if(!c.length)return rnd(opts);
+    return c.map(p=>({p,s:(t[p.id]||0)*1.2+(acc[p.id]||0)*.6+(H.claimedSeer?.[p.id]?1.5:0)+Math.random()*1.2})).sort((x,y)=>y.s-x.s)[0].p;
+  }
+  const kw=opts.find(p=>b.known[p.id]==='loup');if(kw)return kw;
+  const tw={suiveur:.6,logique:.1,parano:.15}[b.pers]??.2,nz={parano:1.6,logique:.4}[b.pers]??.9;
+  return opts.map(p=>({p,s:(b.sus[p.id]||0)+(t[p.id]||0)*tw+(acc[p.id]||0)*.25-(b.known[p.id]&&b.known[p.id]!=='loup'?6:0)+Math.random()*nz})).sort((x,y)=>y.s-x.s)[0].p;
+}
+// une accusation / défense / révélation (humain ou bot) influence les bots
+function register(from,k,to,wolf){
+  const day=H.day;
+  if(k==='accuse'){H.accus.push({day,from,to});H.dayAccus[to]=(H.dayAccus[to]||0)+1;
+    bots().forEach(b=>{if(b.id!==to&&b.sus[from]<2)b.sus[to]=(b.sus[to]||0)+.35});
+    const tb=P(to);if(tb.bot&&tb.alive&&Math.random()<.8)setTimeout(()=>{if(H.phase==='debate'&&tb.alive)botSpeak(tb,'selfdef')},(1500+Math.random()*2500)*SPD)}
+  if(k==='defend'){H.accus.push({day,from,to,def:true});bots().forEach(b=>{if(b.id!==to)b.sus[to]=(b.sus[to]||0)-.25})}
+  if(k==='seer'){
+    const other=Object.keys(H.claimedSeer).find(x=>x!==from&&P(x).alive);
+    H.claimedSeer[from]=true;H.claims.push({from,to,wolf,day});
+    bots().forEach(b=>{if(b.id===from)return;const cred=(b.sus[from]||0)<1.5&&!other;
+      if(wolf)b.sus[to]=(b.sus[to]||0)+(cred?2.2:.8);else b.sus[to]=(b.sus[to]||0)-(cred?1.5:.5);
+      if(other){b.sus[from]=(b.sus[from]||0)+.6;b.sus[other]=(b.sus[other]||0)+.6}});
+    if(wolf){H.dayAccus[to]=(H.dayAccus[to]||0)+2;
+      // un loup bot accusé par une "voyante" peut contre-attaquer
+      const t=P(to);const wb=bots().filter(x=>x.alive&&x.role==='loup');
+      if(t.role==='loup'&&wb.length&&!other&&Math.random()<.5){const liar=rnd(wb);setTimeout(()=>{if(H.phase==='debate'&&liar.alive&&!H.claimedSeer[liar.id]){announce(liar,'phrase',null,1);setTimeout(()=>{if(H.phase==='debate'&&liar.alive)announce(liar,'seer',from,true)},1500*SPD)}},(2500+Math.random()*3000)*SPD)}
+    }
+  }
+  if(k==='innocent')bots().forEach(b=>{if(b.id!==from)b.sus[from]=(b.sus[from]||0)-.08});
+}
+function learnDeath(p,cause){
+  const isW=p.role==='loup';
+  const todayVotes=cause==='vote'?(H.votesHist[H.votesHist.length-1]?.votes||{}):{};
+  bots().forEach(b=>{
+    b.known[p.id]=p.role;
+    Object.entries(todayVotes).forEach(([f,t])=>{if(t===p.id&&f!==b.id)b.sus[f]=(b.sus[f]||0)+(isW?-.6:.7)});
+    H.accus.forEach(a=>{if(a.to===p.id&&a.from!==b.id){if(a.def)b.sus[a.from]=(b.sus[a.from]||0)+(isW?1.2:-.2);else b.sus[a.from]=(b.sus[a.from]||0)+(isW?-.7:.5)}});
+    H.claims.forEach(c=>{if(c.from===b.id)return;
+      if(c.to===p.id){const right=c.wolf===isW;b.sus[c.from]=(b.sus[c.from]||0)+(right?-2:2.5)}
+      if(c.from===p.id){if(p.role==='voyante'){if(c.wolf)b.known[c.to]='loup';else b.sus[c.to]=(b.sus[c.to]||0)-2}else if(c.wolf)b.sus[c.to]=(b.sus[c.to]||0)-1.2}});
+    if(cause==='night'&&!isW)H.accus.forEach(a=>{if(a.from===p.id&&!a.def)b.sus[a.to]=(b.sus[a.to]||0)+.4});
+  });
+}
+/* ---- les bots expliquent pourquoi ils accusent ---- */
+function reasonFor(b,t){
+  const ev=[];
+  (H.votesHist||[]).forEach(h=>{const v=h.votes[t.id];const x=v&&P(v);if(x&&!x.alive&&x.role!=='loup'&&x.cause==='vote'&&x.deathDay===h.day)ev.push(`${t.name} a voté contre ${x.name}, et ${x.name} était innocent.`)});
+  (H.accus||[]).forEach(a=>{if(a.from!==t.id)return;const x=P(a.to);if(!x||x.alive)return;
+    if(a.def&&x.role==='loup')ev.push(`${t.name} a défendu ${x.name}… qui était un loup !`);
+    if(!a.def&&x.role!=='loup'&&x.cause==='vote')ev.push(`${t.name} accusait ${x.name}, qui était innocent.`)});
+  (H.cards||[]).forEach(c=>{if((c.k==='meute'||c.k==='compte')&&c.text.includes(t.name)&&!/aucun/.test(c.text))ev.push(`La carte « ${c.n} » parle de ${t.name}.`)});
+  if(H.claimedSeer?.[t.id]&&b.role!=='voyante')ev.push(`${t.name} se prétend Voyante… je n'y crois pas une seconde.`);
+  if(b.known[t.id]==='loup'&&b.role!=='loup'&&b.role!=='voyante')ev.push(`J'ai mes sources : ${t.name} est un loup, j'en suis sûr.`);
+  if(H.raven===t.id)ev.push(`Le Corbeau l'a désigné, ce n'est pas pour rien.`);
+  if(b.pers==='parano')ev.push(`${t.name} me regarde bizarrement depuis ce matin.`,`${t.name} chuchote trop, je n'aime pas ça.`);
+  if(b.pers==='suiveur'&&(H.dayAccus?.[t.id]||0)>0)ev.push(`Tout le monde le soupçonne, il doit bien y avoir une raison.`);
+  if(ev.length&&Math.random()<.8)return rnd(ev);
+  return rnd(REASONS);
+}
+
+/* ---- annonces : même format pour les humains et les bots (impossible de les distinguer) ---- */
+function announce(p,k,to,extra){
+  const sig=k+'|'+to+'|'+extra;if(p.bot&&p.lastSig===sig&&k!=='seer'){if(k==='accuse'){extra=null;if(p.lastSig===k+'|'+to+'|null')return}else return}p.lastSig=k+'|'+to+'|'+extra;
+  const t=to&&P(to);const N=`<b>${esc(p.av)} ${esc(p.name)}</b>`;
+  if(k==='accuse')feed(`👉 ${N} accuse <b>${esc(t.name)}</b> !${extra?` « ${esc(extra)} »`:''}`,p.id);
+  if(k==='msg'){feed(`💬 ${N} : « ${esc(extra)} »`,p.id);return}
+  if(k==='defend')feed(`🤝 ${N} défend <b>${esc(t.name)}</b>.`,p.id);
+  if(k==='seer')feed(`🔮 ${N} affirme être la Voyante : <b>${esc(t.name)}</b> est ${extra?'un LOUP-GAROU !':'innocent.'}`,p.id,'claim');
+  if(k==='phrase')feed(`💬 ${N} : « ${esc(PHRASES[extra])} »`,p.id);
+  if(k==='phrase'&&SELF_IDX.includes(extra))register(p.id,'innocent');
+  else if(k!=='phrase')register(p.id,k,to,extra);
+}
+function botSpeak(b,mode){
+  if(!b.alive||H.phase!=='debate')return;
+  const others=alive().filter(p=>p!==b);if(!others.length)return;
+  if(mode==='selfdef'){announce(b,'phrase',null,fresh(b,SELF_IDX));return}
+  if(b.role==='voyante'){const w=others.find(p=>b.known[p.id]==='loup');if(w&&!H.claims.some(c=>c.from===b.id&&c.to===w.id)&&Math.random()<.75){announce(b,'seer',w.id,true);return}}
+  const r=Math.random();
+  const tgt=b.role==='loup'?botVote(b,others):topSus(b,others);
+  if(b.role==='loup'&&r<.15){const mate=others.find(p=>p.role==='loup'&&(H.dayAccus[p.id]||0)>0);if(mate){announce(b,'defend',mate.id);return}}
+  if(r<.6&&tgt){announce(b,'accuse',tgt.id,Math.random()<.85?reasonFor(b,tgt):null);return}
+  if(r<.75){const low=others.filter(p=>p!==tgt).sort((x,y)=>(b.sus[x.id]||0)-(b.sus[y.id]||0))[0];if(low){announce(b,'defend',low.id);return}}
+  announce(b,'phrase',null,fresh(b,GEN_IDX));
+}
+function fresh(b,pool){b.said=b.said||[];let f=pool.filter(i=>!b.said.includes(i));if(!f.length){b.said=[];f=pool}const i=rnd(f);b.said.push(i);return i}
+
+/* ---- actions des humains pendant le débat ---- */
+function humanAct(p,d){
+  if(d.k==='code'&&H.phase==='quest'&&H.quest&&H.quest.type==='code'&&p.alive){codeSay(p,+d.d);return}
+  if(H.phase!=='debate'||!p.alive)return;
+  if(p.id===H.silenced){send(p,{t:'info',title:'🤫 Silence !',text:"Un sort des loups t'empêche de parler aujourd'hui."});return}
+  const now=Date.now();if(p.lastAct&&now-p.lastAct<3000)return;p.lastAct=now;
+  if(d.k==='phrase'){const i=+d.i;if(PHRASES[i])announce(p,'phrase',null,i);return}
+  if(d.k==='msg'){const m=String(d.m||'').replace(/\s+/g,' ').trim().slice(0,90);if(m)announce(p,'msg',null,m);return}
+  const t=d.target&&P(d.target);if(!t||!t.alive||t===p)return;
+  if(d.k==='accuse')announce(p,'accuse',t.id,REASONS[+d.r]||null);
+  if(d.k==='defend')announce(p,'defend',t.id);
+  if(d.k==='seer')announce(p,'seer',t.id,!!d.wolf);
+}
+
+/* ---- affichage plateau ---- */
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
+function renderTimer(){const e=$('#tm');if(e)e.textContent=H.timer}
+let rq=false;function render(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;draw()})}
+function draw(){
+  const el=$('#host');if(!el||ROOM)return;
+  if(H.phase==='lobby'){el.innerHTML=lobbyHTML();drawQR();return}
+  if(H.phase==='resume'){el.innerHTML=`<div class="center"><div class="moon">🔄</div><h1 class="ti">Reprise de la partie</h1><div class="code">${H.code}</div><div class="mut">Les téléphones se reconnectent tout seuls…</div><div class="chips" style="justify-content:center">${humans().map(p=>`<span class="chip">${p.connected?'✅':'⏳'} ${esc(p.av)} ${esc(p.name)}</span>`).join('')}</div><button class="btn" onclick="H.skip=true">Reprendre maintenant ▶</button></div>`;return}
+  const ph={roles:['🃏','Distribution des rôles'],night:['🌙',`Nuit ${H.day}`],nightact:['🌙',`Nuit ${H.day}`],witch:['🌙',`Nuit ${H.day}`],morning:['☀️',`Jour ${H.day}`],debate:['☀️',`Jour ${H.day} · Débat`],vote:['🗳️',`Jour ${H.day} · Vote`],votes:['🗳️',`Jour ${H.day} · Résultats`],quest:['🏆',`Jour ${H.day} · Quête`],questres:['🏆',`Jour ${H.day} · Quête`],end:['🏁','Fin de la partie']}[H.phase]||['',''];
+  let ctrl='';
+  if(H.phase==='roles')ctrl=`<button class="btn" onclick="H.skip=true">Commencer la nuit ▶</button><span class="mut">${H.players.filter(p=>p.ready).length}/${H.players.length} ont vu leur rôle</span>`;
+  if(H.phase==='debate')ctrl=`<button class="btn" onclick="H.skip=true">Passer au vote 🗳️</button><span class="mut">${alive().filter(p=>p.readyVote).length}/${alive().length} prêts à voter</span>`;
+  if(H.phase==='vote')ctrl=`<button class="btn ghost sm" onclick="cancelPending(['vote'])">Clore le vote</button><span class="mut">${Object.keys(H.curVotes||{}).length}/${alive().length} votes</span>`;
+  if(H.phase==='nightact'||H.phase==='witch')ctrl=`<button class="btn ghost sm" onclick="cancelPending()">⏭ Accélérer la nuit</button>`;
+  if(H.phase==='quest')ctrl=`<span class="mut">${Object.keys(H.quest?.done||{}).length}/${alive().length} ont terminé la quête</span><button class="btn ghost sm" onclick="cancelPending(['quest'])">Arrêter la quête</button>`;
+  if(H.phase==='end')ctrl=`<button class="btn" onclick="newGame()">Nouvelle partie 🔁</button>`;
+  const cards=H.players.map(p=>{
+    const showRole=!p.alive||H.phase==='end'||p.idiotOut;
+    const done=(H.phase==='quest'&&H.quest&&H.quest.done[p.id])||(H.phase==='vote'&&H.curVotes&&p.id in H.curVotes)||(H.phase==='roles'&&p.ready)||(H.phase==='debate'&&p.readyVote);
+    const vb=H.voteShow&&H.voteShow[p.id]?`<div class="vb">${H.voteShow[p.id]}</div>`:'';
+    return `<div class="pc ${p.alive?'':'dead'} ${H.hl===p.id?'hl':''}">${vb}${done?'<div class="done">✅</div>':''}<div class="av">${esc(p.av)}</div><div class="nm">${esc(p.name)}</div>${p.bot&&H.phase==='end'?'<div class="bot">🤖 c\'était un bot</div>':''}${showRole?`<div class="rl">${ROLES[p.role].e} ${ROLES[p.role].n}${H.phase==='end'&&p.lover?' 💘':''}</div>`:''}</div>`}).join('');
+  const comp=Object.entries((H.comp||[]).reduce((o,r)=>(o[r]=(o[r]||0)+1,o),{})).map(([r,n])=>`<span class="chip">${ROLES[r].e} ${n>1?n+' × ':''}${ROLES[r].n}</span>`).join('');
+  const fe=H.feed.slice(-40).reverse().map(f=>`<div class="fe ${f.kind}">${f.text}</div>`).join('')||'<div class="mut">Les échanges du village s\'afficheront ici.</div>';
+  const endBox=H.phase==='end'?`<div class="end card"><div class="big">${{village:'🏡',loups:'🐺',amoureux:'💘',personne:'🕯️'}[H.ended]}</div><h2 class="ti">${{village:'Victoire du village',loups:'Victoire des loups',amoureux:'Victoire des amoureux',personne:'Village désert'}[H.ended]}</h2></div>`:'';
+  const qbox=(H.phase==='quest'||H.phase==='questres')&&H.quest?`<div class="card" style="text-align:center"><h2 class="ti">${esc(H.quest.title)}</h2><div class="mut">${esc(H.quest.rule)}</div><div class="mut">Échecs tolérés pour le village : <b>${Math.floor(alive().length/5)}</b></div>${H.quest.result?`<div class="big" style="font-size:48px">✅ ${H.quest.result.okN} · ❌ ${H.quest.result.fails}</div>`:'<div style="margin-top:8px">Tout le monde joue sur son téléphone… 🐺 Attention, les loups peuvent saboter !</div>'}</div>`:'';
+  const cbox=(H.cards||[]).length?`<div class="card"><h3 style="margin:0 0 8px">🃏 Cartes indices du village</h3>${H.cards.map(c=>`<div class="fe claim">${c.e} <b>${esc(c.n)}</b> : ${esc(c.text)}</div>`).join('')}</div>`:'';
+  if(H.phase==='end')H.cards.forEach(c=>{if(c.fake&&!c.text.includes('FAUSSE'))c.text+=' (🎭 FAUSSE CARTE des loups !)'});
+  el.innerHTML=`<div class="top"><div class="moon" style="font-size:44px">${ph[0]}</div><h1 class="ti">${ph[1]}</h1><button class="btn ghost sm" onclick="H.settings.voice^=1;render()" title="Voix">${H.settings.voice?'🗣️':'🤐'}</button><button class="btn ghost sm" onclick="SND.music^=1;SND.music?SND.amb(document.body.classList.contains('day')?'day':'night'):SND.stop();render()" title="Musique">${SND.music?'🎵':'🔇'}</button><div class="timer" id="tm">${H.timer||''}</div></div>
+  <div class="comp">${comp}</div>
+  <div class="stage"><div style="display:grid;gap:14px;align-content:start">${endBox}${qbox}<div class="narr card">${esc(H.narr)}</div><div class="grid">${cards}</div><div class="ctrl">${ctrl}</div>${cbox}</div>
+  <div class="card"><h3 style="margin:0 0 10px">📜 Le village parle</h3><div class="feed">${fe}</div></div></div>`;
+}
+function lobbyHTML(){
+  const hs=humans();const n=Math.max(H.settings.target,hs.length);const nb=Math.max(0,H.settings.target-hs.length);
+  const comp=composition(Math.max(n,5));
+  const tg=r=>`<button class="tog ${H.settings.roles[r]?'on':''}" onclick="H.settings.roles.${r}^=1;render()">${ROLES[r].e} ${ROLES[r].n}</button>`;
+  const opt=(k,v,l)=>`<button class="tog ${H.settings[k]===v?'on':''}" onclick="H.settings.${k}=${v};render()">${l}</button>`;
+  const sv=loadSave();
+  const resume=sv&&!hs.length?`<div class="card" style="border-color:var(--gold);display:grid;gap:10px"><b>🔄 Une partie était en cours (jour ${sv.day}, code ${esc(sv.code)}).</b><div class="row"><button class="btn" onclick="doResume()">Reprendre la partie</button><button class="btn ghost sm" onclick="clearSave();render()">L'abandonner</button></div></div>`:'';
+  return resume+`<div class="top"><div class="moon">🌕</div><div><h1 class="ti">Les Loups-Garous</h1><div class="mut">Scanne le QR code avec ton téléphone pour entrer dans le village</div></div></div>
+  <div class="lobby">
+   <div class="card" style="display:grid;gap:12px"><div class="qrbox" id="qr"></div><div class="code">${H.code}</div><div class="mut" style="text-align:center;word-break:break-all;font-size:13px">${esc(joinUrl())}</div>
+    <h3 style="margin:6px 0 0">Villageois connectés (${hs.length})</h3>
+    <div class="chips">${hs.map(p=>`<span class="chip">${esc(p.av)} ${esc(p.name)}${p.connected?'':' ⚠️'}</span>`).join('')||'<span class="mut">En attente des joueurs…</span>'}</div></div>
+   <div class="card set">
+    <div><h3>Taille du village (bots compris)</h3><div class="step"><button onclick="H.settings.target=Math.max(5,H.settings.target-1);render()">−</button><b>${H.settings.target}</b><button onclick="H.settings.target=Math.min(16,H.settings.target+1);render()">+</button><span class="mut">${hs.length} humain(s) + ${nb} bot(s) caché(s) 🕵️</span></div></div>
+    <div><h3>Loups-garous</h3><div class="row">${opt('wolves',0,'Auto')}${[1,2,3,4].map(v=>opt('wolves',v,v)).join('')}</div></div>
+    <div><h3>Rôles spéciaux</h3><div class="row">${SPECIALS.map(tg).join('')}</div></div>
+    <div><h3>Quête du jour</h3><div class="row">${opt('quests',1,'🏆 Activées')}${opt('quests',0,'Désactivées')}</div></div>
+    <div><h3>Événements aléatoires</h3><div class="row">${opt('events',1,'🎲 Activés')}${opt('events',0,'Désactivés')}</div></div>
+    <div><h3>Durée du débat</h3><div class="row">${[[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']].map(([v,l])=>opt('debate',v,l)).join('')}</div></div>
+    <div><h3>Composition</h3><div class="chips">${Object.entries(comp.reduce((o,r)=>(o[r]=(o[r]||0)+1,o),{})).map(([r,c])=>`<span class="chip">${ROLES[r].e} ${c} ${ROLES[r].n}</span>`).join('')}</div></div>
+    <div class="row"><button class="btn" ${hs.length?'':'disabled'} onclick="startGame()">Lancer la partie 🐺</button><button class="btn ghost sm" onclick="H.settings.voice^=1;render()">Narrateur ${H.settings.voice?'🗣️':'🤐'}</button><button class="btn ghost sm" onclick="SND.music^=1;render()">Musique ${SND.music?'🎵':'🔇'}</button></div>
+    <div class="mut" style="font-size:14px">Chaque joueur a besoin de son propre téléphone. Les bots complètent le village pour jouer même à 2 ou 3. Ils portent des prénoms normaux : on découvre qui était un bot à la fin !</div>
+   </div></div>`;
+}
+function doResume(){const o=loadSave();if(!o)return;H.resuming=true;try{H.peer.destroy()}catch(e){}H.phase='resume';hostInit(o.code);resumeGame()}
+function drawQR(){const e=$('#qr');if(!e)return;try{const q=qrcode(0,'M');q.addData(joinUrl());q.make();e.innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(x){e.textContent='QR indisponible'}}
+
+/* ================= TÉLÉPHONE ================= */
+const C={conn:null,peer:null,me:null,view:{s:'join'},ask:null,players:[],feed:[],info:[],wolfvotes:null,sel:[],sent:false,showRole:false,revealed:false,err:'',witchMode:null,act:null};
+const pidKey='lg_pid_'+ROOM;
+function pid(){let v=localStorage.getItem(pidKey);if(!v){v=Math.random().toString(36).slice(2,10);try{localStorage.setItem(pidKey,v)}catch(e){}}return v}
+function phoneInit(){
+  $('#phone').classList.remove('hidden');
+  C.name=localStorage.getItem('lg_name')||'';C.av=localStorage.getItem('lg_av')||rnd(AVATARS);
+  if(localStorage.getItem(pidKey)&&C.name){connect()}
+  prender();
+}
+function connect(){
+  C.view={s:'connecting'};prender();
+  if(!C.peer||C.peer.destroyed){C.peer=new Peer();C.peer.on('open',()=>dial());C.peer.on('error',e=>{if(e.type==='peer-unavailable'){C.err='Partie introuvable. Vérifie le code ou rescanne le QR.';C.view={s:'join'};prender()}else retry()});C.peer.on('disconnected',()=>{try{C.peer.reconnect()}catch(e){}})}
+  else if(C.peer.open)dial();
+}
+function dial(){
+  const c=C.peer.connect('lgarou-'+ROOM.toLowerCase(),{reliable:true});C.conn=c;
+  c.on('open',()=>{c.send({t:'join',pid:pid(),name:C.name,av:C.av});wake()});
+  c.on('data',onData);
+  c.on('close',()=>{if(C.conn===c){C.conn=null;retry()}});
+}
+let rt=null;function retry(){if(rt)return;rt=setTimeout(()=>{rt=null;if(!C.conn||!C.conn.open)connect()},3000)}
+document.addEventListener('visibilitychange',()=>{if(ROOM&&document.visibilityState==='visible'&&C.name&&(!C.conn||!C.conn.open))connect()});
+function csend(m){if(C.conn&&C.conn.open)C.conn.send(m)}
+function onData(d){
+  if(!d)return;
+  if(d.t==='err'){C.err=d.m;C.view={s:'join'};}
+  if(d.t==='welcome'){C.err=''}
+  if(d.t==='me'){const old=C.me?.role;C.me=d;if(old!==d.role)C.revealed=false}
+  if(d.t==='view'){C.view=d;if(d.s!=='role')C.revealed=C.revealed}
+  if(d.t==='players')C.players=d.list;
+  if(d.t==='feed'){C.feed.push(d.e);C.feed=C.feed.slice(-30)}
+  if(d.t==='feedall')C.feed=d.list;
+  if(d.t==='ask'){C.ask=d;C.sel=[];C.sent=false;C.witchMode=null;C.witchSave=false;if(d.kind==='quest')C.qs={i:0,ok:0,sab:false,phase:'intro',start:Date.now()};C.wolfvotes=null;buzz()}
+  if(d.t==='askdone'&&C.ask&&C.ask.rid===d.rid){C.ask=null;C.sent=false;clearInterval(qTimer);clearTimeout(qTimer)}
+  if(d.t==='info'){C.info.push(d);buzz()}
+  if(d.t==='wolfvotes')C.wolfvotes=d.list;
+  if(d.t==='cards')C.cards=d.list;
+  prender();
+}
+function buzz(){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
+const pn=id=>C.players.find(p=>p.id===id)||{name:'?',av:'❔'};
+function prender(){
+  // garde le texte en cours de saisie quand l'écran se met à jour
+  const ae=document.activeElement,keep=ae&&ae.id&&ae.tagName==='INPUT'?{id:ae.id,v:ae.value,p:ae.selectionStart}:null;
+  _prender();
+  if(keep){const e=document.getElementById(keep.id);if(e){e.value=keep.v;e.focus();try{e.setSelectionRange(keep.p,keep.p)}catch(x){}}}
+}
+function _prender(){
+  const el=$('#phone');if(!el)return;
+  const v=C.view;let h='';
+  if(v.s==='join'||!C.me&&v.s!=='connecting'){
+    h=`<div class="center"><div class="moon">🌕</div><h1 class="ti" style="font-size:30px">Les Loups-Garous</h1><div class="mut">Village ${esc(ROOM)}</div></div>
+    ${C.err?`<div class="card" style="border-color:var(--blood)">${esc(C.err)}</div>`:''}
+    <div class="card" style="display:grid;gap:12px"><label class="mut">Ton prénom</label><input id="nm" maxlength="14" value="${esc(C.name)}" placeholder="Ex : Julie" autocomplete="off">
+    <label class="mut">Ton avatar</label><div class="avs">${AVATARS.map(a=>`<button class="${a===C.av?'on':''}" onclick="C.av='${a}';C.name=$('#nm').value;prender()">${a}</button>`).join('')}</div>
+    <button class="btn" onclick="joinGo()">Entrer dans le village</button></div>`;
+    el.innerHTML=h;return}
+  if(v.s==='connecting'&&!C.me){el.innerHTML=`<div class="center"><div class="moon">🌕</div><div>Connexion au village…</div></div>`;return}
+  const me=C.me;const R=me.role&&ROLES[me.role];
+  h=`<div class="pbar"><span style="font-size:30px">${esc(me.av)}</span><div class="me">${esc(me.name)}${me.alive?'':' 💀'}</div>${R?`<button class="btn ghost sm" onclick="C.showRole=true;prender()">🃏 Mon rôle</button>`:''}</div><div class="pmain">`;
+  if(C.ask)h+=askHTML();
+  else if(v.s==='lobby')h+=`<div class="center"><div class="big">🏡</div><h2 class="ti">Tu es au village !</h2><div class="mut">Regarde l'écran : la partie va bientôt commencer.</div></div>${plist()}`;
+  else if(v.s==='role')h+=C.revealed?`${roleCard()}<button class="btn" onclick="csend({t:'ready'});C.view={s:'sleep',pre:1};prender()">J'ai vu mon rôle ✓</button><div class="note">Cache bien ton écran !</div>`:`<div class="rolecard back" onclick="C.revealed=true;prender()"><div class="e">🌑</div><div class="ti">Touche pour découvrir ton rôle</div><div class="mut">en secret…</div></div>`;
+  else if(v.s==='sleep')h+=`<div class="center"><div class="big">😴</div><h2 class="ti">${v.pre?'Attends les autres…':'Le village dort…'}</h2><div class="mut">Garde les yeux fermés.<br>Ton téléphone vibrera si tu dois agir.</div></div>`;
+  else if(v.s==='day')h+=dayHTML();
+  else if(v.s==='dead')h+=`<div class="center"><div class="big">💀</div><h2 class="ti">Tu es mort</h2><div class="mut">Tu es spectateur : tu vois tous les rôles, mais plus un mot !</div></div>${plist(true)}${feedHTML()}`;
+  else if(v.s==='end')h+=`<div class="center"><div class="big">${v.won?'🏆':'💀'}</div><h2 class="ti">${v.won?'Victoire !':'Défaite…'}</h2><div>${esc(v.text)}</div></div>${plist(true)}<div class="note">Une nouvelle partie se lance depuis l'écran du plateau.</div>`;
+  else h+=`<div class="center"><div class="moon">🌕</div><div class="mut">…</div></div>`;
+  h+='</div>';
+  if(C.info.length){const i=C.info[0];h+=`<div class="sheet"><div class="card"><h2 class="ti" style="font-size:24px">${esc(i.title)}</h2><div style="font-size:20px">${esc(i.text)}</div><button class="btn" onclick="C.info.shift();prender()">Compris</button></div></div>`}
+  else if(C.showRole&&R)h+=`<div class="sheet" onclick="C.showRole=false;prender()"><div>${roleCard()}<button class="btn ghost">Fermer</button></div></div>`;
+  el.innerHTML=h;
+}
+function roleCard(){
+  const me=C.me,R=ROLES[me.role];let extra='';
+  if(me.wolves)extra+=`<div>🐺 Ta meute : <b>${me.wolves.length?me.wolves.map(esc).join(', '):'tu es le seul loup'}</b></div>`;
+  if(me.lover)extra+=`<div>💘 Amoureux·se de <b>${esc(me.lover)}</b></div>`;
+  if(me.pot)extra+=`<div>Potion de vie : ${me.pot.life?'🧪 disponible':'❌ utilisée'} · Potion de mort : ${me.pot.death?'☠️ disponible':'❌ utilisée'}</div>`;
+  return `<div class="rolecard ${R.team}"><div class="e">${R.e}</div><h2 class="ti">${R.n}</h2><div class="mut">Camp : ${R.team==='loups'?'les Loups-Garous':'le Village'}</div><div>${R.d}</div>${extra}</div>`;
+}
+function plist(roles){return `<div class="card"><div class="chips">${C.players.map(p=>`<span class="chip" style="${p.alive===false?'opacity:.5':''}">${esc(p.av)} ${esc(p.name)}${p.bot?' 🤖':''}${p.role&&(roles||p.alive===false)?' · '+ROLES[p.role].e:''}</span>`).join('')}</div></div>`}
+function feedHTML(){return `<div class="card pfeed"><div class="feed" style="max-height:40vh">${C.feed.slice(-12).reverse().map(f=>`<div class="fe ${f.kind||''}">${f.text}</div>`).join('')||'<div class="mut">Rien pour l\'instant.</div>'}</div></div>`}
+function pbtns(opts,multi){return `<div class="pick">${opts.map(id=>{const p=pn(id);return `<button class="${C.sel.includes(id)?'on':''}" onclick="selP('${id}',${multi||1})"><span class="a">${esc(p.av)}</span><span>${esc(p.name)}${p.bot?' 🤖':''}</span></button>`}).join('')}</div>`}
+function selP(id,n){if(C.sent)return;if(n===1)C.sel=[id];else{C.sel=C.sel.includes(id)?C.sel.filter(x=>x!==id):[...C.sel,id].slice(-n)}prender()}
+function answer(v){if(C.sent)return;C.sent=true;csend({t:'ans',rid:C.ask.rid,v});prender()}
+function askHTML(){
+  const a=C.ask;
+  if(a.kind==='quest')return questHTML();
+  if(C.sent)return `<div class="center"><div class="big">✅</div><div class="sent">Choix envoyé</div><div class="mut">Attends la suite…</div></div>${a.kind==='wolf'?wolfBox():''}`;
+  const head=`<h2 class="ti" style="font-size:24px;text-align:center">${esc(a.title)}</h2>`;
+  if(a.kind==='witch'){
+    if(C.witchMode==='kill')return head+`<div class="mut" style="text-align:center">Qui empoisonner ?</div>`+pbtns(a.opts)+`<button class="btn red" ${C.sel.length?'':'disabled'} onclick="answer({save:${!!C.witchSave},kill:C.sel[0]})">Empoisonner ☠️</button><button class="btn ghost" onclick="C.witchMode=null;C.sel=[];prender()">Retour</button>`;
+    return head+`<div class="card" style="text-align:center;font-size:19px">${a.victimName?`Cette nuit, les loups ont attaqué <b>${esc(a.victimName)}</b>.`:"Les loups n'ont tué personne cette nuit."}</div>
+    ${a.life?`<button class="btn ${C.witchSave?'':'ghost'}" onclick="C.witchSave=!C.witchSave;prender()">${C.witchSave?'✅ ':''}🧪 Sauver ${esc(a.victimName)}</button>`:''}
+    ${a.death?`<button class="btn ghost" onclick="C.witchMode='kill';C.sel=[];prender()">☠️ Empoisonner quelqu'un</button>`:''}
+    <button class="btn" onclick="answer({save:${''}!!C.witchSave,kill:null})">${C.witchSave?'Valider':'Ne rien faire'}</button>`;
+  }
+  if(a.kind==='spy')return head+`<div class="card" style="text-align:center">Les loups chassent en ce moment… Oses-tu entrouvrir les yeux ?<br><span class="mut">Tu pourrais reconnaître un loup, mais 1 chance sur 4 de te faire repérer !</span></div><button class="btn red" onclick="answer('spy')">👀 Espionner</button><button class="btn ghost" onclick="answer('sleep')">😴 Garder les yeux fermés</button>`;
+  if(a.kind==='pick3')return head+pbtns(a.opts,3)+`<button class="btn" ${C.sel.length===3?'':'disabled'} onclick="answer(C.sel)">Flairer 🦊</button>`;
+  if(a.kind==='pick2')return head+pbtns(a.opts,2)+`<button class="btn" ${C.sel.length===2?'':'disabled'} onclick="answer(C.sel)">Unir ces deux cœurs 💘</button>`;
+  let sub='';
+  if(a.kind==='wolf')sub=`<div class="note">${a.mates&&a.mates.length?'Ta meute : '+a.mates.map(esc).join(', '):'Tu chasses seul cette nuit.'}</div>`;
+  if(a.kind==='suspect')sub=`<div class="note">Tout le monde a une question la nuit, pour que personne ne sache qui agit.</div>`;
+  const lbl={wolf:'Dévorer 🐺',seer:'Sonder 🔮',protect:'Protéger 🛡️',hunter:'Tirer 🏹',vote:'Voter 🗳️',suspect:'Valider',raven:'Désigner 🐦‍⬛',silence:'Réduire au silence 🤫',faux:'Glisser la fausse carte 🎭',lantern:'Éclairer 🏮'}[a.kind]||'Valider';
+  return head+sub+pbtns(a.opts)+(a.kind==='wolf'?wolfBox():'')+`<button class="btn ${a.kind==='wolf'||a.kind==='hunter'?'red':''}" ${C.sel.length?'':'disabled'} onclick="answer(C.sel[0])">${lbl}</button>`+(['suspect','seer','raven','lantern'].includes(a.kind)?`<button class="btn ghost sm" onclick="answer(null)">Passer</button>`:'');
+}
+/* ---- mini-jeux de la quête ---- */
+let qTimer=null;
+function questHTML(){
+  const a=C.ask,q=a.quest,s=C.qs;
+  const sab=a.wolf?`<button class="btn ghost sm" style="opacity:.7" onclick="C.qs.sab=!C.qs.sab;prender()">${s.sab?'🐺 Sabotage activé (discret)':'🐺 Saboter en douce'}</button>`:'';
+  const prog=`<div class="note">${q.type==='reflexe'?'Manche':'Question'} ${Math.min(s.i+1,q.items.length)} / ${q.items.length}</div>`;
+  if(C.sent||s.phase==='done'){if(q.type==='code')return `<div class="center"><div class="big">🔐</div><h2 class="ti">Code envoyé : ${esc(s.code||'—')}</h2><div class="mut">Résultat quand tout le monde aura répondu…</div></div>`;
+    return `<div class="center"><div class="big">${s.sab?'🐺':s.ok>=q.need?'✅':'❌'}</div><h2 class="ti">${s.sab?'Sabotage envoyé…':s.ok>=q.need?'Quête réussie pour toi !':'Raté…'}</h2><div class="mut">${s.ok} / ${q.items.length} · Attends les autres villageois…</div></div>`}
+  if(s.phase==='intro')return `<div class="center" style="margin-top:2vh"><h2 class="ti">${esc(q.title)}</h2><div class="card">${esc(q.rule)}</div><button class="btn" onclick="qGo()">C'est parti !</button>${sab}${a.wolf?'<div class="note">Tu es loup : joue le jeu pour passer inaperçu, ou rate exprès / sabote pour priver le village de sa carte.</div>':''}</div>`;
+  if(q.type==='reflexe'){
+    const bg={wait:'var(--blood)',go:'var(--vil)',rres:'var(--card)'}[s.phase];
+    const txt={wait:'Attends le vert…',go:'TOUCHE !',rres:s.msg}[s.phase];
+    return prog+`<div onpointerdown="qTap()" style="flex:1;min-height:55vh;border-radius:24px;background:${bg};display:grid;place-items:center;font:900 34px Rubik;text-align:center;user-select:none;touch-action:manipulation">${esc(txt)}</div>${sab}`;
+  }
+  if(q.type==='code'){
+    const said=C.feed.filter(f=>f.kind==='code').map(f=>`<div class="fe">${f.text}</div>`).join('')||'<div class="mut">Personne n\'a encore parlé…</div>';
+    const cl=a.clue;
+    return `<h2 class="ti" style="font-size:24px;text-align:center">🔐 Code secret à ${q.L} chiffres</h2>
+    <div class="card" style="text-align:center;font-size:20px">Ton indice : le chiffre n°<b>${cl.pos+1}</b> est <b style="font-size:30px;color:var(--gold)">${cl.d}</b>${a.wolf?'<div class="note">Tu es loup : tu peux annoncer un faux chiffre pour tromper le village…</div>':''}</div>
+    ${s.said===undefined?`<div class="mut" style="text-align:center">Annonce ton chiffre aux autres (n°${cl.pos+1}) :</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${[0,1,2,3,4,5,6,7,8,9].map(d=>`<button class="btn ghost sm" onclick="C.qs.said=${d};csend({t:'act',k:'code',d:${d}});prender()">${d}</button>`).join('')}</div>`:`<div class="sent">Tu as annoncé : ${s.said}</div>`}
+    <div class="card pfeed"><div class="mut" style="margin-bottom:6px">Annonces du village</div><div class="feed" style="max-height:28vh">${said}</div></div>
+    <input id="codein" inputmode="numeric" maxlength="${q.L}" placeholder="Code ?" value="${esc(s.code||'')}" oninput="C.qs.code=this.value.replace(/\D/g,'')" style="text-align:center;font-size:28px;letter-spacing:.3em">
+    <button class="btn" onclick="codeSubmit()">Valider le code 🔓</button><div class="ti" style="text-align:center;font-size:22px;color:var(--gold)">⏱ ${s.left??''}</div>${sab}`;
+  }
+  const it=q.items[s.i];
+  if(s.phase==='show')return prog+`<div class="center"><div class="mut">Mémorise bien !</div><div style="font-size:52px;line-height:1.4">${it.show}</div><div class="ti" style="font-size:30px">${s.left}</div></div>`;
+  return prog+`<h2 class="ti" style="font-size:26px;text-align:center">${esc(it.q)}</h2><div class="pick">${it.o.map((o,k)=>`<button style="justify-content:center;font-size:20px" onclick="qAns(${k})">${esc(o)}</button>`).join('')}</div><div class="ti" style="text-align:center;font-size:28px;color:var(--gold)">⏱ ${s.left}</div>${sab}`;
+}
+function qTick(sec,onEnd){clearInterval(qTimer);C.qs.left=sec;prender();qTimer=setInterval(()=>{if(!C.ask||C.ask.kind!=='quest'){clearInterval(qTimer);return}C.qs.left--;if(C.qs.left<=0){clearInterval(qTimer);onEnd()}else prender()},1000)}
+function qGo(){const q=C.ask.quest;C.qs.i=0;if(q.type==='reflexe')qReflex();else if(q.type==='code'){C.qs.phase='code';qTick(100,codeSubmit)}else qItem()}
+function codeSubmit(){if(!C.ask||C.ask.kind!=='quest'||C.sent)return;const e=$('#codein');if(e)C.qs.code=e.value.replace(/\D/g,'');clearInterval(qTimer);C.qs.phase='done';C.sent=true;C.qs.ok=0;csend({t:'ans',rid:C.ask.rid,v:{code:C.qs.code||'',sab:!!C.qs.sab,t:Date.now()-C.qs.start}});prender()}
+function qItem(){const q=C.ask.quest,it=q.items[C.qs.i];
+  if(it.show){C.qs.phase='show';qTick(5,()=>{C.qs.phase='ask';qTick(10,()=>qAns(-1))})}
+  else{C.qs.phase='ask';qTick(12,()=>qAns(-1))}}
+function qAns(k){if(!C.ask||C.ask.kind!=='quest'||C.qs.phase!=='ask')return;clearInterval(qTimer);const q=C.ask.quest;if(k===q.items[C.qs.i].a)C.qs.ok++;C.qs.i++;if(C.qs.i>=q.items.length)qDone();else qItem()}
+function qReflex(){if(!C.ask||C.ask.kind!=='quest')return;C.qs.phase='wait';prender();clearTimeout(qTimer);qTimer=setTimeout(()=>{C.qs.phase='go';C.qs.goAt=performance.now();prender();qTimer=setTimeout(()=>{if(C.qs.phase==='go'){C.qs.msg='Trop lent ! 🐢';qRound(false)}},2000)},1500+Math.random()*2500)}
+function qTap(){if(!C.ask||C.ask.kind!=='quest')return;const s=C.qs,q=C.ask.quest;
+  if(s.phase==='wait'){clearTimeout(qTimer);s.msg='Trop tôt ! ❌';qRound(false)}
+  else if(s.phase==='go'){clearTimeout(qTimer);const rt=Math.round(performance.now()-s.goAt);const ok=rt<=q.limit;s.msg=`${rt} ms ${ok?'⚡ Bravo !':'🐢 Trop lent'}`;qRound(ok)}}
+function qRound(ok){const q=C.ask.quest;if(ok)C.qs.ok++;C.qs.phase='rres';C.qs.i++;prender();setTimeout(()=>{if(!C.ask||C.ask.kind!=='quest')return;if(C.qs.i>=q.items.length)qDone();else qReflex()},1300)}
+function qDone(){clearInterval(qTimer);clearTimeout(qTimer);if(!C.ask||C.ask.kind!=='quest')return;C.qs.phase='done';const s=C.qs;C.sent=true;csend({t:'ans',rid:C.ask.rid,v:{ok:s.ok,sab:!!s.sab,t:Date.now()-s.start}});prender()}
+function cardsHTML(){return (C.cards||[]).length?`<div class="card"><div class="mut" style="margin-bottom:6px">🃏 Cartes indices du village</div>${C.cards.map(c=>`<div class="fe claim">${c.e} <b>${esc(c.n)}</b> : ${esc(c.text)}</div>`).join('')}</div>`:''}
+function wolfBox(){const l=C.wolfvotes;if(!l||!l.length)return '';return `<div class="card"><div class="mut">Votes de la meute</div>${l.map(x=>`<div>🐺 ${esc(x.name)} → <b>${x.target?esc(x.target):'…'}</b></div>`).join('')}</div>`}
+function dayHTML(){
+  if(C.act==='phrase')return `<h2 class="ti" style="font-size:22px;text-align:center">Que veux-tu dire ?</h2><div class="row" style="flex-wrap:nowrap"><input id="msgin" maxlength="90" placeholder="Écris ton message…"><button class="btn sm" onclick="sendMsg()">Envoyer</button></div><div class="mut">ou choisis une phrase :</div><div style="display:grid;gap:8px">${PHRASES.map((t,i)=>`<button class="btn ghost sm" style="text-align:left" onclick="csend({t:'act',k:'phrase',i:${i}});C.act=null;prender()">${esc(t)}</button>`).join('')}</div><button class="btn ghost sm" onclick="C.act=null;prender()">Retour</button>`;
+  if(C.act){const a=C.act;
+    const others=C.players.filter(p=>p.alive!==false&&p.id!==C.me.id).map(p=>p.id);
+    const t={accuse:'Qui accuses-tu ?',defend:'Qui défends-tu ?',seer:'Qui as-tu vu cette nuit ?'}[a];
+    return `<h2 class="ti" style="font-size:22px;text-align:center">${t}</h2>${pbtns(others)}
+    ${a==='accuse'&&C.sel.length?`<div class="mut">Pourquoi ? (facultatif)</div><div style="display:grid;gap:6px">${REASONS.map((r,i)=>`<button class="btn ghost sm" style="text-align:left" onclick="doAct('accuse',false,${i})">${esc(r)}</button>`).join('')}</div>`:''}
+    ${a==='seer'?`<div class="acts"><button ${C.sel.length?'':'disabled'} onclick="doAct('seer',true)">🐺 C'est un loup</button><button ${C.sel.length?'':'disabled'} onclick="doAct('seer',false)">😇 Innocent</button></div>`:`<button class="btn" ${C.sel.length?'':'disabled'} onclick="doAct('${a}')">Annoncer</button>`}
+    <button class="btn ghost sm" onclick="C.act=null;prender()">Retour</button>`}
+  return `<div class="center" style="margin-top:0"><div class="big" style="font-size:54px">☀️</div><h2 class="ti" style="font-size:24px">Le village débat</h2><div class="mut">Parlez entre vous ! Tes annonces s'affichent sur le plateau et influencent les bots.</div></div>
+  <div class="acts"><button onclick="C.act='accuse';C.sel=[];prender()">👉 Accuser</button><button onclick="C.act='defend';C.sel=[];prender()">🤝 Défendre</button><button onclick="doAct('innocent')">😇 Je suis innocent</button><button onclick="C.act='seer';C.sel=[];prender()">🔮 Je suis la Voyante…</button><button style="grid-column:1/-1" onclick="C.act='phrase';prender()">💬 Écrire ou dire une phrase…</button></div>
+  ${cardsHTML()}<button class="btn" onclick="csend({t:'readyVote'});this.disabled=true;this.textContent='✋ Prêt à voter'">✋ Je suis prêt à voter</button>${feedHTML()}`;
+}
+function doAct(k,wolf,r){csend({t:'act',k,target:C.sel[0]||null,wolf:!!wolf,r:r??null});C.act=null;C.sel=[];prender()}
+function sendMsg(){const e=$('#msgin');const m=(e?e.value:'').trim();if(!m)return;csend({t:'act',k:'msg',m});C.act=null;prender()}
+function joinGo(){
+  const n=$('#nm').value.trim();if(!n){$('#nm').focus();return}
+  C.name=n;try{localStorage.setItem('lg_name',n);localStorage.setItem('lg_av',C.av)}catch(e){}
+  C.err='';connect();
+}
+
+/* ================= DÉMARRAGE ================= */
+if(ROOM)phoneInit();else hostInit();
+</script>
+</body>
+</html>
