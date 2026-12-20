@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Escape game · La Maison de l'Horloger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel+Decorative:wght@700&family=Rubik:wght@400;600;800&family=Special+Elite&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#0e1018;--ink:#f7f5ee;--mut:#9fa3b5;--card:#191c28;--card2:#21253a;--line:#2b2f40;--r:#e63946;--b:#2f80ed;--y:#f4b400;--g:#1fa463;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(90% 60% at 50% -5%,#2a2350 0%,var(--bg) 70%) fixed,var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:hidden}
+.disp{font-family:Bungee,Rubik,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.05;margin:0}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;color:inherit}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn{background:var(--gold);color:#1a1300;font-weight:800;padding:12px 26px;font-size:clamp(16px,1.4vw,22px);box-shadow:0 5px 0 #b8901a}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8901a}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.red{background:var(--r);color:#fff;box-shadow:0 5px 0 #8f1f28}
+.btn.green{background:var(--g);color:#fff;box-shadow:0 5px 0 #11663b}
+input,textarea,select{font:inherit;color:var(--ink);background:#0b0d14;border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
+.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+/* ---------- Accueil ---------- */
+#home{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}
+#home .disp{font-size:clamp(48px,9vw,110px);color:var(--gold);text-shadow:0 6px 0 #6b4b00}
+#home .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+/* ---------- TV ---------- */
+#tv{min-height:100vh;padding:22px 28px;display:flex;flex-direction:column;gap:18px}
+.tvtop{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{font-size:30px;color:var(--gold)}
+.pill{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.lobby{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;flex:1}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#qr{background:#fff;border-radius:16px;padding:12px;width:260px;height:260px;display:grid;place-items:center}
+#qr img,#qr svg{width:236px;height:236px}
+.code{font-family:Bungee;font-size:44px;letter-spacing:.12em;color:var(--gold)}
+.plist{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
+.pchip{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:12px;padding:8px 12px;font-weight:600}
+.pchip .em{font-size:22px}
+.pchip .x{margin-left:auto;background:none;color:var(--mut);min-height:30px;padding:0 6px}
+.pchip.off{opacity:.45}
+.settings{display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:calc(100vh - 120px)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.sgrid label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.tog{flex-direction:row!important;align-items:center;gap:10px!important;background:var(--card2);border-radius:12px;padding:10px 12px}
+.tog input{width:22px;height:22px;accent-color:var(--gold)}
+.grp h4{margin:12px 0 8px;font-size:15px;color:var(--gold);display:flex;gap:10px;align-items:center}
+.grp h4 button{min-height:26px;font-size:12px;padding:2px 10px;border-radius:8px;background:var(--card2);color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#11131d;border:2px solid var(--line);border-radius:999px;padding:6px 12px;min-height:34px;font-size:14px;font-weight:600;color:var(--mut)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#1a1300}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{min-height:36px;padding:6px 14px;font-size:14px;background:var(--card2);font-weight:600}
+.startbar{display:flex;align-items:center;gap:16px;justify-content:flex-end;flex-wrap:wrap}
+/* jeu */
+.stage{flex:1;display:flex;flex-direction:column;gap:18px}
+.bigletter{font-family:Bungee;font-size:clamp(120px,20vw,260px);color:var(--gold);text-shadow:0 10px 0 #6b4b00;line-height:1;text-align:center}
+.spin .bigletter{animation:pop .12s ease}
+@keyframes pop{from{transform:scale(.85);opacity:.6}to{transform:scale(1);opacity:1}}
+.playgrid{display:grid;grid-template-columns:minmax(260px,32%) 1fr;gap:22px;flex:1}
+.timer{height:16px;background:#0b0d14;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--gold));transition:width .25s linear}
+.timer.low i{background:var(--r)}
+.tnum{font-family:Bungee;font-size:48px;text-align:center}
+.catlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-content:start}
+.catlist div{background:var(--card2);border-radius:12px;padding:12px 14px;font-weight:600;font-size:clamp(15px,1.3vw,20px)}
+.progs{display:flex;flex-direction:column;gap:8px}
+.prog{display:grid;grid-template-columns:28px 1fr 60px;gap:10px;align-items:center;font-weight:600}
+.prog .bar{height:12px;border-radius:99px;background:#0b0d14;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--b);transition:width .3s}
+.prog.full .bar i{background:var(--g)}
+.banner{background:var(--r);color:#fff;font-family:Bungee;font-size:clamp(26px,3vw,44px);text-align:center;border-radius:16px;padding:10px;animation:pulse .7s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.03)}}
+.corrhead{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.corrhead .disp{font-size:clamp(30px,4vw,56px)}
+.answers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.ans{background:var(--card2);border-radius:16px;padding:14px 16px;border:3px solid transparent;display:flex;flex-direction:column;gap:4px}
+.ans .who{color:var(--mut);font-weight:600;font-size:15px}
+.ans .txt{font-size:clamp(20px,2vw,30px);font-weight:800;word-break:break-word}
+.ans .st{font-size:14px;font-weight:600}
+.ans.ok{border-color:var(--g)}.ans.bad{border-color:var(--r);opacity:.75}.ans.bad .txt{text-decoration:line-through}
+.ans.empty .txt{color:var(--mut);font-weight:400;font-style:italic}
+.ans.dup .st{color:var(--y)}
+.readyrow{display:flex;gap:8px;flex-wrap:wrap}
+.readyrow span{background:var(--card2);border-radius:99px;padding:4px 12px;font-weight:600;font-size:14px}
+.readyrow span.on{background:var(--g)}
+.recap{overflow:auto;max-height:calc(100vh - 230px)}
+.recap table{border-collapse:separate;border-spacing:4px;width:100%}
+.recap th{font-size:13px;color:var(--mut);text-align:left;padding:4px 6px;font-weight:600}
+.recap td{background:var(--card2);border-radius:8px;padding:6px 8px;font-size:14px;cursor:pointer;vertical-align:top}
+.recap td.p10{box-shadow:inset 0 0 0 2px var(--g)}
+.recap td.p5{box-shadow:inset 0 0 0 2px var(--y)}
+.recap td.p0{opacity:.55;text-decoration:line-through}
+.recap td.e{cursor:default;opacity:.35}
+.recap td b{float:right;margin-left:6px}
+.recap td.name{cursor:default;font-weight:800;background:none;white-space:nowrap}
+.recap td.tot{font-family:Bungee;font-size:18px;cursor:default;text-align:center}
+.board{display:flex;flex-direction:column;gap:10px;max-width:900px;width:100%;margin:0 auto}
+.brow{display:grid;grid-template-columns:60px 44px 1fr 110px 120px;align-items:center;gap:10px;background:var(--card2);border-radius:14px;padding:10px 16px;font-size:clamp(18px,1.8vw,26px);font-weight:800;animation:slide .4s both}
+.brow .rk{font-family:Bungee;color:var(--mut)}
+.brow .gain{color:var(--g);text-align:right}
+.brow .sc{font-family:Bungee;text-align:right;color:var(--gold)}
+.brow:nth-child(1){background:linear-gradient(90deg,#5a4300,var(--card2))}
+@keyframes slide{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin-top:20px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:8px;width:200px;text-align:center}
+.pod .blk{width:100%;border-radius:14px 14px 0 0;display:grid;place-items:center;font-family:Bungee;font-size:56px}
+.pod .nm{font-weight:800;font-size:24px}
+.pod .em{font-size:52px}
+.foot{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+/* ---------- Téléphone ---------- */
+#ph{max-width:560px;margin:0 auto;padding:16px 14px 120px;min-height:100vh}
+#ph .disp.t{font-size:34px;color:var(--gold);text-align:center;margin:8px 0 14px}
+.emos{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.emos button{font-size:26px;background:var(--card2);min-height:48px}
+.emos button.on{background:var(--gold)}
+.phhead{position:sticky;top:0;z-index:5;background:rgba(14,16,24,.95);backdrop-filter:blur(6px);padding:8px 0 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.phhead .L{font-family:Bungee;font-size:52px;color:var(--gold);line-height:1;width:64px;text-align:center}
+.phhead .mid{flex:1}
+.phhead .tn{font-family:Bungee;font-size:26px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-weight:600;font-size:15px;color:var(--mut)}
+.field input{font-size:19px;padding:12px}
+.field input.good{border-color:var(--g)}
+.field input.warn{border-color:var(--r)}
+.stopbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(530px,calc(100% - 28px));font-family:Bungee;font-size:28px;padding:14px;z-index:9}
+.center{text-align:center;padding:30px 10px}
+.center .big{font-size:60px}
+.vote{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:14px;padding:12px;margin-bottom:10px;border:2px solid transparent}
+.vote .a{flex:1}
+.vote .a b{display:block;font-size:19px;word-break:break-word}
+.vote .a small{color:var(--mut)}
+.vote button{min-width:64px;font-size:24px;background:#11131d}
+.vote button.on{background:var(--r)}
+.vote.me{border-color:var(--b)}
+.vote.auto{opacity:.55}
+.vote.auto b{text-decoration:line-through}
+.myscore{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:14px;padding:12px 16px;font-weight:800;margin-bottom:12px}
+.mini{display:flex;flex-direction:column;gap:6px}
+.mini div{display:flex;justify-content:space-between;background:var(--card);border-radius:10px;padding:8px 12px;font-weight:600}
+.mini div.me{outline:2px solid var(--gold)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 18px;border-radius:12px;z-index:50;font-weight:600}
+@media (max-width:900px){.lobby,.playgrid{grid-template-columns:1fr}.brow{grid-template-columns:44px 36px 1fr 70px 90px}}
+</style>
+<style>
+:root{--gold:#d7b46a;--copper:#c07a3d}
+body{background:radial-gradient(90% 60% at 50% 0%,#1d2230 0%,#08090d 70%) fixed,#08090d}
+.deco{font-family:"Cinzel Decorative",Bungee,serif;color:var(--gold);letter-spacing:.02em}
+.paper{font-family:"Special Elite",Rubik,monospace;background:#e9dfc8;color:#2b2116;border-radius:6px;padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.5);line-height:1.5}
+.paper h4{margin:0 0 6px;font-family:Rubik;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7a5a2c}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.clockbig{font-family:Bungee;font-size:44px;color:#fff;background:#10131c;border:2px solid #3a4258;border-radius:14px;padding:4px 18px}
+.clockbig.low{color:#ff4d5e;animation:pulse .6s infinite alternate}
+.scene{position:relative;flex:1;border-radius:22px;border:2px solid #2c3346;background:linear-gradient(180deg,#141824,#0a0c12);overflow:hidden;min-height:540px;padding:22px 24px 110px;display:flex;flex-direction:column;gap:16px}
+.row{display:flex;gap:26px;align-items:center;justify-content:center;flex-wrap:wrap}
+.obj{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:#d6cdbd;font-weight:600}
+.locks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.locks span{background:#171b27;border:1px solid #3a4258;border-radius:10px;padding:6px 12px;font-weight:600}
+.locks span.ok{border-color:#2c8a52;color:#8fe0ad}
+.inv{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.inv span{background:#241d14;border:1px solid #7a5a2c;border-radius:10px;padding:4px 10px;color:#f0d9a8;font-weight:600}
+.subs{position:absolute;left:24px;right:24px;bottom:18px;min-height:64px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(20px,1.9vw,30px);line-height:1.35;padding:10px 20px;border-radius:14px;background:rgba(0,0,0,.72);color:#f3ead7;transition:opacity .3s}
+.subs.empty{opacity:0}
+.subs b{margin-right:10px;font-family:Rubik;font-size:.7em;letter-spacing:.1em;text-transform:uppercase}
+.who-N b{color:#9fb3d6}.who-A b{color:#e88a5a}.who-L b{color:#b9d7ff}
+.who-L{font-style:italic;color:#d9ecff;text-shadow:0 0 18px #6aa0ff}
+.who-A{color:#ffd9c0}
+.log{display:flex;flex-direction:column;gap:3px;font-size:14px;color:#9aa3b8;max-height:70px;overflow:hidden;text-align:center}
+.prog{display:flex;gap:6px}.prog i{width:30px;height:8px;border-radius:9px;background:#252b3a}.prog i.on{background:var(--gold)}.prog i.cur{background:#ff4d5e}
+.flick{animation:flick 1.6s steps(1) 1}
+@keyframes flick{0%{filter:brightness(1)}10%{filter:brightness(.1)}20%{filter:brightness(1.4)}30%{filter:brightness(.05)}45%{filter:brightness(1)}60%{filter:brightness(.2)}70%{filter:brightness(1)}}
+.lgrid{display:grid;gap:4px;font-family:"Special Elite",monospace}
+.lgrid i{font-style:normal;display:grid;place-items:center;width:46px;height:46px;border-radius:6px;background:#e9dfc8;color:#2b2116;font-size:26px;position:relative}
+.lgrid i.star{outline:4px solid #ff4d5e;outline-offset:-2px}.lgrid i.star::after{content:"★";position:absolute;top:-12px;right:-8px;font-size:22px;color:#ff4d5e;text-shadow:0 0 6px #000}
+.frame{width:150px;height:190px;border:12px solid #7a5a2c;background:radial-gradient(circle at 50% 35%,#8a8278,#2a2626 75%);display:grid;place-items:center;font-size:84px;position:relative;filter:grayscale(.4)}
+.frame em{position:absolute;bottom:6px;right:6px;font-size:44px;font-style:normal;filter:none}
+.plaque{font-family:Bungee;font-size:26px;color:#2b2116;background:#c9a35a;border-radius:6px;padding:2px 14px}
+.journal{font-family:"Special Elite",monospace;background:#e9dfc8;color:#2b2116;border-radius:6px;padding:16px 22px;font-size:clamp(17px,1.5vw,23px);line-height:1.7;max-width:1000px}
+.journal span{display:inline-block;width:34px;color:#9a7a4a;font-family:Rubik;font-weight:800}
+.scale{display:flex;align-items:center;gap:12px;font-size:40px;background:#171b27;border-radius:16px;padding:8px 20px}
+.scale b{font-family:Bungee;font-size:32px;color:var(--gold)}
+/* téléphone */
+.doc{margin-bottom:10px}
+.lk{background:#141823;border:1px solid #3a4258;border-radius:16px;padding:12px;margin:10px 0}
+.lk.ok{border-color:#2c8a52;background:#10201a}
+.lk input{font-size:22px;text-align:center;letter-spacing:.12em;font-family:Bungee;text-transform:uppercase}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+details{background:#10131c;border-radius:12px;padding:10px 12px;margin-top:10px}
+details summary{cursor:pointer;font-weight:600;color:var(--mut)}
+.invp{display:flex;flex-direction:column;gap:6px}
+.invp div{background:#241d14;border:1px solid #7a5a2c;border-radius:10px;padding:8px 10px;color:#f0d9a8}
+.hgrid{display:grid;grid-template-columns:repeat(6,34px);gap:3px}.hgrid i{display:block;width:34px;height:34px;border-radius:3px;background:#1b1712}.hgrid i.w{background:#fffdf5;box-shadow:inset 0 0 0 2px #1b1712}
+.voicebox{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.voicebox select{min-width:260px}
+</style>
+</head>
+<body>
+<div id="home" class="hidden"><div>
+  <h1 class="deco" style="font-size:clamp(40px,7vw,92px);margin:0">La Maison<br>de l'Horloger</h1>
+  <p class="mut" style="font-size:20px">Escape game · niveau difficile · 60 minutes</p>
+  <div class="row" style="margin-top:20px"><button class="btn" id="goHost">📺 Ouvrir le plateau</button><button class="btn ghost" id="goJoin">📱 Rejoindre avec un code</button></div>
+  <div id="joinBox" class="hidden" style="margin-top:18px;display:flex;gap:10px;justify-content:center"><input id="codeIn" placeholder="CODE" maxlength="5" style="max-width:180px;text-transform:uppercase;font-family:Bungee;font-size:24px;text-align:center"><button class="btn" id="codeGo">OK</button></div>
+</div></div>
+<div id="tv" class="hidden"></div>
+<div id="ph" class="hidden"></div>
+<script>
+/* =========================================================
+   LE SCÉNARIO — La Maison de l'Horloger
+   who : N = narrateur, A = Anselme (l'horloger), L = Lucie
+   ========================================================= */
+const NAMES={N:"Narrateur",A:"Anselme",L:"Lucie"};
+const INTRO=[
+ ["N","Vingt et un décembre. La nuit la plus longue de l'année."],
+ ["N","Pour la soirée, vous avez loué une vieille maison au bout de la rue des Tanneurs. L'annonce promettait : charme d'époque, calme absolu."],
+ ["N","Personne ne vous a dit qu'ici vivait autrefois Anselme Vautrin, le plus grand horloger de la région."],
+ ["N","Ni qu'en mille huit cent quatre-vingt-dix-neuf, la nuit où sa femme Lucie s'est éteinte, il s'est enfermé dans sa tour pour construire une horloge capable d'arrêter le temps."],
+ ["N","On ne l'a jamais revu."],
+ ["N","Il est vingt-trois heures. Derrière vous, la porte d'entrée vient de se verrouiller toute seule. Et toutes les pendules de la maison se sont remises à battre… en même temps."],
+ ["A","Bienvenue chez moi. Vous restez avec nous, cette nuit. Au douzième coup de minuit, vos âmes rejoindront mes rouages… et le temps s'arrêtera. Pour toujours."],
+ ["N","Vous avez une heure. Fouillez chaque pièce. Lisez à voix haute tout ce que vous trouvez. Et n'oubliez rien : dans cette maison, chaque détail finit par compter."]
+];
+const ROOMS=[
+ {id:"atelier",name:"L'atelier",emoji:"⚙️",
+  intro:[["N","L'atelier. Une odeur d'huile et de métal froid. Des centaines de rouages pendent du plafond, comme des chauves-souris endormies."],["N","Sur l'établi, quatre montres battent chacune à leur rythme… et aucune ne semble d'accord avec les autres. Dans un coin, une machine d'engrenages est restée à moitié montée."]],
+  docs:[{t:"Note épinglée au mur",x:"« Aucune de mes montres ne donne la bonne heure. Le tiroir de l'établi, lui, ne s'ouvre qu'à l'heure exacte. »"},
+        {t:"Carnet de réglages, page 1",x:"« Une de mes montres avance de 20 minutes. Une autre retarde de 10 minutes. »"},
+        {t:"Carnet de réglages, page 2",x:"« La troisième avance de 35 minutes. La dernière retarde de 25 minutes. »"},
+        {t:"Leçon d'apprenti",x:"« Quand une roue de 48 dents en pousse une de 24, la petite fait deux tours pendant que la grande en fait un. Une roue tombée ne tourne pas. »"},
+        {t:"Étiquette du coffret",x:"« Je m'ouvre quand on me dit combien de tours font B, puis C, puis D… pendant que la grande roue A en fait DEUX. »"},
+        {t:"Facture froissée",x:"« Réparation d'une pendule pour Mme Delorme : 12 francs. Livrée le 3 du mois. »"}],
+  locks:[
+   {id:"montres",label:"Tiroir de l'établi",fmt:"4 chiffres",digits:true,answer:["1040"],
+    reward:{icon:"⚙️☉",name:"Rouage doré",desc:"Gravé d'un soleil ☉ et du chiffre 7."},
+    story:[["N","Le tiroir s'ouvre dans un déclic. À l'intérieur, un rouage doré, gravé d'un soleil et du chiffre sept. Gardez-le précieusement."]],
+    hints:["Les quatre montres sont fausses, mais chacune d'une façon précise. Rassemblez les deux pages du carnet.","Cherchez une heure H telle que les quatre montres affichent H+20, H−10, H+35 et H−25.","La montre qui retarde le plus (−25 min) affiche l'heure la plus petite : 10 h 15. L'heure exacte est 10 h 40 : le code est 1040."]},
+   {id:"engrenages",label:"Coffret à engrenages",fmt:"3 chiffres",digits:true,answer:["648"],
+    reward:{icon:"📓",name:"Carnet d'apprenti",desc:"Dernière page : « Elle ne doit pas partir. Je vais arrêter le temps. »"},
+    story:[["N","Le coffret libère un carnet d'apprenti. Sur la dernière page, d'une écriture tremblante : elle ne doit pas partir. Je vais arrêter le temps."]],
+    hints:["La roue E est tombée : oubliez-la. Le nombre de tours dépend du nombre de dents.","Une roue fait (dents de A ÷ ses dents) tours pour chaque tour de A. Et A fait 2 tours.","B : 48÷16×2 = 6, C : 48÷24×2 = 4, D : 48÷12×2 = 8. Le code est 648."]}]},
+ {id:"salon",name:"Le salon",emoji:"🖼️",
+  intro:[["N","Une porte grince et vous mène au salon. Les meubles dorment sous des draps blancs. Au mur, quatre portraits de famille vous observent… mais leurs visages ont été effacés au couteau."],["N","Au-dessus de la cheminée, une broderie couverte de lettres qui n'ont aucun sens."],["L","Anselme… pourquoi as-tu abîmé nos portraits ? Pourquoi ne veux-tu plus nous regarder ?"]],
+  docs:[{t:"Note sur le secrétaire",x:"« Sous chaque cadre, un chiffre. Je m'ouvre avec celui d'Anselme, puis de Lucie, puis de Gabriel, puis de Mathilde. »"},
+        {t:"Lettre de Mathilde",x:"« Mon frère prétend que je ne quitte jamais mes livres. Même le peintre l'a remarqué. »"},
+        {t:"Carte de Gabriel",x:"« Maman, je t'ai cueilli des roses du jardin, comme celle de mon portrait. Ton petit Gabriel. »"},
+        {t:"Journal de Lucie",x:"« Le peintre m'a placée loin des bords : mon portrait n'est à aucune extrémité du mur. Et celui qui tient la montre est accroché juste à ma droite. »"},
+        {t:"Le cache troué",x:"HOLES"},
+        {t:"Mot glissé dans le cache",x:"« Pose-moi sur la broderie du salon. Lis ce qui apparaît, de gauche à droite et de haut en bas. »"}],
+  locks:[
+   {id:"portraits",label:"Secrétaire du salon",fmt:"4 chiffres",digits:true,answer:["6381"],
+    reward:{icon:"⚙️☽",name:"Rouage d'argent",desc:"Gravé d'un croissant de lune ☽ et du chiffre 2."},
+    story:[["N","Le secrétaire s'ouvre. Entre deux lettres d'amour, un rouage d'argent, gravé d'un croissant de lune et du chiffre deux."]],
+    hints:["Chaque portrait tient un objet. Retrouvez qui est qui grâce aux lettres et au journal.","Gabriel tient la rose, Mathilde le livre. La montre est juste à droite de Lucie.","De gauche à droite : Gabriel (8), Lucie (3), Anselme (6), Mathilde (1). Le code est 6381."]},
+   {id:"broderie",label:"Boîte à bijoux de Lucie",fmt:"un mot",digits:false,answer:["PENDULE"],
+    reward:{icon:"💍",name:"Bague de Lucie",desc:"Gravée à l'intérieur : « 21 décembre — minuit »."},
+    story:[["N","Dans la boîte à bijoux, une bague. À l'intérieur de l'anneau, une gravure : vingt et un décembre, minuit."],["L","Ma bague… Il me l'a reprise, la dernière nuit."]],
+    hints:["Le cache troué a la même taille que la broderie : 6 lignes et 6 colonnes.","Chaque case blanche du cache laisse voir une lettre de la broderie. Lisez ligne par ligne.","Les lettres visibles donnent P, E, N, D, U, L, E : le mot est PENDULE."]}]},
+ {id:"bureau",name:"Le bureau",emoji:"🖋️",
+  intro:[["N","Le bureau d'Anselme. Des piles de papiers jaunis, un encrier renversé, et l'odeur du tabac froid. Son journal est resté ouvert sur le sous-main, comme s'il venait de se lever."],["N","Dans un coin, un coffre à trois molettes. Et sous le plateau du bureau, un tiroir secret qui ne s'ouvre qu'avec un mot."],["A","Ne touchez pas à mes affaires."]],
+  docs:[{t:"Feuillet codé",x:"5·11 — 4·6 — 3·8 — 1·4 — 6·9 — 3·2 — 6·8"},
+        {t:"Note de l'horloger",x:"« Ligne, puis mot. De chaque mot, je ne garde que la première lettre. La ponctuation ne compte pas. »"},
+        {t:"Brouillon du coffre (1)",x:"791 → un bon chiffre, bien placé.\n350 → un bon chiffre, mal placé."},
+        {t:"Brouillon du coffre (2)",x:"864 → un bon chiffre, mal placé.\n023 → un bon chiffre, mal placé."},
+        {t:"Brouillon du coffre (3)",x:"580 → deux bons chiffres, tous les deux mal placés.\n« Les trois chiffres de mon coffre sont tous différents. »"}],
+  locks:[
+   {id:"journal",label:"Tiroir secret du bureau",fmt:"un mot",digits:false,answer:["SABLIER"],
+    reward:{icon:"⚙️♄",name:"Rouage noir",desc:"Gravé du symbole ♄ et du chiffre 9."},
+    story:[["N","Le tiroir secret glisse sans un bruit. Sur l'étagère, le sablier se retourne tout seul, et le sable se met à couler… vers le haut. Au fond du tiroir, un rouage noir, gravé d'un étrange symbole et du chiffre neuf."]],
+    hints:["Le feuillet codé et la page du journal vont ensemble : 5·11 veut dire ligne 5, mot 11.","Prenez la première lettre de chaque mot désigné. « l'heure » ou « d'attendre » comptent pour un seul mot.","Saisons, Aucune, Bord, Lucie, Immobile, Elle, Restera : le mot est SABLIER."]},
+   {id:"coffre",label:"Coffre à trois molettes",fmt:"3 chiffres",digits:true,answer:["708"],
+    reward:{icon:"⚙️♂",name:"Rouage rouge",desc:"Gravé du symbole ♂ et du chiffre 4."},
+    story:[["N","Le coffre s'ouvre. Dedans, un rouage rouge, gravé d'un symbole et du chiffre quatre… et une page arrachée du journal."],["A","J'ai menti à Lucie. Le temps passait. Il passe toujours."]],
+    hints:["Commencez par 791 et 580 : ils disent beaucoup de choses. Rassemblez les trois brouillons.","Le 9 et le 1 de 791 sont éliminés par les autres indices : le 7 est bon et à la première place.","Le code est 708."]}]},
+ {id:"serre",name:"La serre",emoji:"🌹",
+  intro:[["N","Un couloir étroit débouche sur la serre. La verrière est brisée, et la neige tombe doucement entre les plantes mortes."],["N","Seules trois fleurs ont survécu : une rose, une tulipe et un tournesol. En plein hiver."],["L","Mes fleurs… Il les a gardées en vie. Pour moi."]],
+  docs:[{t:"Plan du jardinier (1)",x:"« Pars de l'étoile. La case de départ compte. Puis : ↑ → → ↓ »"},
+        {t:"Plan du jardinier (2)",x:"« … et enfin : ↓ ← ↓ →. Le mot que tu as suivi ouvre le portail. »"},
+        {t:"Carnet de jardinage",x:"« Le tournesol et la tulipe, ensemble, pèsent 7. »"},
+        {t:"Étiquette du terrarium",x:"« Pour m'ouvrir : le tournesol, puis la rose, puis la tulipe. Ici, aucune fleur ne pèse une demi-fleur. »"},
+        {t:"Calendrier des semis",x:"« Planter les bulbes de tulipe en octobre. Récolter les graines de tournesol en septembre. »"}],
+  locks:[
+   {id:"labyrinthe",label:"Portail de la serre",fmt:"un mot",digits:false,answer:["BALANCIER"],
+    reward:{icon:"⚙️♃",name:"Rouage de cuivre",desc:"Gravé du symbole ♃ et du chiffre 5."},
+    story:[["N","Le portail se déverrouille. Enfoui dans la terre gelée, un rouage de cuivre, gravé d'un symbole et du chiffre cinq."]],
+    hints:["Les deux plans du jardinier se suivent : 8 pas au total, en partant de l'étoile.","Notez la lettre de chaque case, y compris celle de départ : vous obtenez 9 lettres.","Le chemin écrit BALANCIER."]},
+   {id:"fleurs",label:"Terrarium",fmt:"3 chiffres",digits:true,answer:["473"],
+    reward:{icon:"🗝️",name:"Clé de la tour",desc:"Une vieille clé en fer forgé, entourée de pétales."},
+    story:[["N","Le terrarium s'ouvre. Une vieille clé en fer forgé y repose, entourée de pétales. La clé de la tour."]],
+    hints:["Tournesol × tulipe = 12 et tournesol + tulipe = 7 : il n'y a que deux possibilités.","Rose + rose + tulipe = 17 : pour que la rose soit un nombre entier, la tulipe doit être impaire.","Tulipe 3, tournesol 4, rose 7. Le code est 473."]}]},
+ {id:"tour",name:"La tour de l'horloge",emoji:"🕰️",
+  intro:[["N","L'escalier en colimaçon grimpe jusqu'à la tour. Chaque marche résonne comme un battement de cœur."],["N","Tout en haut, la Grande Horloge occupe tout le mur. Son balancier est immense, et ses aiguilles approchent de minuit. Quatre emplacements vides creusent son cadran."],["A","Vous êtes venus jusqu'ici ? Alors regardez. Regardez ce que j'ai construit pour elle."]],
+  docs:[{t:"Plaque de la Grande Horloge",x:"« Quatre rouages me manquent : le Soleil, la Lune, Jupiter, puis Saturne. Donnez-moi leurs chiffres dans cet ordre. »"},
+        {t:"Table des astres",x:"☉ Soleil   ☽ Lune   ☿ Mercure   ♀ Vénus   ♂ Mars   ♃ Jupiter   ♄ Saturne"},
+        {t:"Ligne gravée dans le bois (1)",x:"« Je cours sans jambes. Je fuis sans jamais bouger. »"},
+        {t:"Ligne gravée dans le bois (2)",x:"« On me perd, on me tue, on me prend… et jamais on ne me rend. »"},
+        {t:"Murmure de Lucie",x:"« Il a voulu enfermer ce que personne ne peut enfermer. Dites-lui son nom. »"}],
+  locks:[
+   {id:"rouages",label:"Cadran de la Grande Horloge",fmt:"4 chiffres",digits:true,answer:["7259"],reward:null,
+    story:[["N","Les quatre rouages s'emboîtent. La Grande Horloge s'arrête net. Le silence est total… puis une voix s'élève."],["A","Non… Non ! Vous ne comprenez pas. Si l'horloge s'arrête, elle s'en ira. Je la perdrai une deuxième fois…"],["L","Anselme. Laisse-moi partir. Et vous… dites-lui ce qu'il a voulu enfermer."]],
+    hints:["Regardez votre inventaire : vous avez trouvé cinq rouages, chacun avec un symbole et un chiffre. Un seul ne sert pas.","Avec la table des astres : ☉ Soleil = 7, ☽ Lune = 2, ♃ Jupiter = 5, ♄ Saturne = 9. Mars est un piège.","Le code est 7259."]},
+   {id:"enigme",label:"Le cœur de la Grande Horloge",fmt:"un mot",digits:false,answer:["TEMPS","LETEMPS"],after:"rouages",reward:null,story:[],
+    hints:["Les lignes gravées et le murmure de Lucie décrivent une seule et même chose.","Anselme voulait l'arrêter. On dit qu'on le perd, qu'on le tue, qu'on le prend…","Le mot est TEMPS."]}]}
+];
+const FINAL_WIN=(min)=>[
+ ["N","Vous criez le mot. Le temps."],
+ ["N","La Grande Horloge pousse un long gémissement de métal… puis ses aiguilles se remettent à tourner, lentement, vers l'avant."],
+ ["L","Merci. Après cent vingt-sept ans, je peux enfin partir."],
+ ["A","Lucie… Attends-moi. Cette fois, je viens avec toi."],
+ ["N","Deux silhouettes de lumière traversent la verrière et disparaissent dans la neige. En bas, la porte d'entrée s'ouvre en grinçant."],
+ ["N",min>0?`Il est minuit moins ${min}. Vous êtes libres.`:"Il était moins une. Vous êtes libres."]];
+const FINAL_LOSE=[
+ ["N","Douze coups sonnent dans toute la maison."],
+ ["A","Bienvenue dans mes rouages. Pour l'éternité."],
+ ["N","Demain, les prochains locataires trouveront quelques montres de plus sur l'établi. Elles battront un peu trop vite… comme des cœurs effrayés."]];
+const TIMED=[[45,"A","Encore quarante-cinq minutes. Mes rouages ont faim."],[30,"N","Quelque part, une pendule sonne la demie. Il vous reste trente minutes."],[20,"L","Dépêchez-vous… Je le sens devenir plus fort."],[10,"A","Dix minutes. J'entends déjà battre vos cœurs dans mes engrenages."],[5,"N","Les aiguilles tremblent. Cinq minutes avant minuit."],[1,"A","Une minute… Restez. Restez avec nous."]];
+const IDLE=[["A","Tic… tac… Le temps ne vous attend pas."],["N","Chacun de vous a vu des choses que les autres ignorent. Lisez-les à voix haute."],["L","Ne cherchez pas seuls… Parlez-vous."],["N","Parfois, la réponse est juste devant vous. Sur le mur. Sur l'écran."],["A","Vous tournez en rond. Comme mes aiguilles."]];
+const ROOM_DONE=[["N","Un mécanisme se déclenche quelque part dans les murs. Une porte vient de s'ouvrir."]];
+/* données des énigmes visuelles */
+const WATCHES=[["♠",11,0],["♥",10,15],["♦",11,15],["♣",10,30]];
+const GRID=["KPMVBC","SDLTER","NBCDNC","HCSNBU","DHLVTB","TTMBEB"];
+const HOLES=[[0,1],[1,4],[2,0],[2,3],[3,5],[4,2],[5,4]];
+const MAZE=["TEJOETD","UJTFDUU","GMDALAB","VGRBONP","UPMJICH","CUJSERP","JVCDSOF"];const MAZE_START=[3,3];
+const JOURNAL=["Ce soir encore, Lucie m'a demandé l'heure, et j'ai menti.","Je lui ai dit que le temps ne passait plus dans notre maison.","Alors elle a souri, comme autrefois, au bord de la rivière.","Bientôt mon horloge sera prête : aucune aiguille ne bougera.","Rien ne pourra me la prendre, ni Dieu ni les saisons.","Il suffira d'attendre minuit, et le monde restera immobile."];
+const PORTRAITS=[["🌹",8],["🗝️",3],["⌚",6],["📖",1]];
+function holesText(){let s="";for(let r=0;r<6;r++){for(let c=0;c<6;c++)s+=HOLES.some(([a,b])=>a===r&&b===c)?"⬜":"⬛";s+="\n"}return s}
+
+/* =========================================================
+   OUTILS
+   ========================================================= */
+const FAST=+(new URLSearchParams(location.search).get("fast")||1);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function toast(m,ms=2600){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
+const LS={get(k,d){try{const v=localStorage.getItem("esc2_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("esc2_"+k,JSON.stringify(v))}catch(e){}}};
+const PREFIX="escho-";const EMOJIS=["🕯️","⌚","⚙️","🗝️","🦉","🕷️","🌹","🎩","🔮","🕰️","🐈‍⬛","🌙"];
+const fmtTime=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const allLocks=()=>ROOMS.flatMap(r=>r.locks);
+
+/* =========================================================
+   SON : ambiance générée en direct (aucun fichier)
+   ========================================================= */
+const SND={ac:null,master:null,amb:null,on:true,tickT:null,evT:null,lastBeat:0};
+function sndInit(){
+  if(SND.ac)return;try{
+  const ac=SND.ac=new (window.AudioContext||window.webkitAudioContext)();
+  SND.master=ac.createGain();SND.master.gain.value=.9;SND.master.connect(ac.destination);
+  SND.amb=ac.createGain();SND.amb.gain.value=0;SND.amb.connect(SND.master);
+  // nappe grave
+  const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=180;lp.Q.value=6;lp.connect(SND.amb);
+  [55,55.6,82.4].forEach(f=>{const o=ac.createOscillator();o.type="sawtooth";o.frequency.value=f;const g=ac.createGain();g.gain.value=.05;o.connect(g);g.connect(lp);o.start()});
+  const lfo=ac.createOscillator();lfo.frequency.value=.07;const lg=ac.createGain();lg.gain.value=90;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
+  // vent
+  const nb=noiseBuf(4),ns=ac.createBufferSource();ns.buffer=nb;ns.loop=true;const bp=ac.createBiquadFilter();bp.type="bandpass";bp.frequency.value=500;bp.Q.value=.7;const wg=ac.createGain();wg.gain.value=.05;ns.connect(bp);bp.connect(wg);wg.connect(SND.amb);ns.start();
+  const l2=ac.createOscillator();l2.frequency.value=.11;const l2g=ac.createGain();l2g.gain.value=300;l2.connect(l2g);l2g.connect(bp.frequency);l2.start();
+  }catch(e){SND.ac=null}
+}
+function noiseBuf(sec){const ac=SND.ac,b=ac.createBuffer(1,ac.sampleRate*sec,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function ambOn(v){if(!SND.ac)return;SND.amb.gain.setTargetAtTime(SND.on?v:0,SND.ac.currentTime,.8)}
+function duck(on){if(!SND.ac)return;SND.master.gain.setTargetAtTime(on?.35:.9,SND.ac.currentTime,.25)}
+function click(freq,vol,dur=.05,when=0){const ac=SND.ac;if(!ac||!SND.on)return;const s=ac.createBufferSource();s.buffer=SND.nb||(SND.nb=noiseBuf(1));const f=ac.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=8;const g=ac.createGain();const t=ac.currentTime+when;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(SND.master);s.start(t,Math.random()*.5,dur+.05)}
+function tone(f=440,d=.3,v=.15,type="sine",when=0){const ac=SND.ac;if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(SND.master);const t=ac.currentTime+when;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}
+function bell(f=392,v=.18,when=0){[1,2.76,5.4].forEach((m,i)=>tone(f*m,2.6/(i+1),v/(i+1),"sine",when))}
+function creak(){const ac=SND.ac;if(!ac||!SND.on)return;const o=ac.createOscillator();o.type="sawtooth";const f=ac.createBiquadFilter();f.type="bandpass";f.frequency.value=900;f.Q.value=12;const g=ac.createGain();const t=ac.currentTime,d=1.2+Math.random();o.frequency.setValueAtTime(90+Math.random()*40,t);o.frequency.linearRampToValueAtTime(60+Math.random()*80,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.06,t+.2);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(f);f.connect(g);g.connect(SND.master);o.start(t);o.stop(t+d)}
+function whisper(){const ac=SND.ac;if(!ac||!SND.on)return;const s=ac.createBufferSource();s.buffer=SND.nb||(SND.nb=noiseBuf(1));s.loop=true;const f=ac.createBiquadFilter();f.type="bandpass";f.Q.value=4;const g=ac.createGain();const t=ac.currentTime,d=2.5;f.frequency.setValueAtTime(1800,t);f.frequency.linearRampToValueAtTime(3200,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.04,t+.8);g.gain.linearRampToValueAtTime(.0001,t+d);const pan=ac.createStereoPanner?ac.createStereoPanner():null;s.connect(f);f.connect(g);if(pan){pan.pan.value=Math.random()*2-1;g.connect(pan);pan.connect(SND.master)}else g.connect(SND.master);s.start(t);s.stop(t+d)}
+function heartbeat(){click(60,.5,.12);click(55,.35,.12,.22)}
+function startAmbience(){
+  sndInit();if(!SND.ac)return;try{SND.ac.resume()}catch(e){}ambOn(1);
+  clearInterval(SND.tickT);let k=0;
+  SND.tickT=setInterval(()=>{if(!H||(H.phase!=="play"))return;const rem=remaining()*FAST;const loud=rem<10*60000?.35:.16;click(k++%2?2600:2000,loud,.04);if(rem<5*60000&&Date.now()-SND.lastBeat>(rem<60000?600:1000)){SND.lastBeat=Date.now();heartbeat()}},1000);
+  clearTimeout(SND.evT);const ev=()=>{if(H&&H.phase==="play"){rnd([creak,whisper,()=>bell(rnd([220,247,196]),.05),creak])()}SND.evT=setTimeout(ev,(30+Math.random()*50)*1000)};SND.evT=setTimeout(ev,20000);
+}
+function stopAmbience(){clearInterval(SND.tickT);clearTimeout(SND.evT);ambOn(0)}
+
+/* =========================================================
+   VOIX : narrateur, Anselme, Lucie (+ sous-titres)
+   ========================================================= */
+const VOX={list:[],narr:null,anselme:null,lucie:null,q:[],busy:false,last:[],gen:0};
+const FEMALE=/(denise|am[ée]lie|audrey|aur[ée]lie|marie|julie|c[ée]line|hortense|virginie|eloise|[ée]lise|vivienne|brigitte|coralie|jacqueline|josephine|ariane|yvette|female|femme|chantal|sylvie|charline|marine|google fran)/i;
+const MALE=/(henri|thomas|paul|claude|r[ée]my|j[ée]r[ôo]me|daniel|nicolas|antoine|alain|fabrice|jean|maxime|gerard|male|homme|gilles|remi|yves|xavier)/i;
+function vScore(v){const n=v.name;let s=0;if(/natural|neural|online/i.test(n))s+=50;if(/premium|enhanced|am[ée]lior|siri/i.test(n))s+=40;if(/google/i.test(n))s+=20;if(/fr-FR/i.test(v.lang))s+=5;if(v.localService===false)s+=3;return s}
+function loadVoices(){
+  try{VOX.list=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a))}catch(e){VOX.list=[]}
+  const want=LS.get("voice",null);VOX.narr=VOX.list.find(v=>v.name===want)||VOX.list.find(v=>MALE.test(v.name))||VOX.list[0]||null;
+  VOX.anselme=VOX.list.find(v=>MALE.test(v.name)&&v!==VOX.narr)||VOX.list.find(v=>MALE.test(v.name))||VOX.narr;
+  VOX.lucie=VOX.list.find(v=>FEMALE.test(v.name))||VOX.narr;
+}
+try{if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=()=>{loadVoices();if(H&&H.phase==="lobby")render()}}}catch(e){}
+function say(lines,prio){ // lines = [[who,text],...]
+  if(!H)return;if(prio){VOX.q=[];VOX.gen++;try{speechSynthesis.cancel()}catch(e){}VOX.busy=false}
+  VOX.q.push(...lines);VOX.last=lines;if(!VOX.busy)nextLine();
+}
+function nextLine(){
+  const it=VOX.q.shift();const gen=VOX.gen;
+  if(!it){VOX.busy=false;showSub(null);duck(false);return}
+  VOX.busy=true;const [who,txt]=it;showSub(who,txt);duck(true);
+  if(who==="L")whisper();
+  let done=false;const fin=()=>{if(done||gen!==VOX.gen)return;done=true;setTimeout(()=>{if(gen===VOX.gen)nextLine()},450/FAST)};
+  const canSpeak=H.voice&&window.speechSynthesis&&VOX.list.length&&FAST===1;
+  if(canSpeak){
+    try{const u=new SpeechSynthesisUtterance(txt);u.lang="fr-FR";
+      const v=who==="A"?VOX.anselme:who==="L"?VOX.lucie:VOX.narr;if(v)u.voice=v;
+      u.rate=who==="A"?.82:who==="L"?.9:.9;u.pitch=who==="A"?.55:who==="L"?1.25:.85;u.volume=1;
+      u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+      setTimeout(fin,(txt.length*95+4000)); // filet de sécurité
+    }catch(e){setTimeout(fin,txt.length*55)}
+  }else setTimeout(fin,Math.max(1800,txt.length*55)/FAST);
+}
+function showSub(who,txt){H.sub=who?[who,txt]:null;const el=$("#subs");if(!el)return;if(!who){el.className="subs empty";el.innerHTML="";return}el.className="subs who-"+who;el.innerHTML=`<span><b>${NAMES[who]}</b>${esc(txt)}</span>`}
+const speaking=()=>VOX.busy||VOX.q.length>0;
+
+/* =========================================================
+   PLATEAU
+   ========================================================= */
+let H=null;
+function hostStart(){
+  $("#home").classList.add("hidden");$("#tv").classList.remove("hidden");
+  H={peer:null,code:"",players:new Map(),phase:"lobby",room:0,open:new Set(),inv:[],hints:{},fails:{},block:{},log:[],duration:60,penalty:3,voice:LS.get("voiceOn",true),sound:LS.get("soundOn",true),endAt:0,pausedLeft:null,fired:new Set(),tInt:null,lastProgress:0,idleI:0,moving:false,sub:null};
+  SND.on=H.sound;openPeer();render();
+}
+function genCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+function openPeer(){
+  H.code=genCode();const p=new Peer(PREFIX+H.code);H.peer=p;
+  p.on("open",()=>{if(H.phase==="lobby")render()});p.on("error",e=>{if(e&&e.type==="unavailable-id"){p.destroy();openPeer()}});
+  p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
+  p.on("connection",conn=>{conn.on("data",d=>onMsg(conn,d));conn.on("close",()=>{for(const pl of H.players.values())if(pl.conn===conn){pl.online=false;pl.conn=null}if(H.phase==="lobby")render();bcast()})});
+}
+const online=()=>[...H.players.values()].filter(p=>p.online);
+const order=()=>[...H.players.values()].sort((a,b)=>a.joined-b.joined);
+function remaining(){return H.pausedLeft!=null?H.pausedLeft:Math.max(0,H.endAt-Date.now())}
+function docsFor(pid,ri){const ps=order(),n=ps.length||1,i=ps.findIndex(p=>p.pid===pid);return ROOMS[ri].docs.filter((_,k)=>(k+ri)%n===i)}
+function lockVisible(l){return !l.after||H.open.has(l.after)}
+function onMsg(conn,d){
+  if(!d||!d.t)return;
+  if(d.t==="hello"){
+    let pl=d.pid&&H.players.get(d.pid);
+    if(!pl){if(H.players.size>=8){conn.send({t:"full"});return}const pid=d.pid||Math.random().toString(36).slice(2,10);pl={pid,joined:Date.now()};H.players.set(pid,pl)}
+    pl.name=String(d.name||"Joueur").trim().slice(0,14)||"Joueur";pl.emoji=d.emoji||"🕯️";pl.conn=conn;pl.online=true;
+    conn.send({t:"welcome",pid:pl.pid});if(H.phase==="lobby")render();bcast();return;
+  }
+  const pl=[...H.players.values()].find(p=>p.conn===conn);if(!pl)return;
+  if(d.t==="try"&&H.phase==="play")tryCode(pl,d.lock,d.v);
+  if(d.t==="hint"&&H.phase==="play")giveHint(pl,d.lock);
+}
+function curLock(id){return ROOMS[H.room].locks.find(l=>l.id===id)}
+function tryCode(pl,lid,v){
+  if(H.moving||H.pausedLeft!=null)return;const l=curLock(lid);if(!l||H.open.has(l.id)||!lockVisible(l))return;
+  if((H.block[l.id]||0)>Date.now()){send(pl,{t:"blocked"});return}
+  const val=norm(v);if(!val)return;const ok=l.answer.includes(val);
+  H.log.unshift(`${pl.emoji} ${pl.name} · ${l.label} : « ${String(v).slice(0,16)} » ${ok?"✅":"❌"}`);H.log=H.log.slice(0,3);
+  if(!ok){
+    H.fails[l.id]=(H.fails[l.id]||0)+1;click(140,.6,.25);
+    if(H.fails[l.id]%3===0){H.block[l.id]=Date.now()+30000/FAST;H.log.unshift(`⛓️ ${l.label} est bloqué 30 secondes`);setTimeout(()=>{refresh()},30000/FAST+100)}
+    send(pl,{t:"wrong",lock:l.id});refresh();return;
+  }
+  H.open.add(l.id);H.lastProgress=Date.now();if(l.reward)H.inv.push(l.reward);
+  bell(523,.16);bell(784,.1,.25);
+  if(l.id==="enigme"){win();return}
+  const room=ROOMS[H.room];const allOpen=room.locks.every(x=>H.open.has(x.id));
+  say(l.story,false);
+  if(allOpen){H.moving=true;say(ROOM_DONE,false);waitThen(()=>{H.room++;H.moving=false;H.lastProgress=Date.now();say(ROOMS[H.room].intro,false);refresh()})}
+  refresh();
+}
+function waitThen(fn){const t=setInterval(()=>{if(!speaking()){clearInterval(t);setTimeout(fn,1200/FAST)}},300)}
+function giveHint(pl,lid){
+  const l=curLock(lid);if(!l||H.open.has(l.id))return;const k=H.hints[l.id]||0;if(k>=l.hints.length){send(pl,{t:"nohint"});return}
+  H.hints[l.id]=k+1;
+  if(H.pausedLeft!=null)H.pausedLeft=Math.max(0,H.pausedLeft-H.penalty*60000/FAST);else H.endAt-=H.penalty*60000/FAST;
+  H.log.unshift(`💡 ${pl.name} a demandé un indice (${l.label}) : −${H.penalty} min`);H.log=H.log.slice(0,3);
+  creak();refresh();
+}
+function viewFor(pl){
+  const r=ROOMS[H.room]||ROOMS[ROOMS.length-1];
+  const v={t:"view",phase:H.phase,me:{pid:pl.pid,name:pl.name,emoji:pl.emoji},remain:remaining(),paused:H.pausedLeft!=null,count:H.players.size,
+    room:H.room,nRooms:ROOMS.length,roomName:r.name,roomEmoji:r.emoji,moving:H.moving,penalty:H.penalty,inv:H.inv};
+  if(H.phase==="play"){
+    v.locks=r.locks.filter(lockVisible).map(l=>({id:l.id,label:l.label,fmt:l.fmt,digits:l.digits,open:H.open.has(l.id),block:Math.max(0,(H.block[l.id]||0)-Date.now()),hints:l.hints.slice(0,H.hints[l.id]||0),hintsLeft:l.hints.length-(H.hints[l.id]||0)}));
+    v.docs=docsFor(pl.pid,H.room).map(d=>d.x==="HOLES"?{t:d.t,x:holesText(),grid:true}:d);
+    v.old=[];for(let i=0;i<H.room;i++)v.old.push({room:ROOMS[i].name,docs:docsFor(pl.pid,i).map(d=>d.x==="HOLES"?{t:d.t,x:holesText(),grid:true}:d)});
+  }
+  if(H.phase==="win"||H.phase==="lose")v.result=H.result;
+  return v;
+}
+function send(pl,o){try{pl.conn&&pl.conn.send(o)}catch(e){}}
+function bcast(){if(!H)return;for(const p of H.players.values())if(p.online)send(p,viewFor(p))}
+function refresh(){render();bcast()}
+
+function startGame(){
+  if(!H.players.size){toast("Il faut au moins un joueur connecté");return}
+  sndInit();try{SND.ac&&SND.ac.resume()}catch(e){}
+  H.room=0;H.open=new Set();H.inv=[];H.hints={};H.fails={};H.block={};H.log=[];H.fired=new Set();H.pausedLeft=null;H.moving=false;
+  H.phase="intro";refresh();startAmbience();bell(196,.2);bell(196,.2,1.6);
+  say(INTRO,true);waitThen(()=>{if(H.phase==="intro")beginPlay()});
+}
+function beginPlay(){
+  if(H.phase!=="intro")return;
+  say([],true);H.phase="play";H.endAt=Date.now()+H.duration*60000/FAST;H.lastProgress=Date.now();refresh();say(ROOMS[0].intro,false);
+  clearInterval(H.tInt);let lastSync=0;
+  H.tInt=setInterval(()=>{
+    if(H.phase!=="play")return;const rem=remaining();const el=$("#clk");if(el){el.textContent=fmtTime(rem*FAST);el.classList.toggle("low",rem*FAST<5*60000)}
+    for(const [m,who,txt] of TIMED){if(!H.fired.has(m)&&rem*FAST<=m*60000&&rem>0){H.fired.add(m);ghostEvent(who,txt)}}
+    if(H.pausedLeft==null&&!H.moving&&!speaking()&&(Date.now()-H.lastProgress)*FAST>7*60000){H.lastProgress=Date.now();say([IDLE[H.idleI++%IDLE.length]],false)}
+    if(Date.now()-lastSync>5000){lastSync=Date.now();for(const p of online())send(p,{t:"tick",remain:rem,paused:H.pausedLeft!=null})}
+    if(rem<=0)lose();
+  },250);
+}
+function ghostEvent(who,txt){
+  const s=$(".scene");if(s){s.classList.remove("flick");void s.offsetWidth;s.classList.add("flick")}
+  bell(147,.2);creak();say([[who,txt]],false);for(const p of online())send(p,{t:"ghost",txt});
+}
+function togglePause(){
+  if(H.phase!=="play")return;
+  if(H.pausedLeft==null){H.pausedLeft=remaining();try{speechSynthesis.pause()}catch(e){}ambOn(.3)}else{H.endAt=Date.now()+H.pausedLeft;H.pausedLeft=null;try{speechSynthesis.resume()}catch(e){}ambOn(1)}
+  refresh();
+}
+function win(){
+  clearInterval(H.tInt);const left=remaining()*FAST;const used=Object.values(H.hints).reduce((a,b)=>a+b,0);
+  H.result={win:true,left,hints:used};const best=LS.get("best",null);if(!best||left>best.left)LS.set("best",{left,hints:used});
+  H.phase="win";refresh();stopAmbience();[0,.5,1,1.5].forEach(t=>bell(rnd([523,659,784]),.12,t));
+  say(FINAL_WIN(Math.floor(left/60000)),true);
+}
+function lose(){clearInterval(H.tInt);H.result={win:false};H.phase="lose";refresh();stopAmbience();for(let i=0;i<12;i++)bell(110,.18,i*1.1);setTimeout(()=>say(FINAL_LOSE,true),3000)}
+
+/* ----- dessins ----- */
+function clockSVG(h,m,size=130,sym=""){
+  const ha=((h%12)+m/60)*30,ma=m*6;const hand=(a,l,w)=>{const r=a*Math.PI/180;return `<line x1="100" y1="100" x2="${100+l*Math.sin(r)}" y2="${100-l*Math.cos(r)}" stroke="#1a1010" stroke-width="${w}" stroke-linecap="round"/>`};
+  let t="";for(let i=0;i<60;i++){const r=i*6*Math.PI/180,L=i%5?5:12;t+=`<line x1="${100+84*Math.sin(r)}" y1="${100-84*Math.cos(r)}" x2="${100+(84-L)*Math.sin(r)}" y2="${100-(84-L)*Math.cos(r)}" stroke="#3a2a1a" stroke-width="${i%5?1.2:3.5}"/>`}
+  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}"><circle cx="100" cy="100" r="96" fill="#b08a3e"/><circle cx="100" cy="100" r="90" fill="#efe4c8"/>${t}<text x="100" y="140" text-anchor="middle" font-size="26" fill="#7a2a1a">${sym}</text>${hand(ha,46,7)}${hand(ma,72,4)}<circle cx="100" cy="100" r="6" fill="#1a1010"/></svg>`;
+}
+function gearSVG(){
+  const g=(x,y,r,n,lab,col)=>{let teeth="";const k=Math.max(10,Math.round(n/2));for(let i=0;i<k;i++){const a=i/k*Math.PI*2;teeth+=`<rect x="${x-4}" y="${y-r-8}" width="8" height="10" fill="${col}" transform="rotate(${a*180/Math.PI} ${x} ${y})"/>`}
+    return `${teeth}<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/><circle cx="${x}" cy="${y}" r="${r*.35}" fill="#141824"/><text x="${x}" y="${y-r*.45}" text-anchor="middle" font-family="Bungee" font-size="22" fill="#141824">${lab}</text><text x="${x}" y="${y+r*.62}" text-anchor="middle" font-family="Rubik" font-weight="800" font-size="17" fill="#141824">${n} dents</text>`};
+  return `<svg viewBox="0 0 760 300" width="720" height="285">${g(120,150,100,48,"A","#c9a35a")}${g(266,150,38,16,"B","#b88a4a")}${g(370,150,60,24,"C","#c07a3d")}${g(470,150,32,12,"D","#a86a35")}
+   <g transform="rotate(25 660 230)">${g(660,230,55,30,"E","#6a5a4a")}</g><text x="660" y="40" text-anchor="middle" fill="#9aa3b8" font-family="Rubik" font-size="16">roue tombée de la machine</text></svg>`;
+}
+function sceneHTML(r){
+  switch(r.id){
+   case"atelier":return `<div class="row">${WATCHES.map(([s,h,m])=>`<div class="obj">${clockSVG(h,m,150,s)}<span style="font-size:26px">${s}</span></div>`).join("")}</div>
+     <div class="row">${gearSVG()}</div>`;
+   case"salon":return `<div class="row" style="align-items:flex-start;gap:40px"><div class="row" style="gap:18px">${PORTRAITS.map(([o,n])=>`<div class="obj"><div class="frame">👤<em>${o}</em></div><span class="plaque">${n}</span></div>`).join("")}</div>
+     <div class="obj"><div class="lgrid" style="grid-template-columns:repeat(6,46px);padding:12px;background:#5a3a1c;border-radius:10px">${GRID.join("").split("").map(c=>`<i>${c}</i>`).join("")}</div>La broderie de la cheminée</div></div>`;
+   case"bureau":return `<div class="row" style="gap:40px"><div class="journal">${JOURNAL.map((l,i)=>`<div><span>${i+1}</span>${esc(l)}</div>`).join("")}</div>
+     <div class="obj"><div style="font-size:90px">⏳</div>Un sablier vide<br><br><div style="font-size:80px">🧰</div>Coffre : 3 molettes</div></div>`;
+   case"serre":return `<div class="row" style="gap:50px"><div class="obj"><div class="lgrid" style="grid-template-columns:repeat(7,46px);padding:12px;background:#2a3a22;border-radius:10px">${MAZE.map((row,ri)=>row.split("").map((c,ci)=>`<i class="${ri===MAZE_START[0]&&ci===MAZE_START[1]?"star":""}">${c}</i>`).join("")).join("")}</div>Le dallage de la serre</div>
+     <div style="display:flex;flex-direction:column;gap:16px"><div class="scale">⚖️ 🌹 + 🌹 + 🌷 = <b>17</b></div><div class="scale">⚖️ 🌻 × 🌷 = <b>12</b></div><div class="obj"><div style="font-size:70px">🪴🔒</div>Le terrarium : 3 chiffres</div></div></div>`;
+   case"tour":{const slots=["☉","☽","♃","♄"];let s=`<svg viewBox="0 0 400 400" width="380" height="380"><circle cx="200" cy="200" r="190" fill="#3a2a16"/><circle cx="200" cy="200" r="170" fill="#e8dcc0"/>`;
+     ["XII","III","VI","IX"].forEach((t,i)=>{const a=i*Math.PI/2;s+=`<text x="${200+140*Math.sin(a)}" y="${210-140*Math.cos(a)}" text-anchor="middle" font-family="serif" font-size="30" fill="#3a2a1a">${t}</text>`});
+     slots.forEach((t,i)=>{const a=(i*2+1)*Math.PI/4;const x=200+105*Math.sin(a),y=200-105*Math.cos(a);s+=`<circle cx="${x}" cy="${y}" r="32" fill="#141824" stroke="#c9a35a" stroke-width="4" stroke-dasharray="6 5"/><text x="${x}" y="${y+12}" text-anchor="middle" font-size="32" fill="#e8c77a">${t}</text>`});
+     s+=`<line x1="200" y1="200" x2="200" y2="48" stroke="#1a1010" stroke-width="8"/><line x1="200" y1="200" x2="192" y2="80" stroke="#1a1010" stroke-width="12"/><circle cx="200" cy="200" r="12" fill="#1a1010"/></svg>`;
+     return `<div class="row" style="gap:40px"><div class="obj">${s}La Grande Horloge</div><div class="obj" style="max-width:340px;font-size:20px">Quatre emplacements vides, marqués de symboles.<br><br>${H.open.has("rouages")?"<span style='font-size:60px'>💓</span><br>Le cœur de l'horloge s'est ouvert…":"⚙️ Il faut y placer les bons rouages."}</div></div>`}
+  }
+  return "";
+}
+function joinURL(){return location.origin+location.pathname+"?j="+H.code}
+function render(){
+  if(!H)return;const T=$("#tv");
+  const top=`<div class="top"><div class="deco" style="font-size:34px">La Maison de l'Horloger</div><div style="display:flex;gap:10px;align-items:center">${H.phase!=="lobby"?`<span class="pill">👥 ${online().length}</span>`:""}<span class="pill">Code <b>${H.code}</b></span></div></div>`;
+  const subs=`<div id="subs" class="subs ${H.sub?"who-"+H.sub[0]:"empty"}">${H.sub?`<span><b>${NAMES[H.sub[0]]}</b>${esc(H.sub[1])}</span>`:""}</div>`;
+  if(H.phase==="lobby"){
+    const pl=[...H.players.values()];const best=LS.get("best",null);const cur=VOX.narr&&VOX.narr.name;
+    const good=VOX.list.some(v=>vScore(v)>=40);
+    T.innerHTML=top+`<div class="lobby"><div class="card qrbox"><div id="qr"></div><div class="mut">Scannez pour rejoindre (3 à 6 joueurs conseillés)</div><div class="code">${H.code}</div>
+      <div class="plist">${pl.map(p=>`<div class="pchip ${p.online?"":"off"}"><span class="em">${p.emoji}</span>${esc(p.name)}</div>`).join("")||`<div class="mut">En attente des joueurs…</div>`}</div></div>
+      <div class="card settings"><h2 class="deco" style="font-size:34px;margin:0">Niveau difficile · 5 pièces · 10 cadenas</h2>
+      <p style="font-size:17px;line-height:1.55;margin:10px 0">Chaque pièce cache <b>deux cadenas</b> à ouvrir en parallèle : répartissez-vous le travail.<br>
+      📱 Chacun reçoit des indices différents. Certains ne servent que plus tard : <b>gardez tout en tête</b>.<br>
+      🎒 Les objets trouvés vont dans l'inventaire de tous.<br>⛓️ Trois erreurs de suite sur un cadenas le bloquent 30 secondes.<br>💡 Un indice coûte <b>${H.penalty} minutes</b>.</p>
+      <div class="sgrid"><label>Durée<select id="sDur">${[45,60,75,90].map(v=>`<option ${v==H.duration?"selected":""}>${v}</option>`).join("")}</select></label>
+      <label>Pénalité par indice<select id="sPen">${[2,3,5].map(v=>`<option ${v==H.penalty?"selected":""}>${v}</option>`).join("")}</select></label>
+      <label class="tog"><input type="checkbox" id="sVoice" ${H.voice?"checked":""}>Narrateur et voix</label>
+      <label class="tog"><input type="checkbox" id="sSound" ${H.sound?"checked":""}>Ambiance sonore</label></div>
+      <div class="voicebox" style="margin-top:10px"><label style="display:flex;flex-direction:column;gap:4px;font-weight:600">Voix du narrateur<select id="sVox">${VOX.list.length?VOX.list.map(v=>`<option ${v.name===cur?"selected":""}>${esc(v.name)}</option>`).join(""):"<option>Aucune voix française trouvée</option>"}</select></label><button class="btn ghost" id="bTest" style="padding:10px 14px">🔊 Tester</button></div>
+      <p class="mut" style="font-size:14px;margin:6px 0 0">${good?"✅ Une voix de bonne qualité est disponible.":"Astuce : pour une voix bien plus réaliste, ouvrez le plateau avec <b>Microsoft Edge</b> (voix « Henri » ou « Denise » Online Natural) ou sur un Mac/iPhone avec une voix « améliorée »."}</p>
+      ${best?`<p class="mut">🏆 Record : sortis avec ${fmtTime(best.left)} d'avance (${best.hints} indice${best.hints>1?"s":""}).</p>`:""}
+      <div class="startbar"><button class="btn" id="bStart" ${pl.length?"":"disabled"}>Entrer dans la maison ▶</button></div></div></div>`;
+    drawQR();$("#sDur").onchange=e=>H.duration=+e.target.value;$("#sPen").onchange=e=>H.penalty=+e.target.value;
+    $("#sVoice").onchange=e=>{H.voice=e.target.checked;LS.set("voiceOn",H.voice)};$("#sSound").onchange=e=>{H.sound=SND.on=e.target.checked;LS.set("soundOn",H.sound)};
+    $("#sVox").onchange=e=>{LS.set("voice",e.target.value);loadVoices()};
+    $("#bTest").onclick=()=>{sndInit();const v=H.voice;H.voice=true;const f=FAST;say([["N","Vingt et un décembre. La nuit la plus longue de l'année."],["A","Bienvenue chez moi."],["L","Aidez-moi…"]],true);H.voice=v};
+    $("#bStart").onclick=startGame;return;
+  }
+  if(H.phase==="intro"){
+    T.innerHTML=top+`<div class="scene" style="justify-content:center;align-items:center;text-align:center"><div style="font-size:130px">🕰️</div>
+      <p class="mut" style="font-size:20px">Écoutez le narrateur…</p><button class="btn ghost" id="bSkip">Passer l'introduction ⏭</button>${subs}</div>`;
+    $("#bSkip").onclick=beginPlay;return;
+  }
+  if(H.phase==="play"){
+    const r=ROOMS[H.room];
+    T.innerHTML=`<div class="top"><div style="display:flex;align-items:center;gap:14px"><span style="font-size:42px">${r.emoji}</span><h2 class="deco" style="font-size:clamp(30px,3.4vw,52px);margin:0">${esc(r.name)}</h2></div>
+      <div style="display:flex;gap:10px;align-items:center"><div class="prog">${ROOMS.map((_,i)=>`<i class="${i<H.room?"on":i===H.room?"cur":""}"></i>`).join("")}</div>
+      <button class="btn ghost" id="bRe" title="Répéter" style="padding:8px 12px">🔁</button><button class="btn ghost" id="bPause" style="padding:8px 14px">${H.pausedLeft!=null?"▶ Reprendre":"⏸ Pause"}</button><div class="clockbig" id="clk">${fmtTime(remaining()*FAST)}</div></div></div>
+      <div class="scene">${sceneHTML(r)}
+       <div class="locks">${r.locks.filter(lockVisible).map(l=>`<span class="${H.open.has(l.id)?"ok":""}">${H.open.has(l.id)?"🔓":(H.block[l.id]||0)>Date.now()?"⛓️":"🔒"} ${esc(l.label)}</span>`).join("")}</div>
+       ${H.inv.length?`<div class="inv">${H.inv.map(i=>`<span>${i.icon} ${esc(i.name)}</span>`).join("")}</div>`:""}
+       <div class="log">${H.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div>
+       ${H.pausedLeft!=null?`<div style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.75);font-family:Bungee;font-size:80px">PAUSE</div>`:""}
+       ${subs}</div>`;
+    $("#bPause").onclick=togglePause;$("#bRe").onclick=()=>say(VOX.last.length?VOX.last:r.intro,true);return;
+  }
+  if(H.phase==="win"){
+    const R=H.result;T.innerHTML=top+`<div class="scene" style="justify-content:center;align-items:center;text-align:center">
+      <div style="font-size:120px">🕊️</div><h2 class="deco" style="font-size:70px;margin:0">Libérés !</h2>
+      <p style="font-size:26px">Le temps reprend son cours. Vous sortez avec <b>${fmtTime(R.left)}</b> d'avance, en utilisant <b>${R.hints}</b> indice${R.hints>1?"s":""}.</p>
+      <button class="btn" id="bAgain">Retour à l'accueil</button>${subs}</div>`;$("#bAgain").onclick=()=>{say([],true);H.phase="lobby";refresh()};return;
+  }
+  if(H.phase==="lose"){
+    T.innerHTML=top+`<div class="scene" style="justify-content:center;align-items:center;text-align:center">
+      <div style="font-size:120px">🕛</div><h2 class="deco" style="font-size:70px;margin:0;color:#ff4d5e">Minuit</h2>
+      <p style="font-size:24px">Vous étiez dans ${esc(ROOMS[H.room].name.toLowerCase())}, avec ${H.open.size} cadenas ouverts sur ${allLocks().length}.</p>
+      <button class="btn" id="bAgain">Retour à l'accueil</button>${subs}</div>`;$("#bAgain").onclick=()=>{say([],true);H.phase="lobby";refresh()};
+  }
+}
+function drawQR(){const box=$("#qr");if(!box||!H.peer||!H.peer.open)return;try{const q=qrcode(0,"M");q.addData(joinURL());q.make();box.innerHTML=q.createSvgTag({cellSize:6,margin:0})}catch(e){box.textContent=joinURL()}}
+document.addEventListener("keydown",e=>{if(H&&e.code==="Space"&&e.target===document.body){e.preventDefault();togglePause()}});
+
+/* =========================================================
+   TÉLÉPHONE
+   ========================================================= */
+let P=null;
+function phoneStart(code){
+  $("#home").classList.add("hidden");$("#ph").classList.remove("hidden");
+  P={code:code.toUpperCase(),pid:LS.get("pid",null),name:LS.get("name",""),emoji:LS.get("emoji",rnd(EMOJIS)),conn:null,peer:null,v:null,deadline:0,tInt:null};
+  phJoin();
+}
+function phJoin(msg){
+  $("#ph").innerHTML=`<h1 class="deco t" style="font-size:34px">La Maison de l'Horloger</h1><div class="card"><div class="field"><label>Ton prénom</label><input id="pName" maxlength="14" value="${esc(P.name)}"></div>
+   <label class="mut" style="font-weight:600">Ton avatar</label><div class="emos">${EMOJIS.map(e=>`<button class="${e===P.emoji?"on":""}" data-e="${e}">${e}</button>`).join("")}</div>
+   <button class="btn" id="pGo" style="width:100%;margin-top:8px">Entrer dans la maison (${esc(P.code)})</button>${msg?`<p style="color:var(--r);font-weight:600">${esc(msg)}</p>`:""}</div>`;
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{P.emoji=b.dataset.e;document.querySelectorAll("[data-e]").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#pGo").onclick=()=>{const n=$("#pName").value.trim();if(!n)return;P.name=n;LS.set("name",n);LS.set("emoji",P.emoji);phConnect()};
+}
+function phWait(t){$("#ph").innerHTML=`<div class="center"><div class="big">${P.emoji}</div><h2>${esc(t)}</h2></div>`}
+function phConnect(){
+  phWait("Connexion à la maison…");
+  if(!P.peer||P.peer.destroyed){P.peer=new Peer();P.peer.on("error",e=>{if(e&&e.type==="peer-unavailable")phJoin("Partie introuvable. Vérifie le code.")});P.peer.on("disconnected",()=>{try{P.peer.reconnect()}catch(e){}})}
+  const go=()=>{const c=P.peer.connect(PREFIX+P.code,{reliable:true});P.conn=c;c.on("open",()=>c.send({t:"hello",pid:P.pid,name:P.name,emoji:P.emoji}));c.on("data",phMsg);
+    c.on("close",()=>{phWait("Connexion perdue… on réessaie");setTimeout(phConnect,2000)})};
+  P.peer.open?go():P.peer.on("open",go);
+}
+function psend(o){try{P.conn.send(o)}catch(e){}}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function phMsg(d){
+  if(d.t==="full"){phJoin("La maison est complète (8 joueurs maximum).");return}
+  if(d.t==="welcome"){P.pid=d.pid;LS.set("pid",d.pid);return}
+  if(d.t==="wrong"){const l=document.getElementById("lk-"+d.lock);if(l){l.classList.remove("shake");void l.offsetWidth;l.classList.add("shake")}toast("❌ Ce n'est pas ça");vib(200);return}
+  if(d.t==="blocked"){toast("⛓️ Ce cadenas est bloqué quelques secondes");return}
+  if(d.t==="nohint"){toast("Plus d'indice pour ce cadenas");return}
+  if(d.t==="ghost"){toast("👻 "+d.txt,4000);vib([100,80,100,80,300]);return}
+  if(d.t==="tick"){P.deadline=performance.now()+d.remain;P.paused=d.paused;return}
+  if(d.t==="view"){const old=P.v;P.v=d;P.deadline=performance.now()+d.remain;P.paused=d.paused;phRender(old)}
+}
+function phTimer(){const el=$("#pT");if(!el)return;const rem=P.paused?P.v.remain:P.deadline-performance.now();el.textContent=fmtTime(rem*FAST);el.style.color=rem*FAST<5*60000?"var(--r)":""}
+function docHTML(d){return `<div class="paper doc"><h4>${esc(d.t)}</h4>${d.grid?`<div class="hgrid">${d.x.replace(/\n/g,"").split("").map(c=>`<i class="${c==="⬜"?"w":""}"></i>`).join("")}</div>`:`<div style="white-space:pre-wrap">${esc(d.x)}</div>`}</div>`}
+function phRender(old){
+  const v=P.v,R=$("#ph");clearInterval(P.tInt);
+  if(v.phase==="lobby"){R.innerHTML=`<div class="center"><div class="big">${v.me.emoji}</div><h2>Tu es dans la maison, ${esc(v.me.name)}.</h2><p class="mut">${v.count} joueur${v.count>1?"s":""}. Regardez la télé, montez le son : l'histoire va commencer.</p></div>`;return}
+  if(v.phase==="intro"){R.innerHTML=`<div class="center"><div class="big">🕰️</div><h2>Écoutez…</h2><p class="mut">Le narrateur raconte l'histoire sur la télé.</p></div>`;return}
+  if(v.phase==="win"){R.innerHTML=`<div class="center"><div class="big">🕊️</div><h2>Libérés !</h2><p>Vous êtes sortis avec ${fmtTime(v.result.left)} d'avance.</p></div>`;return}
+  if(v.phase==="lose"){R.innerHTML=`<div class="center"><div class="big">🕛</div><h2>Minuit…</h2><p class="mut">Vos âmes battent désormais dans les rouages d'Anselme.</p></div>`;return}
+  const keep={};if(old&&old.room===v.room)document.querySelectorAll("[data-in]").forEach(i=>keep[i.dataset.in]=i.value);
+  const lockHTML=l=>l.open?`<div class="lk ok"><b>🔓 ${esc(l.label)}</b> — ouvert</div>`:
+    `<div class="lk" id="lk-${l.id}"><div style="font-weight:700;margin-bottom:8px">🔒 ${esc(l.label)}</div>
+     ${l.hints.map(h=>`<div class="paper doc" style="background:#f3e7a9;padding:10px 12px"><h4>💡 Indice</h4>${esc(h)}</div>`).join("")}
+     <input data-in="${l.id}" placeholder="${esc(l.fmt)}" autocomplete="off" autocapitalize="characters" ${l.digits?'inputmode="numeric"':""} value="${esc(keep[l.id]||"")}">
+     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn green" data-try="${l.id}" style="flex:1" ${v.moving||v.paused||l.block>0?"disabled":""}>${l.block>0?"⛓️ Bloqué…":"Essayer"}</button>
+     <button class="btn ghost" data-hint="${l.id}" style="padding:8px 12px;font-size:14px" ${l.hintsLeft<=0||v.moving?"disabled":""}>💡 −${v.penalty} min</button></div></div>`;
+  R.innerHTML=`<div class="phhead"><div class="L" style="font-size:38px">${v.roomEmoji}</div><div class="mid"><b>${esc(v.roomName)}</b><div class="mut" style="font-size:14px">Pièce ${v.room+1}/${v.nRooms} · ${v.me.emoji} ${esc(v.me.name)}</div></div><div class="tn" id="pT"></div></div>
+    ${v.moving?`<div class="banner" style="animation:none;background:var(--g);margin-bottom:12px">🚪 Une porte s'ouvre… écoutez la télé.</div>`:""}
+    <h3 style="margin:6px 0 10px">📜 Ce que tu as trouvé</h3>
+    ${v.docs.length?v.docs.map(docHTML).join(""):`<div class="card mut">Rien pour toi dans cette pièce. Observe la télé et aide les autres à réfléchir !</div>`}
+    ${v.locks.map(lockHTML).join("")}
+    ${v.inv.length?`<h3 style="margin:14px 0 8px">🎒 Inventaire</h3><div class="invp">${v.inv.map(i=>`<div><b>${i.icon} ${esc(i.name)}</b><br><span style="font-size:14px">${esc(i.desc)}</span></div>`).join("")}</div>`:""}
+    ${v.old.some(o=>o.docs.length)?`<details><summary>Tes indices des pièces précédentes</summary>${v.old.filter(o=>o.docs.length).map(o=>`<p class="mut" style="margin:10px 0 6px">${esc(o.room)}</p>${o.docs.map(docHTML).join("")}`).join("")}</details>`:""}`;
+  const go=id=>{const i=document.querySelector(`[data-in="${id}"]`);const val=i&&i.value.trim();if(val)psend({t:"try",lock:id,v:val})};
+  document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>go(b.dataset.try));
+  document.querySelectorAll("[data-in]").forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")go(i.dataset.in)});
+  document.querySelectorAll("[data-hint]").forEach(b=>b.onclick=()=>{if(confirm(`Demander un indice ? Cela retire ${v.penalty} minutes à toute l'équipe.`))psend({t:"hint",lock:b.dataset.hint})});
+  P.tInt=setInterval(phTimer,250);phTimer();
+}
+
+/* =========================================================
+   DÉMARRAGE
+   ========================================================= */
+const qs=new URLSearchParams(location.search);
+if(qs.get("j"))phoneStart(qs.get("j"));else if(qs.get("host")!==null)hostStart();
+else{$("#home").classList.remove("hidden");$("#goHost").onclick=hostStart;$("#goJoin").onclick=()=>{$("#joinBox").classList.remove("hidden");$("#codeIn").focus()};$("#codeGo").onclick=()=>{const c=$("#codeIn").value.trim();if(c.length>=4)location.search="?j="+c.toUpperCase()}}
+window.addEventListener("beforeunload",e=>{if(H&&H.phase==="play"){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
