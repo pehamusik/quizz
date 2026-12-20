@@ -301,7 +301,7 @@ function viewFor(pl){
   if((H.phase==="review"||H.phase==="dispute")&&H.res){
     v.ready=H.ready.has(pl.pid);
     v.review=H.cats.map((c,i)=>({cat:c,items:[...H.players.values()].map(p=>{const r=H.res[i][p.pid];const key=i+"|"+p.pid;
-      return{key,pid:p.pid,name:p.name,emoji:p.emoji,ans:r.ans,valid:r.valid,auto:r.auto,voted:H.dec[key]!==undefined,contested:H.contested.has(key),mine:p.pid===pl.pid}})}));
+      return{key,pid:p.pid,name:p.name,emoji:p.emoji,ans:r.ans,valid:r.valid,dup:r.dup,auto:r.auto,voted:H.dec[key]!==undefined,contested:H.contested.has(key),mine:p.pid===pl.pid}})}));
   }
   if(H.phase==="dispute"&&H.dispute){
     const D=H.dispute;const a=H.players.get(D.pid);
@@ -361,7 +361,11 @@ function corrItems(i){
 function computeRes(){
   // res[i][pid] = {ans,auto,valid,pts}
   return H.cats.map((c,i)=>{const row={};corrItems(i).forEach(it=>{const d=H.dec[i+"|"+it.pid];
-    const valid=!!it.ans&&(d!==undefined?d:it.auto);row[it.pid]={ans:it.ans,auto:it.auto,valid,pts:valid?1:0}});return row});
+    const valid=!!it.ans&&(d!==undefined?d:it.auto);row[it.pid]={ans:it.ans,auto:it.auto,valid,pts:valid?1:0,dup:false}});
+    // même réponse (accents, majuscules, articles et pluriel ignorés) chez plusieurs joueurs = 0 point pour chacun
+    const cnt={};Object.values(row).forEach(r=>{if(r.valid){const k=keyOf(r.ans);cnt[k]=(cnt[k]||0)+1}});
+    Object.values(row).forEach(r=>{if(r.valid&&cnt[keyOf(r.ans)]>1){r.dup=true;r.pts=0}});
+    return row});
 }
 function toReview(){H.dec={};H.contested=new Set();H.queue=[];H.dispute=null;H.ready=new Set();H.res=computeRes();H.phase="review";render();bcast()}
 function contest(key,by){
@@ -437,7 +441,7 @@ function render(){
     const grid=`<div class="recap card"><table><tr><th></th>${H.cats.map(c=>`<th>${esc(c)}</th>`).join("")}<th>Points</th></tr>
       ${pl.map(p=>{let tot=0;const tds=H.res.map((row,i)=>{const r=row[p.pid];tot+=r.pts;const key=i+"|"+p.pid;if(!r.ans)return `<td class="e">—</td>`;
         const voted=H.dec[key]!==undefined;const ct=H.contested.has(key);
-        return `<td class="${r.valid?"p10":"p0"}" data-k="${key}" title="Cliquer pour lancer un vote">${esc(r.ans)}<b>${r.pts}</b>${voted?" ⚖️":ct?" ⏳":""}${!r.auto&&!voted?`<div style="font-size:11px;color:var(--r)">mauvaise lettre</div>`:""}</td>`}).join("");
+        return `<td class="${r.dup?"p5":r.valid?"p10":"p0"}" data-k="${key}" title="Cliquer pour lancer un vote">${esc(r.ans)}<b>${r.pts}</b>${voted?" ⚖️":ct?" ⏳":""}${!r.auto&&!voted?`<div style="font-size:11px;color:var(--r)">mauvaise lettre</div>`:""}${r.dup?`<div style="font-size:11px;color:var(--y)">en double</div>`:""}</td>`}).join("");
         return `<tr><td class="name">${p.emoji} ${esc(p.name)}</td>${tds}<td class="tot">+${tot}</td></tr>`}).join("")}</table></div>`;
     let dispute="";
     if(ph==="dispute"&&H.dispute){
@@ -455,7 +459,7 @@ function render(){
     }
     const q=H.queue.length;
     T.innerHTML=top+`<div class="stage"><div class="corrhead"><span class="bigletter" style="font-size:70px">${H.letter}</span><h2 class="disp" style="font-size:clamp(26px,3vw,42px)">Correction</h2>
-      <span class="mut">1 point par bonne réponse. Une réponse bizarre ? Touchez 🤔 sur votre téléphone (ou cliquez la case ici) pour lancer un vote.</span></div>
+      <span class="mut">1 point par bonne réponse, 0 si un autre joueur a mis la même (en jaune). Une réponse bizarre ? Touchez 🤔 sur votre téléphone (ou cliquez la case ici) pour lancer un vote.</span></div>
       ${dispute}${ph==="dispute"?`<div class="mut" style="text-align:center">${q?q+" autre"+(q>1?"s":"")+" vote"+(q>1?"s":"")+" en attente":""}</div>`:grid}
       ${ph==="review"?`<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="readyrow">${online().map(p=>`<span class="${H.ready.has(p.pid)?"on":""}">${p.emoji} ${esc(p.name)} ${H.ready.has(p.pid)?"✓ rien à contester":"…"}</span>`).join("")}</div>
       <button class="btn" id="bVal" style="margin-left:auto">Valider les points ✔</button></div>`:""}</div>`;
@@ -626,7 +630,7 @@ function phRender(){
     R.innerHTML=head(`<span class="pill">Correction</span>`)+`<p class="mut" style="margin:0 0 12px">Une réponse te paraît bizarre ? Touche 🤔 pour lancer un vote. Si tout est bon, valide en bas.</p>`+
       v.review.map(c=>`<h3 style="margin:16px 0 8px">${esc(c.cat)}</h3>`+c.items.map(it=>{
         if(!it.ans)return `<div class="vote auto" style="opacity:.4"><div class="a"><small>${it.emoji} ${esc(it.mine?"Toi":it.name)}</small><b style="text-decoration:none;font-weight:400">rien</b></div></div>`;
-        const st=it.voted?(it.valid?"✅ validé par vote":"❌ refusé par vote"):it.contested?"⏳ vote en attente":it.valid?"✅ 1 pt":"❌ pas la bonne lettre";
+        const st=it.voted?(it.valid?"✅ validé par vote":"❌ refusé par vote"):it.contested?"⏳ vote en attente":it.valid?(it.dup?"🟰 même réponse qu'un autre : 0 pt":"✅ 1 pt"):"❌ pas la bonne lettre";
         const can=!it.contested&&!it.voted&&(!it.mine||!it.valid);
         return `<div class="vote ${it.mine?"me":""}" style="${it.valid?"":"opacity:.75"}"><div class="a"><small>${it.emoji} ${esc(it.mine?"Toi":it.name)} · ${st}</small><b style="${it.valid?"":"text-decoration:line-through"}">${esc(it.ans)}</b></div>
           ${can?`<button data-c="${it.key}" title="${it.mine?"Défendre ma réponse":"Contester"}">${it.mine?"🙋":"🤔"}</button>`:""}</div>`}).join("")).join("")+
