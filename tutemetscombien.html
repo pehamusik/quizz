@@ -227,7 +227,7 @@ function hostStart(){
   $("#home").classList.add("hidden");$("#tv").classList.remove("hidden");
   H={peer:null,code:"",players:new Map(),phase:"lobby",
     set:Object.assign({cards:5,time:20,double:true,lastPicks:true,tts:true,readQ:true,off:[],mine:[]},LS.get("settings",{})),
-    n:0,offer:[],chooser:null,card:null,qs:[],bets:{},qk:0,qans:{},good:{},deadline:0,tInt:null,res:null,lastGain:{}};
+    n:0,order:[],ti:0,cur:null,offer:[],chooser:null,card:null,qs:[],bets:{},qk:0,qans:{},good:{},deadline:0,tInt:null,res:null,lastGain:{}};
   openPeer();render();
 }
 function saveSet(){LS.set("settings",H.set)}
@@ -263,11 +263,11 @@ function onMsg(conn,d){
     if(owner&&owner!==pl.pid){send(pl,{t:"taken",n});return}
     H.bets[pl.pid]=n;beep(500+n*40,.08,.12);render();bcast();checkAll();
   }
-  if(d.t==="ans"&&H.phase==="q"&&H.qans[pl.pid]===undefined){H.qans[pl.pid]=+d.a;render();bcast();checkAll()}
+  if(d.t==="ans"&&H.phase==="q"&&pl.pid===H.cur&&H.qans[pl.pid]===undefined){H.qans[pl.pid]=+d.a;render();bcast();checkAll()}
 }
 function checkAll(){
   if(H.phase==="bet"&&online().length&&online().every(p=>H.bets[p.pid])){clearTimeout(H.betT);H.betT=setTimeout(()=>{if(H.phase==="bet")endBets()},1200/FAST)}
-  if(H.phase==="q"&&online().length&&online().every(p=>H.qans[p.pid]!==undefined)){clearTimeout(H.qT);H.qT=setTimeout(()=>{if(H.phase==="q")revealQ()},600/FAST)}
+  if(H.phase==="q"&&H.qans[H.cur]!==undefined){clearTimeout(H.qT);H.qT=setTimeout(()=>{if(H.phase==="q")revealQ()},700/FAST)}
 }
 function rankList(){return [...H.players.values()].sort((a,b)=>b.score-a.score).map(p=>({pid:p.pid,name:p.name,emoji:p.emoji,score:p.score,gain:H.lastGain[p.pid]||0}))}
 function viewFor(pl){
@@ -278,7 +278,8 @@ function viewFor(pl){
     v.bets=Object.entries(H.bets).map(([pid,n])=>{const p=H.players.get(pid);return{pid,n,name:p?p.name:"?",emoji:p?p.emoji:""}});
     v.myBet=H.bets[pl.pid]||0;v.myGood=H.good[pl.pid]||0;
   }
-  if(H.phase==="q"||H.phase==="qr"){const q=H.qs[H.qk];v.q={k:H.qk,txt:q.txt,opts:q.opts,mine:H.qans[pl.pid]??null,good:H.phase==="qr"?q.good:null}}
+  if(H.phase==="q"||H.phase==="qr"){const q=H.qs[H.qk];const c=H.players.get(H.cur)||{};
+    v.q={k:H.qk,txt:q.txt,opts:q.opts,mine:H.qans[pl.pid]??null,picked:H.qans[H.cur]??null,good:H.phase==="qr"?q.good:null,cur:H.cur===pl.pid,curName:c.name||"",curEmoji:c.emoji||"",turn:H.ti+1,nTurns:H.order.length,myIdx:H.order.indexOf(pl.pid),ti:H.ti}}
   if(H.phase==="res"&&H.res)v.res=H.res;
   if(H.phase==="board"||H.phase==="final")v.gain=H.lastGain[pl.pid]||0;
   return v;
@@ -317,26 +318,32 @@ function endBets(){
   if(H.phase!=="bet")return;clearInterval(H.tInt);
   // ceux qui n'ont pas choisi prennent une note libre au hasard
   for(const p of H.players.values()){if(!H.bets[p.pid]){const used=Object.values(H.bets);const free=[...Array(H.qs.length)].map((_,i)=>i+1).filter(n=>!used.includes(n));if(free.length)H.bets[p.pid]=rnd(free)}}
-  for(const p of H.players.keys())H.good[p]=0;
-  H.phase="bets";render();bcast();setTimeout(()=>askQ(0),4000/FAST);
+  H.good={};
+  // ordre de passage : de la note la plus facile à la plus difficile
+  H.order=[...H.players.values()].filter(p=>H.bets[p.pid]).sort((a,b)=>H.bets[a.pid]-H.bets[b.pid]).map(p=>p.pid);
+  H.phase="bets";render();bcast();setTimeout(()=>askTurn(0),4000/FAST);
 }
-function askQ(k){
-  H.qk=k;H.qans={};H.phase="q";H.tTot=H.set.time*1000/FAST;render();bcast();
-  if(H.set.readQ)say(H.qs[k].txt);timer(H.set.time*1000,revealQ);
+function askTurn(i){
+  if(i>=H.order.length){results();return}
+  H.ti=i;H.cur=H.order[i];const p=H.players.get(H.cur);
+  if(!p||!p.online){H.good[H.cur]=0;askTurn(i+1);return}
+  H.qk=H.bets[H.cur]-1;H.qans={};H.phase="q";H.tTot=H.set.time*1000/FAST;render();bcast();
+  say(p.name+", question "+(H.qk+1)+". "+(H.set.readQ?H.qs[H.qk].txt:""));timer(H.set.time*1000,revealQ);
 }
 function revealQ(){
   if(H.phase!=="q")return;clearInterval(H.tInt);const q=H.qs[H.qk];
-  for(const p of H.players.keys())if(H.qans[p]===q.good)H.good[p]=(H.good[p]||0)+1;
-  H.phase="qr";beep(990,.15);render();bcast();
-  setTimeout(()=>{if(H.qk+1<H.qs.length)askQ(H.qk+1);else results()},3800/FAST);
+  const ok=H.qans[H.cur]===q.good;H.good[H.cur]=ok?1:0;
+  H.phase="qr";ok?(beep(880,.15),setTimeout(()=>beep(1175,.25),150)):beep(180,.4,.25,"sawtooth");
+  say(ok?"Bonne réponse !":"Raté !");render();bcast();
+  setTimeout(()=>askTurn(H.ti+1),4000/FAST);
 }
 function results(){
   const mult=isDouble()?2:1;H.lastGain={};
-  H.res=[...H.players.values()].map(p=>{const bet=H.bets[p.pid]||0,g=H.good[p.pid]||0,ok=g>=bet;
-    const pts=(ok?bet*100+(g-bet)*25:-(bet-g)*50)*mult;p.score+=pts;H.lastGain[p.pid]=pts;
-    return{pid:p.pid,name:p.name,emoji:p.emoji,bet,good:g,ok,pts}}).sort((a,b)=>b.bet-a.bet);
+  H.res=[...H.players.values()].filter(p=>H.bets[p.pid]).map(p=>{const bet=H.bets[p.pid]||0,ok=H.good[p.pid]===1;
+    const pts=ok?bet*mult:0;p.score+=pts;H.lastGain[p.pid]=pts;
+    return{pid:p.pid,name:p.name,emoji:p.emoji,bet,good:ok?1:0,ok,pts}}).sort((a,b)=>b.pts-a.pts||b.bet-a.bet);
   H.phase="res";const best=H.res.filter(r=>r.ok).sort((a,b)=>b.bet-a.bet)[0];
-  say(best?best.name+" tient son pari de "+best.bet:"Personne n'a tenu son pari !");render();bcast();
+  say(best?best.name+" marque "+best.pts+" points":"Personne n'a trouvé !");render();bcast();
 }
 function toBoard(){
   if(H.n>=H.set.cards){H.phase="final";const w=rankList()[0];say("Bravo "+w.name+" !");beep(660,.2);setTimeout(()=>beep(880,.2),200);setTimeout(()=>beep(1320,.4),400)}
@@ -361,25 +368,25 @@ function render(){
   if(ph==="bet"||ph==="bets"){
     const by={};for(const [pid,n] of Object.entries(H.bets))by[n]=H.players.get(pid);
     const waiting=online().filter(p=>!H.bets[p.pid]);
-    T.innerHTML=top+`<div class="stage">${head}<p style="text-align:center;font-size:24px;font-weight:600;margin:0">${ph==="bet"?`Sur ${H.qs.length} questions, tu te mets combien ? Choisis ta note sur ton téléphone. <b style="color:var(--gold)">Une note déjà prise n'est plus disponible !</b>`:"Les paris sont faits !"}</p>
+    T.innerHTML=top+`<div class="stage">${head}<p style="text-align:center;font-size:24px;font-weight:600;margin:0">${ph==="bet"?`Tu te mets combien ? Choisis ta note de 1 (très facile) à 10 (très difficile) sur ton téléphone. <b style="color:var(--gold)">Une note déjà prise n'est plus disponible !</b>`:"Les notes sont choisies ! On commence par la plus facile."}</p>
       <div class="notes">${H.qs.map((_,i)=>{const n=i+1,p=by[n];return `<div class="note ${p?"taken":""}"><div class="n">${n}</div>${p?`<div style="font-size:30px">${p.emoji}</div><div class="who">${esc(p.name)}</div>`:`<div class="mut">libre</div>`}</div>`}).join("")}</div>
       ${ph==="bet"?`<div class="readyrow" style="justify-content:center">${waiting.map(p=>`<span>${p.emoji} ${esc(p.name)} réfléchit…</span>`).join("")}</div>${tbar}`:""}
       ${isDouble()?`<div class="banner" style="font-size:24px">Dernière carte : points ×2 !</div>`:""}</div>`;
     updTimer();return;
   }
   if(ph==="q"||ph==="qr"){
-    const q=H.qs[H.qk];const rev=ph==="qr";
-    T.innerHTML=top+`<div class="stage"><div style="display:flex;align-items:center;gap:14px"><span style="font-size:40px">${H.card.e}</span><b class="disp" style="font-size:24px;color:var(--gold)">${esc(H.card.t)}</b><span class="pill" style="margin-left:auto">Question ${H.qk+1}/${H.qs.length}</span></div>
+    const q=H.qs[H.qk];const rev=ph==="qr";const c=H.players.get(H.cur)||{};const pick=H.qans[H.cur];const mult=isDouble()?2:1;
+    T.innerHTML=top+`<div class="stage"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span style="font-size:40px">${H.card.e}</span><b class="disp" style="font-size:24px;color:var(--gold)">${esc(H.card.t)}</b><span class="pill" style="margin-left:auto">Joueur ${H.ti+1}/${H.order.length}</span></div>
+      <div style="text-align:center;font-size:clamp(22px,2.4vw,34px);font-weight:800">${c.emoji||""} ${esc(c.name||"")} · question <span style="color:var(--gold)">${H.qk+1}</span> pour ${(H.qk+1)*mult} point${(H.qk+1)*mult>1?"s":""}</div>
       <div class="qbox"><div class="q">${esc(q.txt)}</div></div>
-      <div class="opts">${q.opts.map((o,i)=>`<div class="opt c${i} ${rev?(i===q.good?"good":"dim"):""}"><span class="k">${LET[i]}</span>${esc(o)}</div>`).join("")}</div>
-      ${rev?"":tbar}
-      <div class="track">${[...H.players.values()].sort((a,b)=>(H.bets[b.pid]||0)-(H.bets[a.pid]||0)).map(p=>{const bet=H.bets[p.pid]||0,g=H.good[p.pid]||0;const ans=H.qans[p.pid]!==undefined;
-        const st=rev?(H.qans[p.pid]===q.good?" ✅":" ❌"):"";const left=H.qs.length-H.qk-(rev?1:0);const dead=g+left<bet;
-        return `<div class="trk ${g>=bet?"ok":dead?"ko":""}"><span>${p.emoji}</span><span>${esc(p.name)}${st}</span>${rev?"":`<span class="ans ${ans?"on":""}"></span>`}<span class="bet">${g}/${bet}</span></div>`}).join("")}</div></div>`;
+      <div class="opts">${q.opts.map((o,i)=>`<div class="opt c${i} ${rev?(i===q.good?"good":"dim"):(pick!==undefined&&pick!==i?"dim":"")}" style="${rev&&pick===i&&i!==q.good?"opacity:.6;outline:5px dashed #fff":""}"><span class="k">${LET[i]}</span>${esc(o)}</div>`).join("")}</div>
+      ${rev?`<div class="banner" style="animation:none;background:${pick===q.good?"var(--g)":"var(--r)"}">${pick===q.good?"BONNE RÉPONSE ! +"+(H.qk+1)*mult:pick===undefined?"TEMPS ÉCOULÉ":"RATÉ !"}</div>`:tbar}
+      <div class="track">${H.order.map((pid,i)=>{const p=H.players.get(pid);if(!p)return"";const done=i<H.ti||(i===H.ti&&rev);const ok=H.good[pid]===1;
+        return `<div class="trk ${done?(ok?"ok":"ko"):""}" style="${i===H.ti?"outline:3px solid var(--gold)":""}"><span>${p.emoji}</span><span>${esc(p.name)}${done?(ok?" ✅":" ❌"):""}</span><span class="bet">${H.bets[pid]}</span></div>`}).join("")}</div></div>`;
     updTimer();return;
   }
   if(ph==="res"){
-    T.innerHTML=top+`<div class="stage">${head}<div class="restab">${H.res.map((r,i)=>`<div class="rrow ${r.ok?"ok":"ko"}" style="animation-delay:${i*.1}s"><span>${r.emoji}</span><span>${esc(r.name)}</span><span>pari ${r.bet}</span><span>${r.good} bonne${r.good>1?"s":""}</span><span class="pts ${r.pts>=0?"p":"m"}">${r.ok?"✅ ":"❌ "}${r.pts>=0?"+":""}${r.pts}</span></div>`).join("")}</div>
+    T.innerHTML=top+`<div class="stage">${head}<div class="restab">${H.res.map((r,i)=>`<div class="rrow ${r.ok?"ok":"ko"}" style="animation-delay:${i*.1}s"><span>${r.emoji}</span><span>${esc(r.name)}</span><span>note ${r.bet}</span><span>${r.ok?"trouvé":"raté"}</span><span class="pts ${r.ok?"p":"m"}">${r.ok?"✅ +":"❌ "}${r.ok?r.pts:"0"}</span></div>`).join("")}</div>
       <div class="foot" style="margin-top:auto"><button class="btn" id="bB">Classement ➜</button></div></div>`;
     $("#bB").onclick=toBoard;return;
   }
@@ -415,7 +422,7 @@ function lobbyHTML(){
       <label class="tog"><input type="checkbox" id="sTts" ${s.tts?"checked":""}>Voix du présentateur</label>
       <label class="tog"><input type="checkbox" id="sRead" ${s.readQ?"checked":""}>Lire les questions</label>
      </div>
-     <div class="mut" style="font-weight:600;font-size:14px">Pari tenu : 100 pts par point de la note (+25 par bonne réponse en plus). Pari raté : −50 par réponse manquante.</div>
+     <div class="mut" style="font-weight:600;font-size:14px">Chacun choisit sa note de 1 (très facile) à 10 (très difficile) et répond à la question de ce niveau. Bonne réponse = autant de points que la note. Mauvaise réponse = 0.</div>
      <div class="themes"><b style="font-size:18px">Thèmes en jeu : ${pc} cartes (${fresh} jamais jouées)</b> <button class="chip" id="rstPlayed" style="margin-left:8px">Remettre à zéro les cartes jouées</button>
        <div class="chips" style="margin-top:10px">${gl.map(g=>{const n=all.filter(c=>c.g===g).length;if(!n&&g!=="Mes cartes")return"";return `<button class="chip ${s.off.includes(g)?"":"on"}" data-g="${esc(g)}">${esc(g)} · ${n}</button>`}).join("")}</div>
        <div class="presets" style="margin-top:8px"><button data-gall>Tout cocher</button><button data-gnone>Tout décocher</button></div></div>
@@ -493,25 +500,31 @@ function phRender(){
   }
   if(v.phase==="bet"){
     const by={};v.bets.forEach(b=>by[b.n]=b);
-    R.innerHTML=head(tm)+`<div class="card" style="text-align:center"><div style="font-size:44px">${v.card.e}</div><h2 style="margin:4px 0">${esc(v.card.t)}</h2><div class="mut">Sur ${v.card.nq} questions, tu te mets combien ?</div></div>
+    R.innerHTML=head(tm)+`<div class="card" style="text-align:center"><div style="font-size:44px">${v.card.e}</div><h2 style="margin:4px 0">${esc(v.card.t)}</h2><div class="mut">Tu te mets combien ? 1 = très facile, 10 = très difficile</div></div>
       <div class="pnotes">${[...Array(v.card.nq)].map((_,i)=>{const n=i+1,b=by[n];const mine=b&&b.pid===v.me.pid;return `<button data-n="${n}" class="${mine?"mine":b?"taken":""}" ${b&&!mine?"disabled":""}>${n}${b?`<small>${b.emoji}</small>`:""}</button>`}).join("")}</div>
-      <p class="mut" style="text-align:center">${v.myBet?`Tu te mets <b style="color:var(--gold)">${v.myBet}</b>. Tu peux encore changer pour une note libre.`:"Choisis vite : une note prise n'est plus disponible pour les autres !"}</p>`;
+      <p class="mut" style="text-align:center">${v.myBet?`Tu te mets <b style="color:var(--gold)">${v.myBet}</b> : question de niveau ${v.myBet} pour ${v.myBet*(v.dbl?2:1)} points. Tu peux encore changer.`:"Choisis vite : une note prise n'est plus disponible pour les autres !"}</p>`;
     document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>psend({t:"bet",n:+b.dataset.n}));P.tInt=setInterval(phTimer,250);phTimer();return;
   }
-  if(v.phase==="bets"){R.innerHTML=head()+`<div class="center"><div class="big">🎯</div><h2>Tu te mets ${v.myBet} !</h2><p class="mut">Il faut au moins ${v.myBet} bonne${v.myBet>1?"s":""} réponse${v.myBet>1?"s":""} sur ${v.card.nq}.</p></div>`;return}
+  if(v.phase==="bets"){R.innerHTML=head()+`<div class="center"><div class="big">🎯</div><h2>Tu te mets ${v.myBet} !</h2><p class="mut">Tu répondras à la question de niveau ${v.myBet}. Bonne réponse = ${v.myBet*(v.dbl?2:1)} points.</p></div>`;return}
   if(v.phase==="q"||v.phase==="qr"){
-    const q=v.q,rev=v.phase==="qr";
-    R.innerHTML=head(rev?"":tm)+`<div class="betline"><span>Question ${q.k+1}/${v.card.nq}</span><span style="color:${v.myGood>=v.myBet?"var(--g)":"var(--gold)"}">${v.myGood}/${v.myBet} ${v.myGood>=v.myBet?"✅ pari tenu":""}</span></div>
-      <div class="card"><div style="font-size:21px;font-weight:800">${esc(q.txt)}</div></div>
-      <div class="popts">${q.opts.map((o,i)=>{let cl="c"+i;if(rev){if(i!==q.good)cl+=" dim"}else if(q.mine!==null&&q.mine!==i)cl+=" dim";if(q.mine===i)cl+=" sel";
-        return `<button class="${cl}" data-a="${i}" ${q.mine!==null||rev?"disabled":""} style="opacity:${rev&&i!==q.good?.3:1}"><span class="k" style="font-family:Bungee">${LET[i]}</span>${esc(o)}</button>`}).join("")}</div>
-      ${rev?`<h2 style="text-align:center">${q.mine===q.good?"✅ Bonne réponse !":q.mine===null?"⌛ Pas de réponse":"❌ Raté"}</h2>`:q.mine!==null?`<p class="mut" style="text-align:center">Réponse enregistrée</p>`:""}`;
-    document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{psend({t:"ans",a:+b.dataset.a});beep(700,.06)});
+    const q=v.q,rev=v.phase==="qr";const pts=(q.k+1)*(v.dbl?2:1);
+    if(q.cur&&!rev){
+      R.innerHTML=head(tm)+`<div class="betline"><span>À toi ! Question ${q.k+1}</span><span style="color:var(--gold)">${pts} pt${pts>1?"s":""}</span></div>
+        <div class="card"><div style="font-size:21px;font-weight:800">${esc(q.txt)}</div></div>
+        <div class="popts">${q.opts.map((o,i)=>`<button class="c${i} ${q.mine!==null&&q.mine!==i?"dim":""} ${q.mine===i?"sel":""}" data-a="${i}" ${q.mine!==null?"disabled":""}><span class="k" style="font-family:Bungee">${LET[i]}</span>${esc(o)}</button>`).join("")}</div>
+        ${q.mine!==null?`<p class="mut" style="text-align:center">Réponse enregistrée</p>`:""}`;
+      document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{psend({t:"ans",a:+b.dataset.a});beep(700,.06)});
+      P.tInt=setInterval(phTimer,250);phTimer();return;
+    }
+    R.innerHTML=head(rev?"":tm)+`<div class="betline"><span>${q.cur?"Ta question":esc(q.curEmoji+" "+q.curName)+" répond"} · niveau ${q.k+1}</span><span>${q.turn}/${q.nTurns}</span></div>
+      <div class="card"><div style="font-size:19px;font-weight:700">${esc(q.txt)}</div></div>
+      <div class="popts">${q.opts.map((o,i)=>{let op=1;if(rev)op=i===q.good?1:.3;else if(q.picked!==null&&q.picked!==i)op=.3;return `<button class="c${i}" disabled style="opacity:${op}"><span class="k" style="font-family:Bungee">${LET[i]}</span>${esc(o)}</button>`}).join("")}</div>
+      ${rev?`<h2 style="text-align:center">${q.picked===q.good?"✅ Bonne réponse ! +"+pts:q.picked===null?"⌛ Temps écoulé":"❌ Raté"}</h2>`:`<p class="mut" style="text-align:center">${q.cur?"":q.myIdx>q.ti?(q.myIdx===q.ti+1?"C'est bientôt ton tour, prépare-toi !":"Attends ton tour…"):q.myIdx>=0?"Tu as déjà joué sur cette carte.":""}</p>`}`;
     if(!rev){P.tInt=setInterval(phTimer,250);phTimer()}return;
   }
   if(v.phase==="res"){const r=v.res.find(x=>x.pid===v.me.pid)||{};
-    R.innerHTML=head()+`<div class="center"><div class="big">${r.ok?"🎉":"💥"}</div><h2>${r.ok?"Pari tenu !":"Pari raté…"}</h2><p style="font-size:20px;font-weight:800">Pari ${r.bet} · ${r.good} bonne${r.good>1?"s":""} · <span style="color:${r.pts>=0?"var(--g)":"var(--r)"}">${r.pts>=0?"+":""}${r.pts} pts</span></p></div>
-      <div class="mini">${v.res.map(x=>`<div class="${x.pid===v.me.pid?"me":""}"><span>${x.ok?"✅":"❌"} ${x.emoji} ${esc(x.name)} (${x.good}/${x.bet})</span><span>${x.pts>=0?"+":""}${x.pts}</span></div>`).join("")}</div>`;return}
+    R.innerHTML=head()+`<div class="center"><div class="big">${r.ok?"🎉":"💥"}</div><h2>${r.ok?"Bien joué !":"Raté…"}</h2><p style="font-size:20px;font-weight:800">Note ${r.bet} · <span style="color:${r.ok?"var(--g)":"var(--r)"}">+${r.pts} pts</span></p></div>
+      <div class="mini">${v.res.map(x=>`<div class="${x.pid===v.me.pid?"me":""}"><span>${x.ok?"✅":"❌"} ${x.emoji} ${esc(x.name)} (note ${x.bet})</span><span>+${x.pts}</span></div>`).join("")}</div>`;return}
   if(v.phase==="board"||v.phase==="final"){const rk=v.ranking.findIndex(p=>p.pid===v.me.pid)+1;
     R.innerHTML=head()+`${v.phase==="final"?`<h2 class="disp" style="text-align:center;color:var(--gold);font-size:28px">${rk===1?"🏆 Tu as gagné !":"Partie terminée"}</h2>`:""}<div class="myscore"><span>#${rk} · ${v.me.score} pts</span><span style="color:${v.gain<0?"var(--r)":"var(--g)"}">${v.gain>=0?"+":""}${v.gain}</span></div>
       <div class="mini">${v.ranking.map((p,i)=>`<div class="${p.pid===v.me.pid?"me":""}"><span>#${i+1} ${p.emoji} ${esc(p.name)}</span><span>${p.score}</span></div>`).join("")}</div>`}
