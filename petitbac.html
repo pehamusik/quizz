@@ -288,6 +288,10 @@ function onHostMsg(conn,d){
     H.dispute.votes.set(pl.pid,!!d.yes);beep(700,.06,.1);render();bcast();
     const el=disputeVoters();if(el.every(p=>H.dispute.votes.has(p.pid)))setTimeout(()=>resolveDispute(),700/FAST);
   }
+  if(d.t==="next"&&H.phase==="board"){
+    H.nextReady.add(pl.pid);beep(700,.06,.1);render();bcast();
+    if(online().length&&online().every(p=>H.nextReady.has(p.pid)))setTimeout(()=>{if(H.phase==="board")nextRound()},600/FAST);
+  }
   if(d.t==="ready"&&H.phase==="review"){
     H.ready.add(pl.pid);render();bcast();checkAllReady();
   }
@@ -308,7 +312,7 @@ function viewFor(pl){
     v.dispute={cat:H.cats[D.i],ans:H.res[D.i][D.pid].ans,name:a?a.name:"?",emoji:a?a.emoji:"",mine:D.pid===pl.pid,myVote:D.votes.has(pl.pid)?D.votes.get(pl.pid):null,
       nVoted:D.votes.size,nVoters:disputeVoters().length,result:D.result||null,auto:H.res[D.i][D.pid].auto};
   }
-  if(H.phase==="board"||H.phase==="final"){v.gain=H.lastGain[pl.pid]||0}
+  if(H.phase==="board"||H.phase==="final"){v.gain=H.lastGain[pl.pid]||0;v.nextMine=!!(H.nextReady&&H.nextReady.has(pl.pid));v.nextN=H.nextReady?H.nextReady.size:0;v.onlineN=online().length}
   return v;
 }
 function send(pl,o){try{pl.conn&&pl.conn.open!==false&&pl.conn.send(o)}catch(e){}}
@@ -404,11 +408,7 @@ function validateRound(){
   }else H.phase="board";
   render();bcast();
   // passage automatique à la manche suivante
-  if(H.phase==="board"){
-    clearInterval(H.autoT);H.autoLeft=8;
-    H.autoT=setInterval(()=>{H.autoLeft--;const el=$("#autoN");if(el)el.textContent=H.autoLeft;
-      if(H.autoLeft<=0){clearInterval(H.autoT);if(H.phase==="board")nextRound()}},1000/FAST);
-  }
+  H.nextReady=new Set();
 }
 function backToLobby(){clearInterval(H.timerInt);clearInterval(H.autoT);H.phase="lobby";H.round=0;for(const p of H.players.values())p.score=0;H.lastGain={};render();bcast()}
 
@@ -477,7 +477,7 @@ function render(){
   if(ph==="board"){
     const rl=rankList();
     T.innerHTML=top+`<div class="stage"><h2 class="disp" style="text-align:center;font-size:44px">${H.tie?"Égalité en tête ! Manche décisive":"Classement"}</h2><div class="mut" style="text-align:center;font-weight:600">Premier à ${H.set.goal} points</div><div class="board">${rl.map((p,i)=>`<div class="brow" style="animation-delay:${i*.08}s"><span class="rk">#${i+1}</span><span>${p.emoji}</span><span>${esc(p.name)}</span><span class="gain">+${p.gain}</span><span class="sc">${p.score}</span></div>`).join("")}</div>
-      <div class="foot" style="margin-top:auto"><span class="mut" style="font-size:20px;font-weight:600;align-self:center">Manche suivante dans <b id="autoN" style="color:var(--gold)">${H.autoLeft??8}</b> s</span><button class="btn" id="bRound">Go maintenant ➜</button></div></div>`;
+      <div class="foot" style="margin-top:auto"><div class="readyrow" style="align-self:center">${online().map(p=>`<span class="${H.nextReady&&H.nextReady.has(p.pid)?"on":""}">${p.emoji} ${esc(p.name)} ${H.nextReady&&H.nextReady.has(p.pid)?"✓ prêt":"…"}</span>`).join("")}</div><button class="btn" id="bRound">Manche suivante ➜</button></div></div>`;
     $("#bRound").onclick=nextRound;return;
   }
   if(ph==="final"){
@@ -649,7 +649,9 @@ function phRender(){
     P.builtKey="";const rk=v.ranking.findIndex(p=>p.pid===v.me.pid)+1;
     R.innerHTML=head()+`${v.tie?`<h2 class="disp" style="text-align:center;font-size:24px">Égalité en tête : manche décisive !</h2>`:""}${v.phase==="final"?`<h2 class="disp" style="text-align:center;color:var(--gold);font-size:30px">${rk===1?"🏆 Tu as gagné !":"Partie terminée"}</h2>`:""}
       <div class="myscore"><span>#${rk} · ${v.me.score} pts</span><span style="color:var(--g)">+${v.gain} cette manche</span></div>
-      <div class="mini">${v.ranking.map((p,i)=>`<div class="${p.pid===v.me.pid?"me":""}"><span>#${i+1} ${p.emoji} ${esc(p.name)}</span><span>${p.score} <small class="mut">(+${p.gain})</small></span></div>`).join("")}</div>`;
+      <div class="mini">${v.ranking.map((p,i)=>`<div class="${p.pid===v.me.pid?"me":""}"><span>#${i+1} ${p.emoji} ${esc(p.name)}</span><span>${p.score} <small class="mut">(+${p.gain})</small></span></div>`).join("")}</div>
+      ${v.phase==="board"?`<button class="btn ${v.nextMine?"ghost":"green"}" id="pNext" style="width:100%;margin-top:16px;font-size:22px;padding:16px" ${v.nextMine?"disabled":""}>${v.nextMine?"En attente des autres… ("+v.nextN+"/"+v.onlineN+")":"Manche suivante ➜"}</button>`:""}`;
+    const nb=$("#pNext");if(nb)nb.onclick=()=>{try{P.conn.send({t:"next"})}catch(e){}};
   }
 }
 
