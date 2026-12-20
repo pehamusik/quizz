@@ -328,7 +328,7 @@ function pickLetter(){
   if(!pool.length){H.used=[];pool=ALPHA.filter(l=>H.set.hard||!HARD.includes(l))}
   const L=rnd(pool);H.used.push(L);return L;
 }
-function nextRound(){
+function nextRound(){clearInterval(H.autoT);
   H.round++;H.letter=pickLetter();
   const all=selectedCats();const n=+H.set.perRound;
   H.cats=n&&n<all.length?shuffle(all).slice(0,n):all.slice();
@@ -403,8 +403,14 @@ function validateRound(){
     else{H.phase="final";say("Bravo "+rl[0].name+" ! Tu gagnes la partie");beep(660,.2);setTimeout(()=>beep(880,.2),200);setTimeout(()=>beep(1320,.4),400)}
   }else H.phase="board";
   render();bcast();
+  // passage automatique à la manche suivante
+  if(H.phase==="board"){
+    clearInterval(H.autoT);H.autoLeft=8;
+    H.autoT=setInterval(()=>{H.autoLeft--;const el=$("#autoN");if(el)el.textContent=H.autoLeft;
+      if(H.autoLeft<=0){clearInterval(H.autoT);if(H.phase==="board")nextRound()}},1000/FAST);
+  }
 }
-function backToLobby(){clearInterval(H.timerInt);H.phase="lobby";H.round=0;for(const p of H.players.values())p.score=0;H.lastGain={};render();bcast()}
+function backToLobby(){clearInterval(H.timerInt);clearInterval(H.autoT);H.phase="lobby";H.round=0;for(const p of H.players.values())p.score=0;H.lastGain={};render();bcast()}
 
 /* ----- affichage TV ----- */
 function updTimer(){
@@ -471,7 +477,7 @@ function render(){
   if(ph==="board"){
     const rl=rankList();
     T.innerHTML=top+`<div class="stage"><h2 class="disp" style="text-align:center;font-size:44px">${H.tie?"Égalité en tête ! Manche décisive":"Classement"}</h2><div class="mut" style="text-align:center;font-weight:600">Premier à ${H.set.goal} points</div><div class="board">${rl.map((p,i)=>`<div class="brow" style="animation-delay:${i*.08}s"><span class="rk">#${i+1}</span><span>${p.emoji}</span><span>${esc(p.name)}</span><span class="gain">+${p.gain}</span><span class="sc">${p.score}</span></div>`).join("")}</div>
-      <div class="foot" style="margin-top:auto"><button class="btn" id="bRound">Manche suivante ➜</button></div></div>`;
+      <div class="foot" style="margin-top:auto"><span class="mut" style="font-size:20px;font-weight:600;align-self:center">Manche suivante dans <b id="autoN" style="color:var(--gold)">${H.autoLeft??8}</b> s</span><button class="btn" id="bRound">Go maintenant ➜</button></div></div>`;
     $("#bRound").onclick=nextRound;return;
   }
   if(ph==="final"){
@@ -630,7 +636,7 @@ function phRender(){
     R.innerHTML=head(`<span class="pill">Correction</span>`)+`<p class="mut" style="margin:0 0 12px">Une réponse te paraît bizarre ? Touche 🤔 pour lancer un vote. Si tout est bon, valide en bas.</p>`+
       v.review.map(c=>`<h3 style="margin:16px 0 8px">${esc(c.cat)}</h3>`+c.items.map(it=>{
         if(!it.ans)return `<div class="vote auto" style="opacity:.4"><div class="a"><small>${it.emoji} ${esc(it.mine?"Toi":it.name)}</small><b style="text-decoration:none;font-weight:400">rien</b></div></div>`;
-        const st=it.voted?(it.valid?"✅ validé par vote":"❌ refusé par vote"):it.contested?"⏳ vote en attente":it.valid?(it.dup?"🟰 même réponse qu'un autre : 0 pt":"✅ 1 pt"):"❌ pas la bonne lettre";
+        const st=it.voted?(it.valid?(it.dup?"✅ validé par vote, mais en double : 0 pt":"✅ validé par vote"):"❌ refusé par vote"):it.contested?"⏳ vote en attente":it.valid?(it.dup?"🟰 même réponse qu'un autre : 0 pt":"✅ 1 pt"):"❌ pas la bonne lettre";
         const can=!it.contested&&!it.voted&&(!it.mine||!it.valid);
         return `<div class="vote ${it.mine?"me":""}" style="${it.valid?"":"opacity:.75"}"><div class="a"><small>${it.emoji} ${esc(it.mine?"Toi":it.name)} · ${st}</small><b style="${it.valid?"":"text-decoration:line-through"}">${esc(it.ans)}</b></div>
           ${can?`<button data-c="${it.key}" title="${it.mine?"Défendre ma réponse":"Contester"}">${it.mine?"🙋":"🤔"}</button>`:""}</div>`}).join("")).join("")+
