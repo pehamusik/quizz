@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Escape game · Le Manoir Ravenscroft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Creepster&family=Rubik:wght@400;600;800&family=Special+Elite&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#0e1018;--ink:#f7f5ee;--mut:#9fa3b5;--card:#191c28;--card2:#21253a;--line:#2b2f40;--r:#e63946;--b:#2f80ed;--y:#f4b400;--g:#1fa463;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(90% 60% at 50% -5%,#2a2350 0%,var(--bg) 70%) fixed,var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:hidden}
+.disp{font-family:Bungee,Rubik,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.05;margin:0}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;color:inherit}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn{background:var(--gold);color:#1a1300;font-weight:800;padding:12px 26px;font-size:clamp(16px,1.4vw,22px);box-shadow:0 5px 0 #b8901a}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8901a}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.red{background:var(--r);color:#fff;box-shadow:0 5px 0 #8f1f28}
+.btn.green{background:var(--g);color:#fff;box-shadow:0 5px 0 #11663b}
+input,textarea,select{font:inherit;color:var(--ink);background:#0b0d14;border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
+.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+/* ---------- Accueil ---------- */
+#home{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}
+#home .disp{font-size:clamp(48px,9vw,110px);color:var(--gold);text-shadow:0 6px 0 #6b4b00}
+#home .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+/* ---------- TV ---------- */
+#tv{min-height:100vh;padding:22px 28px;display:flex;flex-direction:column;gap:18px}
+.tvtop{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{font-size:30px;color:var(--gold)}
+.pill{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.lobby{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;flex:1}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#qr{background:#fff;border-radius:16px;padding:12px;width:260px;height:260px;display:grid;place-items:center}
+#qr img,#qr svg{width:236px;height:236px}
+.code{font-family:Bungee;font-size:44px;letter-spacing:.12em;color:var(--gold)}
+.plist{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
+.pchip{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:12px;padding:8px 12px;font-weight:600}
+.pchip .em{font-size:22px}
+.pchip .x{margin-left:auto;background:none;color:var(--mut);min-height:30px;padding:0 6px}
+.pchip.off{opacity:.45}
+.settings{display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:calc(100vh - 120px)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.sgrid label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.tog{flex-direction:row!important;align-items:center;gap:10px!important;background:var(--card2);border-radius:12px;padding:10px 12px}
+.tog input{width:22px;height:22px;accent-color:var(--gold)}
+.grp h4{margin:12px 0 8px;font-size:15px;color:var(--gold);display:flex;gap:10px;align-items:center}
+.grp h4 button{min-height:26px;font-size:12px;padding:2px 10px;border-radius:8px;background:var(--card2);color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#11131d;border:2px solid var(--line);border-radius:999px;padding:6px 12px;min-height:34px;font-size:14px;font-weight:600;color:var(--mut)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#1a1300}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{min-height:36px;padding:6px 14px;font-size:14px;background:var(--card2);font-weight:600}
+.startbar{display:flex;align-items:center;gap:16px;justify-content:flex-end;flex-wrap:wrap}
+/* jeu */
+.stage{flex:1;display:flex;flex-direction:column;gap:18px}
+.bigletter{font-family:Bungee;font-size:clamp(120px,20vw,260px);color:var(--gold);text-shadow:0 10px 0 #6b4b00;line-height:1;text-align:center}
+.spin .bigletter{animation:pop .12s ease}
+@keyframes pop{from{transform:scale(.85);opacity:.6}to{transform:scale(1);opacity:1}}
+.playgrid{display:grid;grid-template-columns:minmax(260px,32%) 1fr;gap:22px;flex:1}
+.timer{height:16px;background:#0b0d14;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--gold));transition:width .25s linear}
+.timer.low i{background:var(--r)}
+.tnum{font-family:Bungee;font-size:48px;text-align:center}
+.catlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-content:start}
+.catlist div{background:var(--card2);border-radius:12px;padding:12px 14px;font-weight:600;font-size:clamp(15px,1.3vw,20px)}
+.progs{display:flex;flex-direction:column;gap:8px}
+.prog{display:grid;grid-template-columns:28px 1fr 60px;gap:10px;align-items:center;font-weight:600}
+.prog .bar{height:12px;border-radius:99px;background:#0b0d14;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--b);transition:width .3s}
+.prog.full .bar i{background:var(--g)}
+.banner{background:var(--r);color:#fff;font-family:Bungee;font-size:clamp(26px,3vw,44px);text-align:center;border-radius:16px;padding:10px;animation:pulse .7s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.03)}}
+.corrhead{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.corrhead .disp{font-size:clamp(30px,4vw,56px)}
+.answers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.ans{background:var(--card2);border-radius:16px;padding:14px 16px;border:3px solid transparent;display:flex;flex-direction:column;gap:4px}
+.ans .who{color:var(--mut);font-weight:600;font-size:15px}
+.ans .txt{font-size:clamp(20px,2vw,30px);font-weight:800;word-break:break-word}
+.ans .st{font-size:14px;font-weight:600}
+.ans.ok{border-color:var(--g)}.ans.bad{border-color:var(--r);opacity:.75}.ans.bad .txt{text-decoration:line-through}
+.ans.empty .txt{color:var(--mut);font-weight:400;font-style:italic}
+.ans.dup .st{color:var(--y)}
+.readyrow{display:flex;gap:8px;flex-wrap:wrap}
+.readyrow span{background:var(--card2);border-radius:99px;padding:4px 12px;font-weight:600;font-size:14px}
+.readyrow span.on{background:var(--g)}
+.recap{overflow:auto;max-height:calc(100vh - 230px)}
+.recap table{border-collapse:separate;border-spacing:4px;width:100%}
+.recap th{font-size:13px;color:var(--mut);text-align:left;padding:4px 6px;font-weight:600}
+.recap td{background:var(--card2);border-radius:8px;padding:6px 8px;font-size:14px;cursor:pointer;vertical-align:top}
+.recap td.p10{box-shadow:inset 0 0 0 2px var(--g)}
+.recap td.p5{box-shadow:inset 0 0 0 2px var(--y)}
+.recap td.p0{opacity:.55;text-decoration:line-through}
+.recap td.e{cursor:default;opacity:.35}
+.recap td b{float:right;margin-left:6px}
+.recap td.name{cursor:default;font-weight:800;background:none;white-space:nowrap}
+.recap td.tot{font-family:Bungee;font-size:18px;cursor:default;text-align:center}
+.board{display:flex;flex-direction:column;gap:10px;max-width:900px;width:100%;margin:0 auto}
+.brow{display:grid;grid-template-columns:60px 44px 1fr 110px 120px;align-items:center;gap:10px;background:var(--card2);border-radius:14px;padding:10px 16px;font-size:clamp(18px,1.8vw,26px);font-weight:800;animation:slide .4s both}
+.brow .rk{font-family:Bungee;color:var(--mut)}
+.brow .gain{color:var(--g);text-align:right}
+.brow .sc{font-family:Bungee;text-align:right;color:var(--gold)}
+.brow:nth-child(1){background:linear-gradient(90deg,#5a4300,var(--card2))}
+@keyframes slide{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin-top:20px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:8px;width:200px;text-align:center}
+.pod .blk{width:100%;border-radius:14px 14px 0 0;display:grid;place-items:center;font-family:Bungee;font-size:56px}
+.pod .nm{font-weight:800;font-size:24px}
+.pod .em{font-size:52px}
+.foot{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+/* ---------- Téléphone ---------- */
+#ph{max-width:560px;margin:0 auto;padding:16px 14px 120px;min-height:100vh}
+#ph .disp.t{font-size:34px;color:var(--gold);text-align:center;margin:8px 0 14px}
+.emos{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.emos button{font-size:26px;background:var(--card2);min-height:48px}
+.emos button.on{background:var(--gold)}
+.phhead{position:sticky;top:0;z-index:5;background:rgba(14,16,24,.95);backdrop-filter:blur(6px);padding:8px 0 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.phhead .L{font-family:Bungee;font-size:52px;color:var(--gold);line-height:1;width:64px;text-align:center}
+.phhead .mid{flex:1}
+.phhead .tn{font-family:Bungee;font-size:26px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-weight:600;font-size:15px;color:var(--mut)}
+.field input{font-size:19px;padding:12px}
+.field input.good{border-color:var(--g)}
+.field input.warn{border-color:var(--r)}
+.stopbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(530px,calc(100% - 28px));font-family:Bungee;font-size:28px;padding:14px;z-index:9}
+.center{text-align:center;padding:30px 10px}
+.center .big{font-size:60px}
+.vote{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:14px;padding:12px;margin-bottom:10px;border:2px solid transparent}
+.vote .a{flex:1}
+.vote .a b{display:block;font-size:19px;word-break:break-word}
+.vote .a small{color:var(--mut)}
+.vote button{min-width:64px;font-size:24px;background:#11131d}
+.vote button.on{background:var(--r)}
+.vote.me{border-color:var(--b)}
+.vote.auto{opacity:.55}
+.vote.auto b{text-decoration:line-through}
+.myscore{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:14px;padding:12px 16px;font-weight:800;margin-bottom:12px}
+.mini{display:flex;flex-direction:column;gap:6px}
+.mini div{display:flex;justify-content:space-between;background:var(--card);border-radius:10px;padding:8px 12px;font-weight:600}
+.mini div.me{outline:2px solid var(--gold)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 18px;border-radius:12px;z-index:50;font-weight:600}
+@media (max-width:900px){.lobby,.playgrid{grid-template-columns:1fr}.brow{grid-template-columns:44px 36px 1fr 70px 90px}}
+</style>
+<style>
+:root{--gold:#d9b46a;--bg:#07070c}
+body{background:radial-gradient(80% 60% at 50% 0%,#2b1830 0%,#07070c 70%) fixed,#07070c}
+.creep{font-family:Creepster,Bungee,cursive;letter-spacing:.04em;font-weight:400}
+.paper{font-family:"Special Elite",Rubik,monospace;background:#e9dfc8;color:#2b2116;border-radius:6px;padding:16px 18px;box-shadow:0 6px 18px rgba(0,0,0,.5);line-height:1.5}
+.paper h4{margin:0 0 6px;font-family:Rubik;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#7a5a2c}
+#home .disp{color:var(--gold);text-shadow:0 4px 0 #3b1d10}
+.logo{color:var(--gold)}
+.esc-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.clockbig{font-family:Bungee;font-size:44px;color:#fff;background:#140c14;border:2px solid #4a2a3a;border-radius:14px;padding:4px 18px}
+.clockbig.low{color:#ff4d5e;animation:pulse .6s infinite alternate}
+.scene{position:relative;flex:1;border-radius:22px;border:2px solid #3a2433;background:linear-gradient(180deg,#1a1018,#0d080d);overflow:hidden;min-height:520px;padding:26px;display:flex;flex-direction:column;gap:18px}
+.scene h2{margin:0}
+.roomtitle{font-size:clamp(34px,4vw,60px);color:var(--gold)}
+.row{display:flex;gap:26px;align-items:flex-end;justify-content:center;flex-wrap:wrap}
+.obj{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:#d8cbb8;font-weight:600}
+.lockpanel{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.lockpanel span{background:#1e1520;border:1px solid #4a2a3a;border-radius:10px;padding:6px 12px;font-weight:600}
+.letters{display:flex;gap:10px;justify-content:center}
+.letters b{font-family:Bungee;font-size:38px;width:62px;height:72px;display:grid;place-items:center;border-radius:12px;background:#2a1a12;border:2px solid var(--gold);color:var(--gold)}
+.letters b.empty{border-style:dashed;color:#5a4a3a;background:transparent}
+.flick{animation:flick 1.6s steps(1) 1}
+@keyframes flick{0%{filter:brightness(1)}10%{filter:brightness(.1)}20%{filter:brightness(1.4)}30%{filter:brightness(.05)}45%{filter:brightness(1)}60%{filter:brightness(.2)}70%{filter:brightness(1)}}
+.ghostmsg{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:80}
+.ghostmsg div{font-family:Creepster;font-size:clamp(40px,6vw,90px);color:#e8f1ff;text-shadow:0 0 24px #9cc6ff,0 0 60px #5c8cff;animation:ghost 4s ease forwards;text-align:center;padding:20px}
+@keyframes ghost{0%{opacity:0;transform:scale(.8)}15%{opacity:.95}80%{opacity:.85}100%{opacity:0;transform:scale(1.1)}}
+.log{display:flex;flex-direction:column;gap:4px;font-size:15px;color:#b9a99a;max-height:120px;overflow:hidden}
+.prog{display:flex;gap:6px;justify-content:center}
+.prog i{width:34px;height:8px;border-radius:9px;background:#2e2230}
+.prog i.on{background:var(--gold)}.prog i.cur{background:#ff4d5e}
+.books{display:flex;align-items:flex-end;gap:5px;padding:0 16px 10px;border-bottom:14px solid #4a2c18;background:linear-gradient(#24150f,#1a0f0a)}
+.books i{display:block;width:30px;border-radius:4px 4px 0 0;box-shadow:inset -4px 0 0 rgba(0,0,0,.25)}
+.mirror{width:min(640px,90%);padding:36px 30px;border-radius:50% / 30%;border:14px solid #8a6a3a;background:radial-gradient(circle at 40% 30%,#c9d6dc,#7d8c93 70%);text-align:center}
+.mirror p{transform:scaleX(-1);font-family:"Special Elite";font-size:clamp(22px,2.4vw,34px);color:#3a2f2a;margin:0;opacity:.8}
+.candle{display:flex;flex-direction:column;align-items:center}
+.flame{width:46px;height:78px;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 50% 70%,#fff6c2,#ffb52e 45%,#ff6a00 75%,transparent 76%);filter:drop-shadow(0 0 30px #ffb52e);transition:opacity .05s}
+.flame.off{opacity:.06}
+.wax{width:56px;height:150px;background:linear-gradient(90deg,#e8e2d0,#fffbea,#d8d0bb);border-radius:6px}
+.scale{display:flex;align-items:center;gap:14px;font-size:44px;background:#1e1520;border-radius:16px;padding:10px 22px}
+.scale b{font-family:Bungee;font-size:34px;color:var(--gold)}
+.blocks{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.blocks span{font-family:Bungee;font-size:26px;padding:10px 14px;border-radius:10px;color:#fff}
+/* téléphone */
+.doc{margin-bottom:12px}
+.locker{background:#1a1118;border:1px solid #4a2a3a;border-radius:16px;padding:14px;margin:14px 0}
+.locker input{font-size:24px;text-align:center;letter-spacing:.15em;font-family:Bungee;text-transform:uppercase}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+details{background:#140d13;border-radius:12px;padding:10px 12px;margin-top:10px}
+details summary{cursor:pointer;font-weight:600;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="home" class="hidden"><div>
+  <h1 class="disp creep" style="font-size:clamp(48px,9vw,110px);font-family:Creepster">Le Manoir<br>Ravenscroft</h1>
+  <p class="mut" style="font-size:20px">Escape game · 60 minutes · le plateau sur la télé, les indices sur vos téléphones.</p>
+  <div class="row" style="margin-top:20px"><button class="btn" id="goHost">📺 Ouvrir le plateau</button><button class="btn ghost" id="goJoin">📱 Rejoindre avec un code</button></div>
+  <div id="joinBox" class="hidden" style="margin-top:18px;display:flex;gap:10px;justify-content:center"><input id="codeIn" placeholder="CODE" maxlength="5" style="max-width:180px;text-transform:uppercase;font-family:Bungee;font-size:24px;text-align:center"><button class="btn" id="codeGo">OK</button></div>
+</div></div>
+<div id="tv" class="hidden"></div>
+<div id="ph" class="hidden"></div>
+<script>
+/* =========================================================
+   LE SCÉNARIO
+   ========================================================= */
+const STORY="31 octobre. Vous êtes entrés dans le manoir Ravenscroft pour une soirée entre amis. Derrière vous, la porte s'est refermée toute seule. Une voix glacée murmure : je suis Éléonore. Je suis morte ici le soir de mes vingt ans. Libérez-moi avant minuit… ou restez avec moi pour toujours.";
+const ROOMS=[
+ {id:"hall",name:"Le grand hall",emoji:"🕰️",letter:"T",lock:"Cadenas à 4 chiffres sur la porte de la bibliothèque",fmt:"4 chiffres",digits:true,answer:["1147"],
+  intro:"Le grand hall. Une horloge, un portrait, et une porte fermée par un cadenas.",
+  docs:[{t:"Lettre de la gouvernante",x:"« Depuis ce soir-là, l'horloge du hall ne bouge plus. Madame disait que tout s'était arrêté à cette heure précise, et que plus rien ne repartirait. »"},
+        {t:"Mot griffonné sur la porte",x:"« Pour entrer, donne au cadenas l'heure où tout s'est arrêté. »"},
+        {t:"Faire-part de décès",x:"« Éléonore Ravenscroft, née en 1887, nous a quittés dans la nuit du 31 octobre 1907. »"}],
+  hints:["Tout ce qu'il vous faut est visible sur la télé, en plus du mot sur la porte.","Regardez l'heure affichée par l'horloge, avec ses deux aiguilles.","L'horloge indique 11 h 47 : le code est 1147."]},
+ {id:"lib",name:"La bibliothèque",emoji:"📚",letter:"E",lock:"Secrétaire fermé par un cadenas à 4 chiffres",fmt:"4 chiffres",digits:true,answer:["2375"],
+  intro:"La bibliothèque. Des livres de toutes les couleurs, et un secrétaire verrouillé.",
+  docs:[{t:"Page arrachée",x:"« Compte mes livres de couleur. Les livres bruns ne sont que poussière, oublie-les. »"},
+        {t:"Marque-page brodé",x:"« Vert… puis rouge… puis jaune… et enfin bleu. »"},
+        {t:"Ex-libris d'Éléonore",x:"« Mes secrets dorment dans le secrétaire. Il s'ouvre avec quatre chiffres. »"}],
+  hints:["Chaque chiffre du code correspond à une couleur de livre.","Comptez les livres verts, rouges, jaunes et bleus, sans les bruns, dans l'ordre du marque-page.","2 verts, 3 rouges, 7 jaunes, 5 bleus : le code est 2375."]},
+ {id:"kitchen",name:"La cuisine",emoji:"🍎",letter:"R",lock:"Garde-manger fermé par un cadenas à 3 chiffres",fmt:"3 chiffres",digits:true,answer:["752"],
+  intro:"La cuisine. Sur la table, de vieilles balances de cuisinière.",
+  docs:[{t:"Carnet de la cuisinière",x:"« Le garde-manger s'ouvre avec le poids d'une poire, puis celui d'une pomme, puis celui d'un citron. »"},
+        {t:"Note sur le mur",x:"« Ici, chaque fruit pèse toujours le même poids, et jamais zéro. »"}],
+  hints:["Commencez par la première balance : deux pommes pèsent 10.","Une pomme pèse 5, donc la poire pèse 7, et le citron 2.","Poire, pomme, citron : 7, 5, 2. Le code est 752."]},
+ {id:"music",name:"Le salon de musique",emoji:"🎹",letter:"L",lock:"Boîte à musique fermée par un cadenas à 5 chiffres",fmt:"5 chiffres",digits:true,answer:["53632"],
+  intro:"Le salon de musique. Un piano poussiéreux et une boîte à musique fermée.",
+  docs:[{t:"Partition d'Éléonore",x:"Sol – Mi – La – Mi – Ré"},
+        {t:"Cahier de solfège",x:"« Do 1 · Ré 2 · Mi 3 · Fa 4 · Sol 5 · La 6 · Si 7 »"},
+        {t:"Gravure sur la boîte",x:"« Joue ma mélodie… mais en chiffres. »"}],
+  hints:["La partition et le cahier de solfège vont ensemble.","Remplacez chaque note de la partition par son numéro.","Sol 5, Mi 3, La 6, Mi 3, Ré 2 : le code est 53632."]},
+ {id:"child",name:"La chambre d'enfant",emoji:"🧸",letter:"E",lock:"Coffre à jouets fermé par un mot de passe",fmt:"un mot",digits:false,answer:["MIROIR"],
+  intro:"La chambre d'enfant. Des cubes alphabet sur le mur, et un coffre à jouets fermé.",
+  docs:[{t:"Journal de la poupée",x:"« OH PRW GH SDVVH HVW PLURLU »"},
+        {t:"Comptine griffonnée",x:"« Pour me lire, recule de trois pas dans l'alphabet. »"}],
+  hints:["Le journal de la poupée est codé. Les cubes sur le mur montrent comment.","Chaque lettre a été avancée de 3 : D devient A, E devient B, H devient E…","Le message dit : LE MOT DE PASSE EST MIROIR."]},
+ {id:"attic",name:"Le grenier",emoji:"🪞",letter:"I",lock:"Malle fermée par un mot de passe",fmt:"un mot",digits:false,answer:["CLEMENCE"],
+  intro:"Le grenier. Un grand miroir couvert de poussière, et une vieille malle.",
+  docs:[{t:"Arbre généalogique",x:"Edmond Ravenscroft ⚭ Margaux Leclerc\n        │\nAugustin Ravenscroft ⚭ Clémence Dulac\n        │\n   Éléonore (1887-1907)"},
+        {t:"Photo jaunie",x:"« Éléonore, 3 ans, avec sa nourrice Berthe. Été 1890. »"},
+        {t:"Étiquette de la malle",x:"« Seul mon plus grand secret ouvrira cette malle. »"}],
+  hints:["Le texte du miroir est écrit à l'envers : lisez-le de droite à gauche.","Le miroir dit : « Mon secret est le prénom de ma mère ». Cherchez la mère d'Éléonore.","La mère d'Éléonore est Clémence : le mot est CLEMENCE."]},
+ {id:"cellar",name:"La cave",emoji:"🕯️",letter:"B",lock:"Grille de la crypte fermée par un mot de passe",fmt:"un mot de 5 lettres",digits:false,answer:["TOMBE"],
+  intro:"La cave. Une bougie vacille toute seule dans le noir… comme si elle voulait parler.",
+  docs:[{t:"Table de Morse",x:"A ·–   B –···   C –·–·   D –··   E ·   F ··–·   G ––·   H ····   I ··   J ·–––   K –·–   L ·–··   M ––   N –·   O –––   P ·––·   Q ––·–   R ·–·   S ···   T –   U ··–   V ···–   W ·––   X –··–   Y –·––   Z ––··"},
+        {t:"Note du gardien",x:"« La flamme parle. Une lueur courte est un point, une lueur longue est un trait. Elle répète sans cesse un mot de cinq lettres. »"}],
+  hints:["Observez la bougie : elle s'allume brièvement ou longtemps, puis fait une pause entre chaque lettre.","La première lettre est un seul trait (T), la deuxième trois traits (O).","Le mot est TOMBE : – / ––– / –– / –··· / ·"]},
+ {id:"final",name:"La porte du manoir",emoji:"🚪",letter:"",lock:"La dernière porte : le vœu d'Éléonore",fmt:"un mot",digits:false,answer:["LIBERTE"],
+  intro:"Devant la grande porte, Éléonore apparaît. Rendez-lui ce qu'elle a perdu il y a cent dix-neuf ans.",
+  docs:[{t:"Dernier murmure",x:"« Chaque pièce vous a donné une lettre. Remettez-les dans l'ordre, et rendez-moi ce que j'ai perdu. »"}],
+  hints:["Vous avez 7 lettres : T, E, R, L, E, I, B. Il faut les remettre dans l'ordre.","C'est ce que veut un fantôme prisonnier de sa maison…","Le mot est LIBERTÉ."]}
+];
+const MORSE={T:"-",O:"---",M:"--",B:"-...",E:"."};
+const MORSE_WORD="TOMBE";
+const BOOKS=["#6b4a2b","#2f8f4e","#b8322f","#e2b21c","#2f5fb8","#e2b21c","#6b4a2b","#b8322f","#e2b21c","#2f5fb8","#2f8f4e","#e2b21c","#6b4a2b","#2f5fb8","#b8322f","#e2b21c","#2f5fb8","#e2b21c","#6b4a2b","#2f5fb8","#e2b21c"];
+const GHOST_EVENTS=[[45,"Éléonore vous observe…"],[30,"Minuit approche…"],[15,"Vous entendez des pas au-dessus de vous…"],[5,"Plus que cinq minutes…"],[1,"Restez avec moi…"]];
+
+/* =========================================================
+   OUTILS
+   ========================================================= */
+const FAST=+(new URLSearchParams(location.search).get("fast")||1);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function toast(m,ms=2400){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
+let AC;function tone(f=440,d=.2,v=.15,type="sine",when=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+when;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function creepy(){[220,207,196,185].forEach((f,i)=>tone(f,.9,.08,"triangle",i*.35))}
+function success(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,.15,"sine",i*.12))}
+function fail(){tone(140,.4,.2,"sawtooth")}
+function say(txt,rate=.95){try{if(!window.speechSynthesis||!H||!H.voice)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang="fr-FR";u.rate=rate;u.pitch=.8;const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+const LS={get(k,d){try{const v=localStorage.getItem("esc_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("esc_"+k,JSON.stringify(v))}catch(e){}}};
+const PREFIX="escrv-";const EMOJIS=["🕯️","🦇","🕷️","💀","🔮","🗝️","🧛","🐈‍⬛","🌙","⚰️","🧪","🎃"];
+const fmtTime=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+
+/* =========================================================
+   PLATEAU
+   ========================================================= */
+let H=null;
+function hostStart(){
+  $("#home").classList.add("hidden");$("#tv").classList.remove("hidden");
+  H={peer:null,code:"",players:new Map(),phase:"lobby",room:0,letters:[],hints:{},log:[],duration:60,penalty:3,voice:true,endAt:0,pausedLeft:null,firedEvents:new Set(),tInt:null,morseT:null};
+  openPeer();render();
+}
+function genCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+function openPeer(){
+  H.code=genCode();const p=new Peer(PREFIX+H.code);H.peer=p;
+  p.on("open",()=>render());p.on("error",e=>{if(e&&e.type==="unavailable-id"){p.destroy();openPeer()}});
+  p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
+  p.on("connection",conn=>{conn.on("data",d=>onMsg(conn,d));conn.on("close",()=>{for(const pl of H.players.values())if(pl.conn===conn){pl.online=false;pl.conn=null}render();bcast()})});
+}
+const online=()=>[...H.players.values()].filter(p=>p.online);
+const order=()=>[...H.players.values()].sort((a,b)=>a.joined-b.joined);
+function remaining(){return H.pausedLeft!=null?H.pausedLeft:Math.max(0,H.endAt-Date.now())}
+function docsFor(pid,roomIdx){
+  const ps=order();const n=ps.length||1;const i=ps.findIndex(p=>p.pid===pid);const r=ROOMS[roomIdx];
+  if(r.id==="final")return r.docs;
+  return r.docs.filter((_,k)=>(k+roomIdx)%n===i);
+}
+function onMsg(conn,d){
+  if(!d||!d.t)return;
+  if(d.t==="hello"){
+    let pl=d.pid&&H.players.get(d.pid);
+    if(!pl){if(H.players.size>=8){conn.send({t:"full"});return}const pid=d.pid||Math.random().toString(36).slice(2,10);pl={pid,joined:Date.now()};H.players.set(pid,pl)}
+    pl.name=String(d.name||"Joueur").trim().slice(0,14)||"Joueur";pl.emoji=d.emoji||"🕯️";pl.conn=conn;pl.online=true;
+    conn.send({t:"welcome",pid:pl.pid});tone(660,.1);render();bcast();return;
+  }
+  const pl=[...H.players.values()].find(p=>p.conn===conn);if(!pl)return;
+  if(d.t==="try"&&H.phase==="play")tryCode(pl,d.v);
+  if(d.t==="hint"&&H.phase==="play")giveHint(pl);
+}
+function tryCode(pl,v){
+  const r=ROOMS[H.room];const val=norm(v);if(!val)return;
+  const ok=r.answer.includes(val);
+  H.log.unshift(`${pl.emoji} ${pl.name} a essayé « ${String(v).slice(0,20)} » ${ok?"✅":"❌"}`);H.log=H.log.slice(0,6);
+  if(!ok){fail();send(pl,{t:"wrong"});render();bcast();return}
+  success();
+  if(r.letter)H.letters.push(r.letter);
+  if(r.id==="final"){win();return}
+  H.phase="solved";render();bcast();
+  say("Bravo. Vous avez trouvé la lettre "+r.letter+".");
+  setTimeout(()=>{H.room++;H.phase="play";const nr=ROOMS[H.room];render();bcast();setTimeout(()=>say(nr.intro),300)},4500/FAST);
+}
+function giveHint(pl){
+  const r=ROOMS[H.room];const k=H.hints[r.id]||0;if(k>=r.hints.length){send(pl,{t:"nohint"});return}
+  H.hints[r.id]=k+1;
+  if(H.pausedLeft!=null)H.pausedLeft=Math.max(0,H.pausedLeft-H.penalty*60000/FAST);else H.endAt-=H.penalty*60000/FAST;
+  H.log.unshift(`💡 ${pl.name} a demandé un indice (−${H.penalty} min)`);H.log=H.log.slice(0,6);
+  creepy();render();bcast();
+}
+function viewFor(pl){
+  const r=ROOMS[H.room];
+  const v={t:"view",phase:H.phase,me:{pid:pl.pid,name:pl.name,emoji:pl.emoji},remain:remaining(),paused:H.pausedLeft!=null,count:H.players.size,
+    room:H.room,nRooms:ROOMS.length,roomName:r.name,roomEmoji:r.emoji,lock:r.lock,fmt:r.fmt,digits:r.digits,letters:H.letters,
+    hints:(r.hints||[]).slice(0,H.hints[r.id]||0),hintsLeft:r.hints.length-(H.hints[r.id]||0),penalty:H.penalty};
+  if(H.phase==="play"||H.phase==="solved"){
+    v.docs=docsFor(pl.pid,H.room);
+    v.old=[];for(let i=0;i<H.room;i++)v.old.push({room:ROOMS[i].name,docs:docsFor(pl.pid,i)});
+  }
+  if(H.phase==="win"||H.phase==="lose")v.result=H.result;
+  return v;
+}
+function send(pl,o){try{pl.conn&&pl.conn.send(o)}catch(e){}}
+function bcast(){for(const p of H.players.values())if(p.online)send(p,viewFor(p))}
+
+function startGame(){
+  if(!H.players.size){toast("Il faut au moins un joueur connecté");return}
+  H.room=0;H.letters=[];H.hints={};H.log=[];H.firedEvents=new Set();H.pausedLeft=null;
+  H.phase="intro";render();bcast();creepy();say(STORY);
+}
+function beginPlay(){
+  H.phase="play";H.endAt=Date.now()+H.duration*60000/FAST;render();bcast();setTimeout(()=>say(ROOMS[0].intro),400);
+  clearInterval(H.tInt);let lastSync=0;
+  H.tInt=setInterval(()=>{
+    const rem=remaining();const el=$("#clk");if(el){el.textContent=fmtTime(rem*FAST);el.classList.toggle("low",rem*FAST<5*60000)}
+    for(const [m,txt] of GHOST_EVENTS){if(!H.firedEvents.has(m)&&rem*FAST<=m*60000&&rem>0){H.firedEvents.add(m);ghostEvent(txt)}}
+    if(Date.now()-lastSync>5000){lastSync=Date.now();for(const p of online())send(p,{t:"tick",remain:rem,paused:H.pausedLeft!=null})}
+    if(rem<=0&&(H.phase==="play"||H.phase==="solved"))lose();
+  },250);
+}
+function ghostEvent(txt){
+  const s=$(".scene");if(s){s.classList.remove("flick");void s.offsetWidth;s.classList.add("flick")}
+  const g=document.createElement("div");g.className="ghostmsg";g.innerHTML=`<div>${esc(txt)}</div>`;document.body.appendChild(g);setTimeout(()=>g.remove(),4200);
+  creepy();say(txt,.8);for(const p of online())send(p,{t:"ghost",txt});
+}
+function togglePause(){
+  if(H.phase!=="play"&&H.phase!=="solved")return;
+  if(H.pausedLeft==null){H.pausedLeft=remaining()}else{H.endAt=Date.now()+H.pausedLeft;H.pausedLeft=null}
+  render();bcast();
+}
+function win(){
+  clearInterval(H.tInt);const left=remaining()*FAST;const used=Object.values(H.hints).reduce((a,b)=>a+b,0);
+  H.result={win:true,left,hints:used};const best=LS.get("best",null);if(!best||left>best.left)LS.set("best",{left,date:Date.now(),hints:used});
+  H.phase="win";render();bcast();success();setTimeout(success,500);
+  say("Merci… Grâce à vous, je suis enfin libre. Vous pouvez partir.");
+}
+function lose(){clearInterval(H.tInt);H.result={win:false};H.phase="lose";render();bcast();creepy();say("Minuit. Vous resterez avec moi… pour toujours.",.8)}
+
+/* ----- scènes à la télé ----- */
+function clockSVG(h,m){
+  const ha=((h%12)+m/60)*30,ma=m*6;const hand=(a,l,w,c)=>{const r=a*Math.PI/180;return `<line x1="100" y1="100" x2="${100+l*Math.sin(r)}" y2="${100-l*Math.cos(r)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`};
+  let ticks="";for(let i=0;i<60;i++){const r=i*6*Math.PI/180,L=i%5?6:14;ticks+=`<line x1="${100+86*Math.sin(r)}" y1="${100-86*Math.cos(r)}" x2="${100+(86-L)*Math.sin(r)}" y2="${100-(86-L)*Math.cos(r)}" stroke="#3a2a1a" stroke-width="${i%5?1.5:4}"/>`}
+  const nums=["XII","I","II","III","IIII","V","VI","VII","VIII","IX","X","XI"].map((t,i)=>{const r=i*30*Math.PI/180;return `<text x="${100+62*Math.sin(r)}" y="${106-62*Math.cos(r)}" text-anchor="middle" font-size="15" font-family="serif" fill="#3a2a1a">${t}</text>`}).join("");
+  return `<svg viewBox="0 0 200 200" width="240" height="240"><circle cx="100" cy="100" r="96" fill="#5a3a1c"/><circle cx="100" cy="100" r="90" fill="#efe4c8"/>${ticks}${nums}${hand(ha,48,7,"#1a1010")}${hand(ma,74,4,"#1a1010")}<circle cx="100" cy="100" r="6" fill="#1a1010"/></svg>`;
+}
+function sceneHTML(r){
+  switch(r.id){
+   case"hall":return `<div class="row" style="flex:1;align-items:center">
+     <div class="obj"><div style="background:#3a2414;padding:18px 18px 60px;border-radius:120px 120px 10px 10px;border:6px solid #2a170c">${clockSVG(11,47)}</div>L'horloge du hall</div>
+     <div class="obj"><div style="width:190px;height:240px;border:14px solid #8a6a3a;background:radial-gradient(circle at 50% 35%,#cfc3b0,#4a3a3a 70%);display:grid;place-items:center;font-size:110px">👰‍♀️</div><div class="paper" style="padding:6px 12px">Éléonore Ravenscroft<br>1887 – 1907</div></div>
+     <div class="obj"><div style="font-size:150px;line-height:1">🚪</div>🔒 Cadenas à 4 chiffres</div></div>`;
+   case"lib":return `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px">
+     <div class="books">${BOOKS.map((c,i)=>`<i style="background:${c};height:${110+((i*37)%70)}px"></i>`).join("")}</div>
+     <div class="row"><div class="obj"><div style="font-size:90px">🗄️</div>Le secrétaire, fermé à clé</div><div class="obj"><div style="font-size:90px">🕯️</div></div></div></div>`;
+   case"kitchen":return `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px">
+     <div class="scale">⚖️ 🍎 + 🍎 = <b>10</b></div><div class="scale">⚖️ 🍎 + 🍐 = <b>12</b></div><div class="scale">⚖️ 🍐 + 🍋 = <b>9</b></div>
+     <div class="obj"><div style="font-size:70px">🚪🔒</div>Le garde-manger : cadenas à 3 chiffres</div></div>`;
+   case"music":return `<div class="row" style="flex:1;align-items:center">
+     <div class="obj"><div style="font-size:150px">🎹</div>Un piano désaccordé</div>
+     <div class="obj"><div style="font-size:130px">🎶</div><div class="paper" style="padding:8px 14px">« La mélodie d'Éléonore »</div></div>
+     <div class="obj"><div style="font-size:110px">🎁🔒</div>Boîte à musique : 5 chiffres</div></div>`;
+   case"child":return `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;align-items:center">
+     <div class="blocks">${[["A","D"],["B","E"],["C","F"],["D","G"],["E","H"]].map(([a,b],i)=>`<span style="background:${["#b8322f","#2f5fb8","#2f8f4e","#c77d1a","#7a3fb8"][i]}">${a} → ${b}</span>`).join("")}<span style="background:#444">…</span></div>
+     <div class="row"><div class="obj"><div style="font-size:120px">🪆</div>La poupée tient un petit journal</div><div class="obj"><div style="font-size:120px">🧸</div></div><div class="obj"><div style="font-size:100px">🧰🔒</div>Coffre à jouets : un mot</div></div></div>`;
+   case"attic":return `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px">
+     <div class="mirror"><p>MON SECRET EST LE PRÉNOM DE MA MÈRE</p></div>
+     <div class="row"><div class="obj"><div style="font-size:90px">🧳🔒</div>Vieille malle : un mot</div><div class="obj"><div style="font-size:90px">🕸️</div></div></div></div>`;
+   case"cellar":return `<div class="row" style="flex:1;align-items:center;gap:60px">
+     <div class="candle"><div class="flame off" id="flame"></div><div class="wax"></div></div>
+     <div class="obj" style="max-width:360px"><div style="font-size:90px">⚰️</div>« La flamme vacille… courte, longue… comme si elle voulait parler. »<br><br>Grille de la crypte : un mot de 5 lettres 🔒</div></div>`;
+   case"final":{const sh=shuffle(["L","I","B","E","R","T","E"]);return `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px">
+     <div style="font-size:120px">👻🚪</div><div class="paper" style="font-size:22px;max-width:700px;text-align:center">« Rendez-moi ce que j'ai perdu il y a 119 ans. »</div>
+     <div class="letters">${sh.map(l=>`<b>${l}</b>`).join("")}</div></div>`}
+  }
+  return "";
+}
+function startMorse(){
+  clearTimeout(H.morseT);const U=300;const seq=[];
+  for(const ch of MORSE_WORD){for(const s of MORSE[ch]){seq.push([1,s==="."?U:3*U]);seq.push([0,U])}seq[seq.length-1][1]=3*U}
+  seq[seq.length-1][1]=8*U;let i=0;
+  const step=()=>{const f=$("#flame");if(!f||ROOMS[H.room].id!=="cellar"){return}const [on,d]=seq[i];f.classList.toggle("off",!on);i=(i+1)%seq.length;H.morseT=setTimeout(step,d)};
+  step();
+}
+function joinURL(){return location.origin+location.pathname+"?j="+H.code}
+function render(){
+  if(!H)return;const T=$("#tv");clearTimeout(H.morseT);
+  const top=`<div class="esc-top"><div class="creep logo" style="font-size:40px;font-family:Creepster">Le Manoir Ravenscroft</div><div style="display:flex;gap:10px;align-items:center">${H.phase!=="lobby"?`<span class="pill">👥 ${online().length}</span>`:""}<span class="pill">Code <b>${H.code}</b></span></div></div>`;
+  if(H.phase==="lobby"){
+    const pl=[...H.players.values()];const best=LS.get("best",null);
+    T.innerHTML=top+`<div class="lobby"><div class="card qrbox"><div id="qr"></div><div class="mut">Scannez pour rejoindre (2 à 8 joueurs conseillés)</div><div class="code">${H.code}</div>
+      <div class="plist">${pl.map(p=>`<div class="pchip ${p.online?"":"off"}"><span class="em">${p.emoji}</span>${esc(p.name)}</div>`).join("")||`<div class="mut">En attente des joueurs…</div>`}</div></div>
+      <div class="card settings"><h2 class="creep" style="font-family:Creepster;font-size:46px;color:var(--gold);margin:0">Escape game · 60 minutes</h2>
+      <p style="font-size:18px;line-height:1.6">Vous êtes enfermés dans un manoir hanté. Traversez <b>8 pièces</b> et ouvrez chaque cadenas avant minuit.<br>
+      📱 <b>Chaque joueur reçoit des indices différents</b> sur son téléphone : parlez-vous, lisez-les à voix haute.<br>
+      🔒 Les codes se tapent sur n'importe quel téléphone.<br>💡 Un indice coûte <b>${H.penalty} minutes</b>.<br>
+      📺 Regardez bien la télé : certains indices ne sont que là.</p>
+      <div class="sgrid"><label>Durée<select id="sDur">${[30,45,60,75,90].map(v=>`<option ${v==H.duration?"selected":""}>${v}</option>`).join("")}</select></label>
+      <label>Pénalité par indice<select id="sPen">${[1,2,3,5].map(v=>`<option ${v==H.penalty?"selected":""}>${v}</option>`).join("")}</select></label>
+      <label class="tog"><input type="checkbox" id="sVoice" ${H.voice?"checked":""}>Voix du fantôme</label></div>
+      ${best?`<p class="mut">🏆 Meilleur temps sur cet appareil : sortis avec ${fmtTime(best.left)} d'avance (${best.hints} indice${best.hints>1?"s":""}).</p>`:""}
+      <div class="startbar"><button class="btn" id="bStart" ${pl.length?"":"disabled"}>Entrer dans le manoir ▶</button></div></div></div>`;
+    drawQR();$("#sDur").onchange=e=>H.duration=+e.target.value;$("#sPen").onchange=e=>H.penalty=+e.target.value;$("#sVoice").onchange=e=>H.voice=e.target.checked;$("#bStart").onclick=startGame;return;
+  }
+  if(H.phase==="intro"){
+    T.innerHTML=top+`<div class="scene" style="justify-content:center;align-items:center;text-align:center"><div style="font-size:120px">👻</div>
+      <p class="paper" style="font-size:24px;max-width:900px">${esc(STORY)}</p><button class="btn" id="bGo">Commencer le compte à rebours ⏳</button></div>`;
+    $("#bGo").onclick=beginPlay;return;
+  }
+  if(H.phase==="play"||H.phase==="solved"){
+    const r=ROOMS[H.room];const k=H.hints[r.id]||0;
+    T.innerHTML=`<div class="esc-top"><div style="display:flex;align-items:center;gap:16px"><span style="font-size:46px">${r.emoji}</span><h2 class="creep roomtitle" style="font-family:Creepster">${esc(r.name)}</h2></div>
+      <div style="display:flex;gap:12px;align-items:center"><div class="prog">${ROOMS.map((_,i)=>`<i class="${i<H.room?"on":i===H.room?"cur":""}"></i>`).join("")}</div>
+      <button class="btn ghost" id="bPause" style="padding:8px 14px">${H.pausedLeft!=null?"▶ Reprendre":"⏸ Pause"}</button><div class="clockbig" id="clk">${fmtTime(remaining()*FAST)}</div></div></div>
+      <div class="scene">${sceneHTML(r)}
+       <div class="lockpanel"><span>🔒 ${esc(r.lock)}</span><span>Lettres trouvées : <b style="color:var(--gold);letter-spacing:.2em">${H.letters.join(" ")||"—"}</b></span>${k?`<span>💡 Indices : ${k}/${r.hints.length}</span>`:""}</div>
+       ${k?`<div class="paper" style="font-size:18px">💡 ${esc(r.hints[k-1])}</div>`:""}
+       <div class="log">${H.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div>
+       ${H.phase==="solved"?`<div class="ghostmsg" style="position:absolute"><div style="animation:none;opacity:1;font-size:64px">🔓 Ouvert !<br>Lettre ${esc(r.letter)}</div></div>`:""}
+       ${H.pausedLeft!=null?`<div class="ghostmsg" style="position:absolute;background:rgba(0,0,0,.7)"><div style="animation:none;opacity:1">PAUSE</div></div>`:""}</div>`;
+    $("#bPause").onclick=togglePause;if(r.id==="cellar")startMorse();return;
+  }
+  if(H.phase==="win"){
+    const R=H.result;T.innerHTML=top+`<div class="scene" style="justify-content:center;align-items:center;text-align:center">
+      <div style="font-size:130px">🕊️</div><h2 class="creep" style="font-family:Creepster;font-size:80px;color:var(--gold)">Libérés !</h2>
+      <p style="font-size:26px">Éléonore est enfin libre. Vous sortez du manoir avec <b>${fmtTime(R.left)}</b> d'avance, en utilisant <b>${R.hints}</b> indice${R.hints>1?"s":""}.</p>
+      <button class="btn" id="bAgain">Rejouer</button></div>`;$("#bAgain").onclick=()=>{H.phase="lobby";render();bcast()};return;
+  }
+  if(H.phase==="lose"){
+    T.innerHTML=top+`<div class="scene" style="justify-content:center;align-items:center;text-align:center">
+      <div style="font-size:130px">💀</div><h2 class="creep" style="font-family:Creepster;font-size:80px;color:#ff4d5e">Minuit…</h2>
+      <p style="font-size:26px">Éléonore vous garde à jamais dans le manoir. Vous étiez dans : <b>${esc(ROOMS[H.room].name)}</b> (${H.room}/${ROOMS.length} pièces ouvertes).</p>
+      <button class="btn" id="bAgain">Retenter sa chance</button></div>`;$("#bAgain").onclick=()=>{H.phase="lobby";render();bcast()};
+  }
+}
+function drawQR(){const box=$("#qr");if(!box||!H.peer||!H.peer.open)return;try{const q=qrcode(0,"M");q.addData(joinURL());q.make();box.innerHTML=q.createSvgTag({cellSize:6,margin:0})}catch(e){box.textContent=joinURL()}}
+document.addEventListener("keydown",e=>{if(H&&e.code==="Space"&&e.target===document.body){e.preventDefault();togglePause()}});
+
+/* =========================================================
+   TÉLÉPHONE
+   ========================================================= */
+let P=null;
+function phoneStart(code){
+  $("#home").classList.add("hidden");$("#ph").classList.remove("hidden");
+  P={code:code.toUpperCase(),pid:LS.get("pid",null),name:LS.get("name",""),emoji:LS.get("emoji",rnd(EMOJIS)),conn:null,peer:null,v:null,deadline:0,tInt:null,draft:""};
+  phJoin();
+}
+function phJoin(msg){
+  $("#ph").innerHTML=`<h1 class="disp t creep" style="font-family:Creepster;font-size:44px">Le Manoir Ravenscroft</h1><div class="card"><div class="field"><label>Ton prénom</label><input id="pName" maxlength="14" value="${esc(P.name)}"></div>
+   <label class="mut" style="font-weight:600">Ton avatar</label><div class="emos">${EMOJIS.map(e=>`<button class="${e===P.emoji?"on":""}" data-e="${e}">${e}</button>`).join("")}</div>
+   <button class="btn" id="pGo" style="width:100%;margin-top:8px">Entrer dans le manoir (${esc(P.code)})</button>${msg?`<p style="color:var(--r);font-weight:600">${esc(msg)}</p>`:""}</div>`;
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{P.emoji=b.dataset.e;document.querySelectorAll("[data-e]").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#pGo").onclick=()=>{const n=$("#pName").value.trim();if(!n)return;P.name=n;LS.set("name",n);LS.set("emoji",P.emoji);phConnect()};
+}
+function phWait(t){$("#ph").innerHTML=`<div class="center"><div class="big">${P.emoji}</div><h2>${esc(t)}</h2></div>`}
+function phConnect(){
+  phWait("Connexion au manoir…");
+  if(!P.peer||P.peer.destroyed){P.peer=new Peer();P.peer.on("error",e=>{if(e&&e.type==="peer-unavailable")phJoin("Partie introuvable. Vérifie le code.")});P.peer.on("disconnected",()=>{try{P.peer.reconnect()}catch(e){}})}
+  const go=()=>{const c=P.peer.connect(PREFIX+P.code,{reliable:true});P.conn=c;c.on("open",()=>c.send({t:"hello",pid:P.pid,name:P.name,emoji:P.emoji}));c.on("data",phMsg);
+    c.on("close",()=>{phWait("Connexion perdue… on réessaie");setTimeout(phConnect,2000)})};
+  P.peer.open?go():P.peer.on("open",go);
+}
+function psend(o){try{P.conn.send(o)}catch(e){}}
+function phMsg(d){
+  if(d.t==="full"){phJoin("Le manoir est complet (8 joueurs maximum).");return}
+  if(d.t==="welcome"){P.pid=d.pid;LS.set("pid",d.pid);return}
+  if(d.t==="wrong"){const l=$(".locker");if(l){l.classList.remove("shake");void l.offsetWidth;l.classList.add("shake")}toast("❌ Mauvaise réponse");try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}return}
+  if(d.t==="nohint"){toast("Plus d'indice pour cette pièce");return}
+  if(d.t==="ghost"){toast("👻 "+d.txt,3500);try{navigator.vibrate&&navigator.vibrate([100,80,100,80,300])}catch(e){}return}
+  if(d.t==="tick"){P.deadline=performance.now()+d.remain;P.paused=d.paused;return}
+  if(d.t==="view"){const old=P.v;P.v=d;P.deadline=performance.now()+d.remain;P.paused=d.paused;phRender(old)}
+}
+function phTimer(){const el=$("#pT");if(!el)return;const rem=P.paused?P.v.remain:P.deadline-performance.now();el.textContent=fmtTime(rem*FAST);el.style.color=rem*FAST<5*60000?"var(--r)":""}
+function docHTML(d){return `<div class="paper doc"><h4>${esc(d.t)}</h4><div style="white-space:pre-wrap">${esc(d.x)}</div></div>`}
+function phRender(old){
+  const v=P.v,R=$("#ph");clearInterval(P.tInt);
+  if(v.phase==="lobby"){R.innerHTML=`<div class="center"><div class="big">${v.me.emoji}</div><h2>Tu es entré, ${esc(v.me.name)}.</h2><p class="mut">${v.count} joueur${v.count>1?"s":""} dans le manoir. Regardez la télé : l'aventure va commencer.</p><p class="mut">Garde ton écran allumé et monte le son.</p></div>`;return}
+  if(v.phase==="intro"){R.innerHTML=`<div class="center"><div class="big">👻</div><h2>Écoutez bien…</h2><p class="mut">L'histoire s'affiche sur la télé.</p></div>`;return}
+  if(v.phase==="win"){R.innerHTML=`<div class="center"><div class="big">🕊️</div><h2>Libérés !</h2><p>Vous êtes sortis avec ${fmtTime(v.result.left)} d'avance.</p></div>`;return}
+  if(v.phase==="lose"){R.innerHTML=`<div class="center"><div class="big">💀</div><h2>Minuit…</h2><p class="mut">Éléonore vous garde avec elle.</p></div>`;return}
+  // en jeu
+  const keep=old&&old.room===v.room&&$("#pCode")?$("#pCode").value:"";
+  R.innerHTML=`<div class="phhead"><div class="L" style="font-size:40px">${v.roomEmoji}</div><div class="mid"><b>${esc(v.roomName)}</b><div class="mut" style="font-size:14px">Pièce ${v.room+1}/${v.nRooms} · ${v.me.emoji} ${esc(v.me.name)}</div></div><div class="tn" id="pT"></div></div>
+    ${v.phase==="solved"?`<div class="banner" style="animation:none;background:var(--g);margin-bottom:12px">🔓 Ouvert ! On passe à la pièce suivante…</div>`:""}
+    <h3 style="margin:6px 0 10px">📜 Tes indices</h3>
+    ${v.docs.length?v.docs.map(docHTML).join(""):`<div class="card mut">Tu n'as rien trouvé de spécial ici. Regarde bien la télé et aide les autres à réfléchir !</div>`}
+    ${v.hints.map(h=>`<div class="paper doc" style="background:#f3e7a9"><h4>💡 Indice</h4>${esc(h)}</div>`).join("")}
+    <div class="locker"><div style="font-weight:700;margin-bottom:8px">🔒 ${esc(v.lock)}</div>
+      <input id="pCode" placeholder="${esc(v.fmt)}" autocomplete="off" autocapitalize="characters" ${v.digits?'inputmode="numeric"':""} value="${esc(keep)}">
+      <button class="btn green" id="pTry" style="width:100%;margin-top:10px" ${v.phase==="solved"||v.paused?"disabled":""}>Essayer ce code</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="mut">Lettres : <b style="color:var(--gold);letter-spacing:.2em">${v.letters.join(" ")||"—"}</b></span>
+      <button class="btn ghost" id="pHint" style="padding:8px 12px;font-size:14px" ${v.hintsLeft<=0||v.phase==="solved"?"disabled":""}>💡 Indice (−${v.penalty} min)</button></div>
+    ${v.old.some(o=>o.docs.length)?`<details><summary>Indices des pièces précédentes</summary>${v.old.filter(o=>o.docs.length).map(o=>`<p class="mut" style="margin:10px 0 6px">${esc(o.room)}</p>${o.docs.map(docHTML).join("")}`).join("")}</details>`:""}`;
+  const send=()=>{const val=$("#pCode").value.trim();if(!val)return;psend({t:"try",v:val})};
+  $("#pTry").onclick=send;$("#pCode").onkeydown=e=>{if(e.key==="Enter")send()};
+  $("#pHint").onclick=()=>{if(confirm(`Demander un indice ? Cela coûte ${v.penalty} minutes à toute l'équipe.`))psend({t:"hint"})};
+  P.tInt=setInterval(phTimer,250);phTimer();
+}
+
+/* =========================================================
+   DÉMARRAGE
+   ========================================================= */
+const qs=new URLSearchParams(location.search);
+if(qs.get("j"))phoneStart(qs.get("j"));else if(qs.get("host")!==null)hostStart();
+else{$("#home").classList.remove("hidden");$("#goHost").onclick=hostStart;$("#goJoin").onclick=()=>{$("#joinBox").classList.remove("hidden");$("#codeIn").focus()};$("#codeGo").onclick=()=>{const c=$("#codeIn").value.trim();if(c.length>=4)location.search="?j="+c.toUpperCase()}}
+window.addEventListener("beforeunload",e=>{if(H&&(H.phase==="play"||H.phase==="solved")){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
