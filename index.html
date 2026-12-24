@@ -2600,7 +2600,7 @@ const MODES=[
  {k:'burger',name:'Le Burger de la mort',ic:'🍔',def:2,max:3,time:40,unit:'burger',desc:'5 questions à la suite, interdiction de répondre ! Ensuite, remets les 5 réponses dans l\'ordre des questions.'},
  {k:'perso',name:'Questions perso',ic:'💬',def:0,max:30,time:20,desc:'Les questions écrites spécialement pour vous.'},
  {k:'sprint',name:'Le Sprint',ic:'⚡',def:1,max:3,time:40,unit:'série',desc:'10 affirmations Vrai ou Faux directement sur ton téléphone, le plus vite possible. 300 points par bonne réponse, 500 de bonus pour un sans-faute !'},
- {k:'patate',name:'Patate chaude',ic:'💣',def:2,max:6,time:40,unit:'bombe',desc:'La bombe passe de téléphone en téléphone. Celui qui l\'a doit répondre juste pour s\'en débarrasser. Chaque bonne réponse rapporte 100 points… mais celui qui l\'a quand elle explose perd 500 points !'},
+ {k:'patate',name:'Patate chaude',ic:'💣',def:2,max:6,time:40,unit:'bombe',desc:'La bombe passe de téléphone en téléphone. Celui qui l\'a doit répondre juste pour s\'en débarrasser. Chaque bonne réponse rapporte 300 points… mais celui qui l\'a quand elle explose perd 500 points !'},
  {k:'blind',name:'Blind test',ic:'🎵',def:8,min:8,max:20,time:30,unit:'chanson',desc:'Un extrait de 30 secondes. Sur ton téléphone, choisis : 💰 Cash, tu écris le titre ET l\'artiste (1000 points) · 🟦 Carré, 4 choix (500 points) · 🎭 Duo, 2 choix (250 points).'},
  {k:'survie',name:'Dernier survivant',ic:'💀',def:12,max:30,time:15,desc:'Tant que tu réponds juste, tu restes en jeu, même si tous les autres sont éliminés ! Chaque bonne réponse rapporte de plus en plus : 200, puis 400, 600, 800… Une erreur et tu es éliminé. Ceux qui tiennent jusqu\'au bout gagnent 1000 points de bonus. Parfait pour remonter au classement !'}
 ];
@@ -2997,7 +2997,7 @@ function startHost(){
         else if(v.m==='duo'){ok=v.i===Q.ci;pts=ok?250:0;note='🎭 Duo'+(ok?' réussi':' raté')}}
       else if(Q.kind==='ttmc'){const lv=Q.lv.get(p.pid);if(lv){ok=!!a&&close(a.v,Q.d.qs[lv-1].al);pts=ok?lv*200:0;note='Note '+lv+'/10'+(a?'':' · pas de réponse')}else note='Pas de note choisie'}
       else if(Q.kind==='fam'){const f=Q.fam.get(p.pid);const fd=f?[...f.found]:[];pts=fd.reduce((t,i)=>t+Q.d.ans[i].p*10,0);ok=pts>0;note=fd.length?fd.length+' réponse'+(fd.length>1?'s':'')+' trouvée'+(fd.length>1?'s':'')+(fd.includes(0)?' dont la n°1 !':''):(f?'Aucune réponse au tableau':'')}
-      else if(Q.kind==='potato'){const n=Q.passes.get(p.pid)||0;pts=n*100;note=n?n+' passe'+(n>1?'s':'')+' réussie'+(n>1?'s':''):'';ok=pts>0;res.set(p.pid,{ok,pts,note:note||'Aucune passe'});continue}
+      else if(Q.kind==='potato'){const n=Q.passes.get(p.pid)||0;pts=n*300;note=n?n+' passe'+(n>1?'s':'')+' réussie'+(n>1?'s':''):'';ok=pts>0;res.set(p.pid,{ok,pts,note:note||'Aucune passe'});continue}
       else if(Q.kind==='sprint'){const arr=Q.sp.get(p.pid)||[];const c=arr.filter((v,i)=>v===Q.list[i].a).length;pts=c*300+(c===Q.list.length?500:0);ok=c>=Math.ceil(Q.list.length*.7);note=c+' / '+Q.list.length+(c===Q.list.length?' : sans-faute !':'')}
       if(mode==='mise'){const b=Q.bets.get(p.pid)||200;pts=ok?b:-b;note=ok?'Mise gagnée !':'Mise perdue (−'+b+')'}
       if(ok&&!['num','sprint','fam'].includes(Q.kind)){p.streak++;if(p.streak>=3&&mode!=='survie'){pts+=Math.min(200,50*(p.streak-2));note=note||('Série de '+p.streak+' 🔥')}}else if(!['num','order','fam'].includes(Q.kind))p.streak=0;
@@ -3214,7 +3214,7 @@ function startHost(){
       h=`<p class="qtext" style="margin-bottom:0">${esc(d.q)}</p><div class="famb">${famBoard(Q,true)}</div>`;
     }else if(Q.kind==='potato'){
       const ps=players().map(p=>({p,n:Q.passes.get(p.pid)||0})).sort((a,b)=>b.n-a.n);
-      h=`<div class="intro" style="gap:6px"><div style="font-size:clamp(90px,15vh,170px);animation:pop .4s">💥</div><h2 style="font-size:clamp(34px,5vw,90px)">BOUM !</h2><p style="font-size:clamp(20px,2.2vw,38px)"><b>${esc(Q.boom||'?')}</b> perd 500 points</p></div><div class="reslist">${ps.map(x=>`<span class="chip">${av(x.p)}${esc(x.p.name)} · ${x.n} passe${x.n>1?'s':''}</span>`).join('')}</div>`;
+      h=`<div class="intro" style="gap:6px"><div style="font-size:clamp(90px,15vh,170px);animation:pop .4s">💥</div><h2 style="font-size:clamp(34px,5vw,90px)">BOUM !</h2><p style="font-size:clamp(20px,2.2vw,38px)"><b>${esc(Q.boom||'?')}</b> perd 500 points</p></div><div class="reslist">${ps.map(x=>`<span class="chip">${av(x.p)}${esc(x.p.name)} · ${x.n} passe${x.n>1?'s':''}${x.n?' (+'+x.n*300+')':''}</span>`).join('')}</div>`;
     }else if(Q.kind==='sprint'){
       h=`<div class="order" style="max-width:1100px">${Q.list.map((x,i)=>`<div style="font-size:clamp(15px,1.4vw,24px)"><b>${i+1}</b><span style="flex:1">${esc(x.q)}</span><span class="${x.a==='V'?'ok':'ko'}" style="font-family:Bungee">${x.a==='V'?'VRAI':'FAUX'}</span></div>`).join('')}</div>`;
     }else if(Q.kind==='clue'){

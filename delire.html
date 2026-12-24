@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Soirée Délire · entre amis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#0e1018;--ink:#f7f5ee;--mut:#9fa3b5;--card:#191c28;--card2:#21253a;--line:#2b2f40;--r:#e63946;--b:#2f80ed;--y:#f4b400;--g:#1fa463;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(90% 60% at 50% -5%,#2a2350 0%,var(--bg) 70%) fixed,var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:hidden}
+.disp{font-family:Bungee,Rubik,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.05;margin:0}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;color:inherit}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn{background:var(--gold);color:#1a1300;font-weight:800;padding:12px 26px;font-size:clamp(16px,1.4vw,22px);box-shadow:0 5px 0 #b8901a}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8901a}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.red{background:var(--r);color:#fff;box-shadow:0 5px 0 #8f1f28}
+.btn.green{background:var(--g);color:#fff;box-shadow:0 5px 0 #11663b}
+input,textarea,select{font:inherit;color:var(--ink);background:#0b0d14;border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
+.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+/* ---------- Accueil ---------- */
+#home{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}
+#home .disp{font-size:clamp(48px,9vw,110px);color:var(--gold);text-shadow:0 6px 0 #6b4b00}
+#home .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+/* ---------- TV ---------- */
+#tv{min-height:100vh;padding:22px 28px;display:flex;flex-direction:column;gap:18px}
+.tvtop{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{font-size:30px;color:var(--gold)}
+.pill{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.lobby{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;flex:1}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#qr{background:#fff;border-radius:16px;padding:12px;width:260px;height:260px;display:grid;place-items:center}
+#qr img,#qr svg{width:236px;height:236px}
+.code{font-family:Bungee;font-size:44px;letter-spacing:.12em;color:var(--gold)}
+.plist{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
+.pchip{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:12px;padding:8px 12px;font-weight:600}
+.pchip .em{font-size:22px}
+.pchip .x{margin-left:auto;background:none;color:var(--mut);min-height:30px;padding:0 6px}
+.pchip.off{opacity:.45}
+.settings{display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:calc(100vh - 120px)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.sgrid label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.tog{flex-direction:row!important;align-items:center;gap:10px!important;background:var(--card2);border-radius:12px;padding:10px 12px}
+.tog input{width:22px;height:22px;accent-color:var(--gold)}
+.grp h4{margin:12px 0 8px;font-size:15px;color:var(--gold);display:flex;gap:10px;align-items:center}
+.grp h4 button{min-height:26px;font-size:12px;padding:2px 10px;border-radius:8px;background:var(--card2);color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#11131d;border:2px solid var(--line);border-radius:999px;padding:6px 12px;min-height:34px;font-size:14px;font-weight:600;color:var(--mut)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#1a1300}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{min-height:36px;padding:6px 14px;font-size:14px;background:var(--card2);font-weight:600}
+.startbar{display:flex;align-items:center;gap:16px;justify-content:flex-end;flex-wrap:wrap}
+/* jeu */
+.stage{flex:1;display:flex;flex-direction:column;gap:18px}
+.bigletter{font-family:Bungee;font-size:clamp(120px,20vw,260px);color:var(--gold);text-shadow:0 10px 0 #6b4b00;line-height:1;text-align:center}
+.spin .bigletter{animation:pop .12s ease}
+@keyframes pop{from{transform:scale(.85);opacity:.6}to{transform:scale(1);opacity:1}}
+.playgrid{display:grid;grid-template-columns:minmax(260px,32%) 1fr;gap:22px;flex:1}
+.timer{height:16px;background:#0b0d14;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--gold));transition:width .25s linear}
+.timer.low i{background:var(--r)}
+.tnum{font-family:Bungee;font-size:48px;text-align:center}
+.catlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-content:start}
+.catlist div{background:var(--card2);border-radius:12px;padding:12px 14px;font-weight:600;font-size:clamp(15px,1.3vw,20px)}
+.progs{display:flex;flex-direction:column;gap:8px}
+.prog{display:grid;grid-template-columns:28px 1fr 60px;gap:10px;align-items:center;font-weight:600}
+.prog .bar{height:12px;border-radius:99px;background:#0b0d14;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--b);transition:width .3s}
+.prog.full .bar i{background:var(--g)}
+.banner{background:var(--r);color:#fff;font-family:Bungee;font-size:clamp(26px,3vw,44px);text-align:center;border-radius:16px;padding:10px;animation:pulse .7s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.03)}}
+.corrhead{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.corrhead .disp{font-size:clamp(30px,4vw,56px)}
+.answers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.ans{background:var(--card2);border-radius:16px;padding:14px 16px;border:3px solid transparent;display:flex;flex-direction:column;gap:4px}
+.ans .who{color:var(--mut);font-weight:600;font-size:15px}
+.ans .txt{font-size:clamp(20px,2vw,30px);font-weight:800;word-break:break-word}
+.ans .st{font-size:14px;font-weight:600}
+.ans.ok{border-color:var(--g)}.ans.bad{border-color:var(--r);opacity:.75}.ans.bad .txt{text-decoration:line-through}
+.ans.empty .txt{color:var(--mut);font-weight:400;font-style:italic}
+.ans.dup .st{color:var(--y)}
+.readyrow{display:flex;gap:8px;flex-wrap:wrap}
+.readyrow span{background:var(--card2);border-radius:99px;padding:4px 12px;font-weight:600;font-size:14px}
+.readyrow span.on{background:var(--g)}
+.recap{overflow:auto;max-height:calc(100vh - 230px)}
+.recap table{border-collapse:separate;border-spacing:4px;width:100%}
+.recap th{font-size:13px;color:var(--mut);text-align:left;padding:4px 6px;font-weight:600}
+.recap td{background:var(--card2);border-radius:8px;padding:6px 8px;font-size:14px;cursor:pointer;vertical-align:top}
+.recap td.p10{box-shadow:inset 0 0 0 2px var(--g)}
+.recap td.p5{box-shadow:inset 0 0 0 2px var(--y)}
+.recap td.p0{opacity:.55;text-decoration:line-through}
+.recap td.e{cursor:default;opacity:.35}
+.recap td b{float:right;margin-left:6px}
+.recap td.name{cursor:default;font-weight:800;background:none;white-space:nowrap}
+.recap td.tot{font-family:Bungee;font-size:18px;cursor:default;text-align:center}
+.board{display:flex;flex-direction:column;gap:10px;max-width:900px;width:100%;margin:0 auto}
+.brow{display:grid;grid-template-columns:60px 44px 1fr 110px 120px;align-items:center;gap:10px;background:var(--card2);border-radius:14px;padding:10px 16px;font-size:clamp(18px,1.8vw,26px);font-weight:800;animation:slide .4s both}
+.brow .rk{font-family:Bungee;color:var(--mut)}
+.brow .gain{color:var(--g);text-align:right}
+.brow .sc{font-family:Bungee;text-align:right;color:var(--gold)}
+.brow:nth-child(1){background:linear-gradient(90deg,#5a4300,var(--card2))}
+@keyframes slide{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin-top:20px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:8px;width:200px;text-align:center}
+.pod .blk{width:100%;border-radius:14px 14px 0 0;display:grid;place-items:center;font-family:Bungee;font-size:56px}
+.pod .nm{font-weight:800;font-size:24px}
+.pod .em{font-size:52px}
+.foot{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+/* ---------- Téléphone ---------- */
+#ph{max-width:560px;margin:0 auto;padding:16px 14px 120px;min-height:100vh}
+#ph .disp.t{font-size:34px;color:var(--gold);text-align:center;margin:8px 0 14px}
+.emos{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.emos button{font-size:26px;background:var(--card2);min-height:48px}
+.emos button.on{background:var(--gold)}
+.phhead{position:sticky;top:0;z-index:5;background:rgba(14,16,24,.95);backdrop-filter:blur(6px);padding:8px 0 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.phhead .L{font-family:Bungee;font-size:52px;color:var(--gold);line-height:1;width:64px;text-align:center}
+.phhead .mid{flex:1}
+.phhead .tn{font-family:Bungee;font-size:26px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-weight:600;font-size:15px;color:var(--mut)}
+.field input{font-size:19px;padding:12px}
+.field input.good{border-color:var(--g)}
+.field input.warn{border-color:var(--r)}
+.stopbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(530px,calc(100% - 28px));font-family:Bungee;font-size:28px;padding:14px;z-index:9}
+.center{text-align:center;padding:30px 10px}
+.center .big{font-size:60px}
+.vote{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:14px;padding:12px;margin-bottom:10px;border:2px solid transparent}
+.vote .a{flex:1}
+.vote .a b{display:block;font-size:19px;word-break:break-word}
+.vote .a small{color:var(--mut)}
+.vote button{min-width:64px;font-size:24px;background:#11131d}
+.vote button.on{background:var(--r)}
+.vote.me{border-color:var(--b)}
+.vote.auto{opacity:.55}
+.vote.auto b{text-decoration:line-through}
+.myscore{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:14px;padding:12px 16px;font-weight:800;margin-bottom:12px}
+.mini{display:flex;flex-direction:column;gap:6px}
+.mini div{display:flex;justify-content:space-between;background:var(--card);border-radius:10px;padding:8px 12px;font-weight:600}
+.mini div.me{outline:2px solid var(--gold)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 18px;border-radius:12px;z-index:50;font-weight:600}
+@media (max-width:900px){.lobby,.playgrid{grid-template-columns:1fr}.brow{grid-template-columns:44px 36px 1fr 70px 90px}}
+</style>
+<style>
+body{background:radial-gradient(90% 70% at 50% -10%,#1f3a8a 0%,#0b1026 65%) fixed,#0b1026}
+.fun{font-family:"Permanent Marker",Bungee,cursive;letter-spacing:.02em}
+.ttl{font-family:Bungee;background:linear-gradient(180deg,#fff27a,#ff9f1c 55%,#ff3d7f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #3a1050)}
+.top2{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.stage{border-radius:22px;border:2px solid #2b3a78;background:linear-gradient(180deg,#141c44,#0c1230);padding:22px 26px;min-height:560px;display:flex;flex-direction:column;gap:14px}
+.etitle{font-family:Bungee;font-size:clamp(28px,3vw,46px);margin:0;color:#ffd23f}
+.prompt{font-family:"Permanent Marker",cursive;font-size:clamp(30px,3.6vw,58px);text-align:center;line-height:1.2;margin:14px auto;max-width:1300px}
+.black{background:#111;color:#fff;border-radius:18px;padding:26px 30px;font-size:clamp(26px,3vw,46px);font-weight:800;max-width:1000px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.black b{color:#ffd23f;text-decoration:underline}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card2{background:#1e2a5e;border:2px solid #34489a;border-radius:16px;padding:14px 16px;font-size:22px;font-weight:700;display:flex;flex-direction:column;gap:6px}
+.card2 .who{font-size:15px;color:#9fb3ff;font-weight:600}
+.card2.win{border-color:#ffd23f;box-shadow:0 0 22px #ffd23f66;background:#2a2d5e}
+.card2 .let{font-family:Bungee;color:#ffd23f;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{display:flex;align-items:center;gap:6px;background:#1b2554;border:2px solid #2f3f86;border-radius:999px;padding:6px 12px;font-weight:700;font-size:16px}
+.chip.ok{border-color:#2fbf71}
+.tmr{font-family:Bungee;font-size:28px;color:#ffd23f}
+.board{display:flex;flex-direction:column;gap:8px;max-width:760px;margin:0 auto;width:100%}
+.board div{display:flex;justify-content:space-between;align-items:center;background:#1b2554;border-radius:14px;padding:10px 16px;font-size:22px;font-weight:700}
+.board .pts{font-family:Bungee;color:#ffd23f}
+.board .gain{color:#2fdf81;font-size:18px;margin-left:10px}
+.chain{display:flex;gap:14px;align-items:stretch;overflow-x:auto;padding-bottom:8px}
+.step{flex:0 0 auto;width:260px;background:#fffdf6;color:#1a1a2e;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.step.new{animation:pop .4s}
+.step img{width:240px;height:240px;border-radius:8px;background:#fff;object-fit:contain}
+.step .t{font-family:"Permanent Marker",cursive;font-size:24px;min-height:60px;display:flex;align-items:center;justify-content:center;text-align:center}
+.step .w{font-size:13px;color:#556;font-weight:700}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.modes{display:flex;flex-direction:column;gap:10px}
+.mrow{display:flex;align-items:center;gap:12px;background:#141c44;border:1px solid #2b3a78;border-radius:14px;padding:10px 12px}
+.mrow .ic{font-size:30px}.mrow .nm{font-weight:800;flex:1}
+.mrow select{width:auto;min-width:90px}
+/* téléphone */
+.opt{display:flex;flex-direction:column;gap:10px;margin-top:12px}.opt .btn{width:100%;text-align:left;white-space:normal;line-height:1.3}
+.opt .btn img{width:100%;border-radius:8px;background:#fff;display:block}
+.wcard{background:#fff;color:#111;border:none;border-radius:12px;padding:14px;font-weight:700;font-size:17px;text-align:left}
+.wcard.sel{outline:4px solid #ffd23f}
+.pal{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.pal button{width:34px;height:34px;border-radius:50%;border:3px solid #fff3;cursor:pointer}
+.pal button.on{border-color:#fff}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{flex:1;padding:8px;border-radius:10px;border:none;background:#2b3a78;color:#fff;font-weight:700}
+.tools button.on{background:#ffd23f;color:#111}
+#cv{width:100%;aspect-ratio:1;background:#fff;border-radius:12px;touch-action:none;display:block}
+.seeimg{width:100%;border-radius:12px;background:#fff;display:block;margin-top:8px}
+.asg{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.asg div{background:#1b2554;border-radius:12px;padding:10px}
+.asg p{margin:0 0 6px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="home" class="hidden"><div style="text-align:center;padding:30px">
+  <h1 class="ttl" style="font-size:clamp(48px,9vw,110px);margin:0;line-height:1">SOIRÉE<br>DÉLIRE</h1>
+  <p class="mut" style="font-size:20px">Punchline · Trou noir · Dessin à la chaîne · Qui a écrit ça ?</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn" id="goHost">📺 Ouvrir le plateau</button><button class="btn ghost" id="goJoin">📱 Rejoindre avec un code</button></div>
+  <div id="joinBox" class="hidden" style="margin-top:18px;display:flex;gap:10px;justify-content:center"><input id="codeIn" placeholder="CODE" maxlength="5" style="max-width:180px;text-transform:uppercase;font-family:Bungee;font-size:24px;text-align:center"><button class="btn" id="codeGo">OK</button></div>
+</div></div>
+<div id="tv" class="hidden" style="padding:18px 24px"></div>
+<div id="ph" class="hidden"></div>
+<script>
+const DATA={"PUNCH": ["Le pire nom pour un restaurant", "Ce qu'il ne faut jamais dire à sa belle-mère", "Le pire slogan pour une marque de dentifrice", "Ce que le chat pense vraiment quand il te regarde", "La pire excuse pour arriver en retard au travail", "Le titre du prochain film catastrophe français", "Un nouveau parfum de glace qui ne marchera jamais", "Ce qu'il y a vraiment dans le sac de Mary Poppins", "Le pire métier pour quelqu'un de très maladroit", "La pire chose à crier dans une bibliothèque", "Le nouveau sport olympique de 2040", "La pire idée de cadeau pour la Saint-Valentin", "Ce que dit le GPS quand il en a marre de toi", "Le pire nom pour un bateau", "Ce que pensent les pigeons des humains", "La pire question à poser lors d'un premier rendez-vous", "Le slogan de campagne d'un candidat qui veut perdre", "La pire phrase pour commencer un discours de mariage", "Le nom d'une application inutile qui ferait un carton", "Ce qu'on ne veut pas entendre de la bouche de son dentiste", "La vraie raison pour laquelle les dinosaures ont disparu", "Le pire conseil de grand-mère", "Un nouvel emoji dont tout le monde a besoin", "La pire chanson à passer à un enterrement", "Le pire nom pour un salon de coiffure", "Ce que fait vraiment le Père Noël le reste de l'année", "La pire chose à trouver dans son burger", "Le nom de la pire boîte de nuit d'Amiens", "Le pire superpouvoir possible", "Ce que crie un pirate quand il perd sa jambe de bois", "La pire phrase à dire à un policier", "Un plat à la cantine qui a traumatisé une génération", "Le pire titre pour une autobiographie", "La pire chose à dire juste après un premier bisou", "Ce que les extraterrestres ont pensé en visitant la Terre", "Le pire nom pour un chien", "Une règle stupide à ajouter au code de la route", "Ce que tu ne veux pas lire dans un message de ton patron à 23 h", "Le pire thème pour une soirée déguisée", "La pire chose à faire dans un ascenseur bondé", "Le pire nom pour une équipe de foot", "Le pire ingrédient secret pour une tarte", "Ce que les poissons rouges se racontent", "La pire réplique d'un super-héros", "Une fausse bonne idée pour économiser de l'argent", "Le pire moment pour avoir le hoquet", "Le pire nom pour un médicament", "Une nouvelle loi absurde que voterait un chat", "La pire chose à dire au guichet de la banque", "Ce que les plantes vertes pensent de nous", "Le pire tatouage à se faire pour ses 18 ans", "Un titre de chanson pour un boys band de grands-pères", "La pire façon d'annoncer une rupture", "Le pire nom pour une boulangerie", "Ce que la Joconde cache derrière son sourire", "La pire chose à entendre dans l'avion juste avant le décollage", "Le pire sujet de conversation au repas de Noël", "Une nouvelle émission de téléréalité qui serait un échec", "Le pire cri de guerre", "Le pire mot de passe Wi-Fi", "Ce que ton frigo pense de toi", "La pire chose à dire à un chauffeur de taxi", "Le pire nom pour un hamster", "La pire réponse à « Tu m'aimes ? »", "Une invention qui aurait dû rester un secret", "La pire activité pour un enterrement de vie de garçon", "Ce qu'on ne veut pas voir écrit sur un panneau à l'hôpital", "Le pire nom pour une marque de vêtements", "La pire chose à faire au premier jour d'un nouveau travail", "Ce que fait vraiment ton voisin à 3 h du matin", "Le pire jouet pour enfant de tous les temps", "Le pire prénom pour un super-héros", "Ce que dit la météo dans un monde parfait", "La pire chose à apporter à un pique-nique", "Le pire nom pour un groupe de rock", "Le pire moment pour éternuer", "Ce que pense un mouton quand il compte les humains", "Le pire conseil pour réussir un entretien d'embauche", "La pire phrase à mettre sur un gâteau d'anniversaire", "Une nouvelle couleur de cheveux à la mode", "La pire chose à dire à un chef cuisinier", "Le pire objet à oublier en camping", "Le titre d'un livre de cuisine écrit par un ours", "La pire chose à trouver sous son lit", "Ce que les vaches pensent des végétariens", "Le pire sketch de fin de soirée", "La pire chose à hurler dans un stade", "Le pire nom pour une compagnie aérienne", "Ce que le micro-ondes dit quand il sonne", "La pire chose à faire pendant une minute de silence", "Une nouvelle fête nationale complètement inutile", "Le pire nom pour un cocktail", "La pire excuse pour ne pas faire la vaisselle", "Ce qu'il y a dans la valise d'un espion raté", "Le pire endroit pour une demande en mariage", "La pire chose à dire pendant un massage", "Le pire titre de film d'horreur", "Une phrase que ta mère dit tout le temps", "Le pire bruit à entendre en pleine nuit", "Ce que les fantômes font pour s'amuser", "La pire résolution du Nouvel An", "Le pire nom pour une pizza", "Ce que dirait ton chien s'il pouvait parler pendant une minute", "La pire chose à manger avant un rendez-vous", "Un nouveau métier qui existera en 2050", "La pire façon de se réveiller le matin", "Le pire mot à dire en jouant au Scrabble", "Ce qui se passe vraiment au fond du triangle des Bermudes", "La pire chose à faire en visio avec son patron", "Le pire nom pour une école", "La pire chose à cacher dans une galette des rois", "Ce que fait Batman le dimanche", "La pire chanson pour un premier slow", "Le pire conseil de sécurité dans un avion", "Le pire déguisement pour un entretien d'embauche", "La pire chose à demander à un génie", "Ce que dit un escargot pressé", "La pire attraction de parc d'attractions"], "TROU": ["Ce soir, au lieu de dormir, je vais ____.", "Le secret de la longévité de ma grand-mère : ____.", "Mon CV est parfait, sauf la ligne « ____ ».", "Au mariage de mon cousin, tout le monde se souvient de ____.", "La nouvelle attraction de Disneyland : ____.", "Docteur, ça me fait mal quand je ____.", "Le prochain film Marvel : Captain America contre ____.", "Mon plus grand talent caché ? ____.", "Pourquoi je suis célibataire ? À cause de ____.", "Ce qui m'aide à tenir le lundi matin : ____.", "La police a trouvé dans mon coffre : ____.", "Le nouveau régime à la mode : manger uniquement ____.", "J'ai été viré parce que j'ai ____.", "Le plus beau souvenir de mes vacances : ____.", "Pour la fête des pères, j'ai offert ____.", "Le dernier message envoyé par mon père : « ____ ».", "Mon voisin fait du bruit la nuit. Je pense que c'est ____.", "Pour séduire, rien de mieux que ____.", "Le Père Noël a laissé sous le sapin : ____.", "L'ingrédient secret de la ficelle picarde : ____.", "Mon psy m'a dit d'arrêter ____.", "Dans mon testament, je lègue à mes amis ____.", "La vraie raison du retard de la SNCF : ____.", "Ce qui se passe à Las Vegas reste à Las Vegas, sauf ____.", "Le nouveau tube de l'été parle de ____.", "Mon superpouvoir serait de ____.", "J'ai pleuré devant ____.", "Aux Jeux olympiques, la France a gagné l'or en ____.", "La première chose que je fais en me réveillant : ____.", "Mon horoscope du jour : « Attention à ____. »", "Le meilleur moyen de rater un examen : ____.", "Ma grand-mère est fière de moi depuis que ____.", "Le thème de ma prochaine soirée : ____.", "Je ne pars jamais en vacances sans ____.", "L'odeur bizarre dans le frigo, c'était ____.", "Mon chat me regarde comme si j'étais ____.", "Ce qui me fait peur, c'est ____.", "Mon premier rendez-vous s'est terminé à cause de ____.", "Si j'étais président, je rendrais obligatoire ____.", "Le pire endroit pour ____ ? Le métro.", "Mon talent au karaoké : ____.", "Le livre de l'année s'appelle « ____ ».", "Depuis le confinement, je suis accro à ____.", "À la fin du film, on découvre que le méchant était ____.", "Ma devise : « Dans la vie, il faut ____. »", "Au réveillon, tonton a encore parlé de ____.", "L'école devrait enseigner ____.", "J'ai trouvé l'amour grâce à ____.", "Ma mère a trouvé dans ma chambre : ____.", "Le nouveau parfum de chez Dior : « Essence de ____ ».", "Ce week-end, j'ai découvert ____.", "Mon patron m'a surpris en train de ____.", "La meilleure façon de finir une soirée : ____.", "La dernière invention française : ____.", "Le slogan de la région Hauts-de-France : « Venez pour ____. »", "Le vrai trésor des pirates, c'était ____.", "Mon coach sportif m'a conseillé ____.", "Ce qui manque à ma vie, c'est ____.", "Au restaurant, le serveur m'a apporté ____ par erreur.", "Pourquoi le dinosaure a-t-il traversé la route ? Pour ____.", "Le jour où j'ai rencontré mes beaux-parents, j'ai parlé de ____.", "L'épreuve finale de Koh-Lanta : ____.", "Mon côté sombre : ____.", "La NASA a découvert sur Mars ____.", "Le petit plaisir coupable de mon grand-père : ____.", "Le jeu de société de l'année : « ____, le jeu ».", "Le secret d'un couple heureux : ____.", "À l'entretien d'embauche, j'ai mentionné ____.", "Le nouveau métier à la mode : ____.", "Avant de mourir, je veux ____.", "La rumeur du lycée disait que j'avais ____.", "Ce que j'ai vraiment fait pendant mon arrêt maladie : ____.", "Le cadeau de départ à la retraite de mon collègue : ____.", "Mon animal totem, c'est ____.", "Le meilleur remède contre la gueule de bois : ____.", "La prochaine émission de M6 : « L'amour est dans ____ ».", "Je ne regrette rien, sauf ____.", "Le dessert préféré des vampires : ____.", "Dans ma playlist, on trouve surtout ____.", "Le vrai sens de la vie : ____.", "Les extraterrestres ont enfin pris contact pour ____.", "Ce qui me rend irrésistible : ____.", "Le dernier défi TikTok : ____.", "Ce que je cache sous mon lit : ____.", "Pour l'anniversaire de ma copine, j'ai prévu ____.", "Le plat signature du chef étoilé : ____ flambé.", "Je suis allergique à ____.", "Le dernier mot de Napoléon : « ____ ».", "La raison de mon divorce : ____.", "Au parc, un pigeon m'a volé ____.", "Le prochain Astérix : « Astérix et ____ ».", "Mon prof de sport m'a dispensé à cause de ____.", "Ce qui est écrit sur ma pierre tombale : « Ici repose ____. »", "Le concours de la fête du village : le lancer de ____.", "Ma façon secrète de me détendre : ____.", "J'ai été banni de l'Ikea pour ____.", "Ce que je n'avouerai jamais à ma mère : ____.", "Le pire souvenir de colonie de vacances : ____.", "Le nouveau jeu télé de TF1 : « Qui veut gagner ____ ? »", "La boîte noire de l'avion a enregistré ____."], "BLANC": ["un pigeon unijambiste", "la belle-mère de Dark Vador", "une sieste de quatre heures", "un karaoké de Céline Dion à 3 h du matin", "des chaussettes avec des sandales", "un hamster sous caféine", "le Wi-Fi du voisin", "une raclette en plein été", "un tonton bourré au mariage", "le dernier Kinder Bueno", "un slip léopard", "une conférence sur les impôts", "la danse du ventre", "un selfie avec la police", "un poney très en colère", "la ficelle picarde de mamie", "une moustache en chocolat", "les orteils de mon voisin", "un abonnement à vie chez Lidl", "un mime qui ne s'arrête jamais", "le GPS qui mène dans un lac", "une perruque de Louis XIV", "la crise de la quarantaine", "une vidéo de chatons", "un appel de ma mère pendant un rendez-vous", "le jus de cornichon", "un bisou baveux", "une trottinette électrique volée", "des vacances au camping des flots bleus", "un banquier qui pleure", "des lunettes de soleil la nuit", "un DJ de mariage déchaîné", "la playlist de mon père", "un raton laveur cleptomane", "une fondue au Nutella", "un coach de vie en slip", "mon ex", "un rot de six secondes", "la reine d'Angleterre en rollers", "un dauphin qui parle allemand", "la honte de ma vie", "un sandwich triangle de station-service", "une partie de Monopoly qui dure trois jours", "un zombie végétarien", "les miettes dans le lit", "le slow du fond de la salle", "un vieux pull de Noël qui gratte", "un barbecue sous la pluie", "une dispute pour la télécommande", "un chat qui fait tomber tout ce qui traîne", "le dernier bus de nuit", "une sardine en conserve", "un cours de zumba pour retraités", "un dentier perdu", "la file d'attente de la poste", "un poulet rôti à la main", "un tutoriel YouTube de deux heures", "des cris de chèvre", "mes économies de toute une vie", "une perceuse un dimanche matin", "le chant des baleines", "un pédalier de guitare hors de prix", "une soirée diapo de vacances", "le casque de vélo de papi", "une licorne dépressive", "un plombier qui chante faux", "des yaourts périmés depuis 2019", "le slip de bain de tonton", "une valise qui ne ferme plus", "un écureuil sous stéroïdes", "une invitation à un repas de famille", "un enfant de cinq ans avec un tambour", "la goutte au nez", "une crêpe au jambon et à la confiture", "la carte de fidélité du kebab", "une tondeuse à gazon à 7 h du matin", "un nain de jardin hanté", "le chauffage collectif", "une gifle au ralenti", "mon ancien prof de maths", "une limace très motivée", "un mariage à Las Vegas", "le vide intersidéral", "un saut à l'élastique", "des pantoufles en forme de lapin", "un chanteur d'opéra dans la douche", "la fin du papier toilette", "une chorale de grands-mères", "un mammouth congelé", "une odeur suspecte", "le frigo vide à minuit", "un bisou baveux de mamie", "une cagoule en plein mois d'août", "le slip de Superman", "une course de lenteur", "des tongs dans la neige", "une crise de fou rire à un enterrement", "mon permis de conduire raté cinq fois", "un poisson rouge philosophe", "une soirée mousse", "un cri de Tarzan", "les dents de la mer", "un ticket de loto gagnant perdu", "la sieste au bureau", "des cheveux dans la soupe", "un clown triste", "un éléphant dans un magasin de porcelaine", "des pâtes au ketchup", "une tortue en mode turbo", "un calendrier des pompiers", "un vieux Nokia indestructible", "un pingouin en vacances", "mon horoscope chinois", "un repas de famille qui tourne mal", "une pizza à l'ananas", "une barbe de trois semaines", "un tatouage raté", "la voix de Siri", "un fantôme timide", "le premier jour des soldes", "un pull tricoté par mamie", "un ours en peluche menaçant", "le bruit des ongles sur un tableau", "un dauphin dans la baignoire", "un yéti en tongs", "une quiche lorraine géante", "un saxophone mal accordé", "une trompette de supporter", "un discours de mariage de vingt minutes", "le chien qui mange le canapé", "une moto sans roues", "un astronaute perdu", "une course-poursuite en caddie", "des mollets de cycliste", "un kilo de fromage qui pue", "l'oncle qui fait des blagues nulles", "des toilettes bouchées", "un coq qui chante à 4 h", "un aquarium sans eau", "une piscine de spaghettis", "un poulet en baskets", "un bal masqué", "la police de la mode", "un influenceur en détresse", "un vampire qui a peur du noir", "un ninja maladroit", "un caniche mal coiffé", "le rire de ma tante", "des frites froides", "la tête de mon patron le lundi", "un costume de banane", "une raclette au petit-déjeuner", "le dernier épisode d'une série annulée", "un concours de grimaces", "le chat de Schrödinger", "une limousine rose", "un pirate qui a le mal de mer", "un cambrioleur poli", "un voyage en car de 14 heures", "un concert de flûte à bec", "une soupe de cailloux", "un sumo en tutu", "le canapé de mes parents", "un selfie raté", "un hérisson câlin", "un gâteau qui s'effondre", "la mamie la plus rapide de l'Ouest", "une course de chaussettes", "un singe qui vole des lunettes", "l'appel du large", "un bouchon sur l'A1", "les chaussettes dépareillées", "un régime à base de chips", "un loup-garou chez le toiletteur", "un gnome qui fait la grève", "un coussin péteur", "un stage de survie à Amiens", "un dragon enrhumé", "un chevalier en armure dans le métro", "un magicien qui rate tous ses tours", "un trampoline géant", "un poisson d'avril en juillet", "un guide de développement personnel", "le silence gênant", "la belle-famille au complet", "une chèvre sur le toit", "un lama qui crache", "une partie de cache-cache qui dure dix ans", "un club de tricot extrême", "une bataille de purée", "un gâteau au fromage de chèvre", "un accordéon dans le métro", "la nostalgie des années 2000", "un tracteur en panne", "un chat qui ignore tout le monde", "le bonnet de nuit de grand-père", "un sapin qui perd toutes ses aiguilles", "une fausse moustache", "un raton laveur dans la cheminée", "un voisin trop curieux", "le bruit de la mastication", "un piano qui tombe du ciel", "une soupe trop chaude", "un poussin géant", "le fou rire en réunion", "une taupe dans le jardin", "une ruche dans le salon", "une course de baignoires", "un maillot de bain une pièce fluo", "un sanglier dans la cuisine", "une bonne vieille gifle à l'ancienne", "un bonhomme de neige qui fond", "un nugget de poulet en forme de France", "la crise de nerfs du GPS", "la coupe mulet", "des oignons qui font pleurer", "un clafoutis raté", "un pas de danse interdit", "une bouteille de ketchup coincée", "un chamallow grillé", "une paire de chaussons qui puent", "un aspirateur robot rebelle", "un ballon de baudruche qui explose", "le dernier rang du cinéma", "un écran bleu de la mort", "une alarme incendie au milieu de la nuit", "des pâtes trop cuites", "une danse de la joie", "une pantoufle volante", "un chou de Bruxelles", "une coupe de cheveux au bol", "un cochon d'Inde en costume", "une bouée canard", "un orchestre de casseroles", "un sac de nœuds", "le bus scolaire", "une baignoire remplie de gelée", "un roi sans royaume", "une sorcière au régime", "un réveil qui ne sonne pas", "une boule de bowling dans le jardin"], "DESSIN": ["Un chat qui fait du ski", "Une mamie en skateboard", "Un dinosaure qui fait la vaisselle", "Un pirate au supermarché", "Un fantôme qui a peur du noir", "Une vache sur la Lune", "Un robot amoureux d'un grille-pain", "Un escargot qui fait la course", "Le Père Noël en vacances à la plage", "Un poisson qui sort de son bocal", "Un pingouin au soleil", "Un vampire chez le dentiste", "Un éléphant qui saute en parachute", "Une girafe dans un ascenseur", "Un chevalier qui combat une poule", "Un hamster qui soulève des haltères", "Un bonhomme de neige en enfer", "Un cowboy sur un canard", "Un extraterrestre qui fait ses courses", "Un chien qui conduit une voiture", "Une sirène dans une baignoire", "Un ours qui fait du yoga", "Un magicien qui rate son tour", "Une pizza qui s'enfuit", "Un singe qui joue de la guitare", "Un hippopotame en tutu", "Un poulet qui fait un selfie", "Une tortue avec un turbo", "Un zombie qui fait son jogging", "Une licorne coincée dans un embouteillage", "Un astronaute qui pêche", "Une sorcière sur un aspirateur", "Un crocodile chez le coiffeur", "Un lapin qui fait un discours", "Un mouton qui compte les humains", "Une banane qui fait du surf", "Un lion végétarien", "Un roi qui a perdu sa couronne", "Un ninja dans une bibliothèque", "Un dragon qui éternue", "Un facteur poursuivi par un chien", "Un gâteau d'anniversaire qui prend feu", "Un nuage qui pleure", "Un arbre qui fait la sieste", "Un guitariste qui joue sous la pluie", "Un serpent qui fait des nœuds", "Un pompier qui sauve un chat", "Une momie qui se déroule", "Un kangourou qui fait de la boxe", "Un hibou qui lit le journal", "Une poule qui pond un œuf en or", "Un clown qui fait peur", "Un dentiste qui a peur des dents", "Un bébé qui conduit un tracteur", "Un chat qui regarde la télé", "Une baleine dans une piscine", "Un yéti qui bronze", "Un super-héros qui fait les courses", "Un chevalier en trottinette", "Une fourmi qui porte un éléphant", "Un mariage sous l'eau", "Un concert dans une salle de bain", "Un DJ dans une ferme", "Une course de voitures en caddies", "Un vampire à la plage", "Un loup déguisé en mamie", "Un cochon qui prend un bain de boue", "Un perroquet qui fait la police", "Une vache qui fait du vélo", "Un bonhomme qui glisse sur une peau de banane", "Un fantôme dans une machine à laver", "Un pirate qui a le mal de mer", "Un chameau dans la neige", "Un poisson qui vole", "Un chien qui promène son maître", "Une araignée qui tricote", "Un roi qui joue aux jeux vidéo", "Un fermier sur un dinosaure", "Un écureuil qui cache un trésor", "Un panda qui fait du karaté", "Un alien qui joue au foot", "Une citrouille qui chante", "Un manège de chaises de bureau", "Une limace qui gagne une médaille", "Un piano qui tombe du ciel", "Un hérisson qui fait un câlin", "Un professeur endormi", "Un pique-nique attaqué par des fourmis", "Une maison qui marche", "Un chat dans une boîte en carton", "Un cuisinier qui jongle avec des crêpes", "Un robot qui fait la sieste", "Un ballon qui s'envole avec un enfant", "Une moustache qui s'enfuit", "Un gorille en costume", "Un sous-marin dans une baignoire", "Une famille de canards en voiture", "Un nain de jardin qui fait la fête", "Un caméléon dans une boîte de crayons", "Un pingouin qui fait du ski nautique"], "QUI": ["Ta pire honte au collège ou au lycée", "Ton talent caché le plus inutile", "Ce que tu as acheté de plus bête", "Ta phobie la plus bizarre", "Le pire cadeau que tu aies reçu", "Ton plat préféré quand personne ne te regarde", "Le surnom que tu avais petit", "Le pire job que tu aies fait", "Ta chanson honteuse préférée", "Le mensonge que tu as dit à tes parents et qu'ils croient encore", "Ce que tu ferais avec un million d'euros", "Ta pire coupe de cheveux", "Ton rêve le plus étrange", "La célébrité qui te ferait perdre tes moyens", "L'objet que tu sauverais en cas d'incendie", "Ta pire gaffe en public", "Ce que tu fais en premier en rentrant chez toi", "Le film qui te fait pleurer à chaque fois", "Le métier que tu rêvais de faire enfant", "Ta pire expérience culinaire", "L'animal que tu serais dans une autre vie", "Ce qui t'énerve le plus chez les autres", "Ta plus grosse peur", "Ton pire souvenir de vacances", "Le truc que tu sais faire mieux que tout le monde ici", "Ce que tu fais quand tu es seul et que personne ne te voit", "Ta pire tenue de soirée", "Ton excuse préférée pour annuler un plan", "L'habitude bizarre que tu as", "Le premier concert que tu as vu", "Ton pire rendez-vous", "Ce que tu ne prêterais jamais", "La dernière chose qui t'a fait rire aux larmes", "Le pire conseil qu'on t'ait donné", "Le pays où tu partirais demain", "Ta collection secrète", "Le dernier truc que tu as googlé", "Ton pire réveil", "Ce qui te rend fou au volant", "Le prénom que tu donnerais à un dragon", "Ton super-pouvoir rêvé", "La pire chose que tu aies mangée", "Le dessin animé de ton enfance", "Ce que tu emporterais sur une île déserte", "Ton record personnel le plus nul", "Le truc que tu as cassé sans jamais l'avouer", "La phrase que tu dis tout le temps", "Le pire prénom de tes ex ou de tes crushs", "Ton plus gros fou rire", "Ta pire chute", "Ton activité préférée un dimanche pluvieux", "La chose la plus folle que tu aies faite pour quelqu'un", "Ton pire souvenir de soirée", "Ce que tu achèterais en premier si tu étais riche", "Le jeu vidéo qui t'a le plus marqué", "Ce que tu détestes manger", "Ta chanson de douche", "La personne célèbre avec qui tu voudrais dîner", "Ton premier téléphone portable", "Ton pire jeu de mots", "L'odeur que tu adores", "La règle que tu voudrais imposer au monde entier", "Ton signe de reconnaissance en soirée", "Le truc qui te fait peur alors que c'est inoffensif", "Le défi que tu n'oserais jamais relever", "Ton pire souvenir chez le coiffeur", "La plus grosse bêtise de ton enfance", "Ce que tu pensais vrai enfant et qui était faux", "Le meilleur cadeau que tu aies offert", "Ta série préférée en ce moment", "Le surnom que tu te donnerais", "Ton emoji le plus utilisé", "Ce que tu as dit à un prof et que tu regrettes", "Le dernier mensonge que tu as dit", "Ton défaut le plus agaçant", "L'endroit le plus bizarre où tu t'es endormi", "Ce que tu ferais si tu étais invisible une journée", "Ton souvenir le plus gênant en famille", "Le métier que tu ne pourrais jamais faire", "Ton plat signature", "Ta pire note à l'école et dans quelle matière", "Le meilleur moment de ta vie", "Le truc qui te stresse le plus", "Ce que tu veux faire avant tes 40 ans", "Le pire déguisement que tu aies porté", "Le mot que tu n'arrives jamais à prononcer", "Ta plus grande fierté", "Le cadeau que tu rêves de recevoir", "Ce que tu fais pour te calmer", "Le premier truc que tu regardes chez quelqu'un", "Ta pire dispute pour une bêtise", "Le sport que tu détestes", "Le truc que tu fais toujours en retard", "L'objet le plus inutile chez toi", "Ce que tu ferais si tu étais président une journée"]};
+const MODES=[
+ {k:"punch",name:"La Punchline",ic:"😂",def:5,rules:"Une question absurde s'affiche. Écris la réponse la plus drôle sur ton téléphone. Ensuite, tout le monde vote pour sa préférée (pas la sienne !). 100 points par vote, +200 pour la meilleure, +300 si elle fait l'unanimité."},
+ {k:"trou",name:"Le Trou noir",ic:"🃏",def:5,rules:"Chacun a 7 cartes-réponses dans son téléphone. Une phrase à trou s'affiche : choisis la carte qui la complète de la façon la plus drôle. Le juge (qui change à chaque carte) désigne sa préférée : +500 points."},
+ {k:"dessin",name:"Le Dessin à la chaîne",ic:"🎨",def:2,rules:"Chacun écrit une phrase. Le suivant la dessine, le suivant devine le dessin, le suivant redessine ce qu'il a lu… À la fin, on découvre les chaînes ! +300 pour tous si la chaîne retrouve la phrase de départ, et +200 par vote pour le dessin le plus drôle."},
+ {k:"qui",name:"Qui a écrit ça ?",ic:"✍️",def:5,rules:"Une question perso. Chacun répond en secret. Ensuite, devine qui a écrit chaque réponse ! +200 par bonne devinette, et +100 pour l'auteur chaque fois que quelqu'un se trompe sur lui."}
+];
+const FAST=+(new URLSearchParams(location.search).get("fast")||1);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function toast(m,ms=2600){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
+const LS={get(k,d){try{const v=localStorage.getItem("dlr_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("dlr_"+k,JSON.stringify(v))}catch(e){}}};
+const PREFIX="delire-";const EMOJIS=["😎","🤪","🦊","🐸","🦄","🐙","🍕","🎸","🔥","👻","🤖","🐼"];
+const COLS=["#ff4d6d","#3fa9ff","#2fdf81","#ffd23f","#b06bff","#ff9f1c","#00d1c1","#ff6bd6","#9be15d","#f15bb5"];
+const LET="ABCDEFGHIJKLMNOP";
+let AC;function tone(f=440,d=.15,v=.12,type="sine",when=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+when;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const sDing=()=>[660,880,1100].forEach((f,i)=>tone(f,.18,.12,"triangle",i*.09));
+const sTick=()=>tone(1000,.04,.05,"square");
+const sFan=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,.14,"triangle",i*.12));
+const sBoo=()=>[300,250].forEach((f,i)=>tone(f,.3,.12,"sawtooth",i*.2));
+function say(t){try{if(!H||!H.voice||FAST!==1||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/____/g,"blanc"));u.lang="fr-FR";u.rate=1.02;const vs=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));const v=vs.find(v=>/natural|online|premium|enhanced|google/i.test(v.name))||vs[0];if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function words(s){return norm(s).replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!["les","des","une","qui","que","dans","sur","avec","pour","est","son","ses","aux","par"].includes(w))}
+function similar(a,b){const A=words(a),B=words(b);if(!A.length)return false;const hit=A.filter(w=>B.some(x=>x.slice(0,4)===w.slice(0,4))).length;return hit/A.length>=.5}
+
+/* =========================================================
+   PLATEAU
+   ========================================================= */
+let H=null;
+function hostStart(){
+  $("#home").classList.add("hidden");$("#tv").classList.remove("hidden");
+  const st=LS.get("settings",{});
+  H={peer:null,code:"",players:new Map(),phase:"lobby",n:Object.fromEntries(MODES.map(m=>[m.k,st.n&&st.n[m.k]!=null?st.n[m.k]:m.def])),speed:st.speed||1,voice:st.voice!==false,gen:0,scene:null,ask:null,used:LS.get("used",{}),modeIdx:0,plan:[]};
+  openPeer();render();setInterval(()=>{const el=$("#tmr");if(el&&H.ask)el.textContent=Math.max(0,Math.ceil((H.ask.deadline-Date.now())*FAST/1000))},250);
+}
+function genCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+function openPeer(){
+  H.code=genCode();const p=new Peer(PREFIX+H.code);H.peer=p;
+  p.on("open",()=>render());p.on("error",e=>{if(e&&e.type==="unavailable-id"){p.destroy();openPeer()}});
+  p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
+  p.on("connection",conn=>{conn.on("data",d=>onMsg(conn,d));conn.on("close",()=>{for(const pl of H.players.values())if(pl.conn===conn){pl.online=false;pl.conn=null}render();bcast()})});
+}
+const all=()=>[...H.players.values()].sort((a,b)=>a.joined-b.joined);
+const on=()=>all().filter(p=>p.online);
+function saveSettings(){LS.set("settings",{n:H.n,speed:H.speed,voice:H.voice})}
+function onMsg(conn,d){
+  if(!d||!d.t)return;
+  if(d.t==="hello"){
+    let pl=d.pid&&H.players.get(d.pid);
+    if(!pl){if(H.players.size>=10){conn.send({t:"full"});return}const pid=d.pid||Math.random().toString(36).slice(2,10);pl={pid,joined:Date.now(),score:0,col:COLS[H.players.size%COLS.length],hand:[]};H.players.set(pid,pl)}
+    pl.name=String(d.name||"Joueur").trim().slice(0,12)||"Joueur";pl.emoji=d.emoji||"😎";pl.conn=conn;pl.online=true;
+    conn.send({t:"welcome",pid:pl.pid});tone(880,.1);render();bcast();return;
+  }
+  const pl=[...H.players.values()].find(p=>p.conn===conn);if(!pl)return;
+  if(d.t==="ans")answer(pl,d.id,d.v);
+}
+function send(pl,o){try{pl.conn&&pl.conn.send(o)}catch(e){}}
+function bcast(){if(!H)return;for(const p of H.players.values())if(p.online)send(p,viewFor(p))}
+function refresh(){render();bcast()}
+function note(pl,msg){send(pl,{t:"note",msg})}
+function pick(key,list,n){const used=new Set(H.used[key]||[]);let pool=list.filter(x=>!used.has(x));if(pool.length<n){pool=list.slice();H.used[key]=[]}const out=shuffle(pool).slice(0,n);H.used[key]=[...(H.used[key]||[]),...out];LS.set("used",H.used);return out}
+function addPts(pl,n,gain){pl.score+=n;if(gain)gain.set(pl.pid,(gain.get(pl.pid)||0)+n)}
+
+/* ----- décisions ----- */
+class Abort extends Error{}
+function sleep(ms){const g=H.gen;return new Promise((res,rej)=>{const t=setTimeout(()=>{H.skip=null;g===H.gen?res():rej(new Abort())},ms/FAST);H.skip=()=>{clearTimeout(t);H.skip=null;g===H.gen?res():rej(new Abort())}})}
+let ASKN=0;
+function ask(pls,spec,sec,defFn){
+  const g=H.gen;sec=sec*H.speed;
+  return new Promise((resolve,reject)=>{
+    const id=++ASKN;const a=H.ask={id,pending:new Set(pls.map(p=>p.pid)),answers:new Map(),spec,deadline:Date.now()+sec*1000/FAST,resolve};
+    if(!a.pending.size){H.ask=null;resolve(a.answers);return}
+    refresh();
+    a.finish=()=>{if(H.ask!==a)return;for(const pid of a.pending)a.answers.set(pid,defFn(H.players.get(pid)));a.pending.clear();clearTimeout(a.timer);H.ask=null;refresh();g===H.gen?resolve(a.answers):reject(new Abort())};
+    a.timer=setTimeout(a.finish,sec*1000/FAST);
+  });
+}
+function answer(pl,id,v){const a=H.ask;if(!a||a.id!==id||!a.pending.has(pl.pid))return;a.answers.set(pl.pid,v);a.pending.delete(pl.pid);sTick();
+  // un joueur déconnecté ne bloque pas la suite
+  for(const pid of [...a.pending]){const p=H.players.get(pid);if(!p.online){a.pending.delete(pid)}}
+  if(!a.pending.size)a.finish();else refresh()}
+function scene(title,body,extra={}){H.scene={title,body,...extra};refresh()}
+function standings(gain,title){
+  const ps=all().slice().sort((a,b)=>b.score-a.score);
+  return `${title?`<div class="bigline" style="font-size:24px;text-align:center;font-weight:800">${title}</div>`:""}<div class="board">${ps.map((p,i)=>`<div><span>${i+1}. ${p.emoji} ${esc(p.name)}${gain&&gain.get(p.pid)?`<span class="gain">+${gain.get(p.pid)}</span>`:""}</span><span class="pts">${p.score}</span></div>`).join("")}</div>`;
+}
+
+/* ----- partie ----- */
+async function startGame(){
+  H.gen++;
+  if(on().length<3){toast("Il faut au moins 3 joueurs connectés");return}
+  H.plan=MODES.filter(m=>H.n[m.k]>0);if(!H.plan.length){toast("Choisis au moins une carte dans un jeu");return}
+  for(const p of all())p.score=0;H.phase="game";
+  try{
+    for(H.modeIdx=0;H.modeIdx<H.plan.length;H.modeIdx++){
+      const m=H.plan[H.modeIdx];
+      scene(`${m.ic} ${m.name}`,`<div class="rules" style="font-size:26px;line-height:1.5;max-width:1100px;margin:20px auto;text-align:center">${esc(m.rules)}</div><div style="text-align:center;font-size:22px" class="mut">${H.n[m.k]} carte${H.n[m.k]>1?"s":""} à jouer</div>`,{intro:true});
+      say(m.name);sFan();await sleep(14000);
+      const cards=pickCards(m.k,H.n[m.k]);
+      if(m.k==="trou")dealHands();
+      for(let i=0;i<cards.length;i++){H.cardTxt=`${m.ic} ${m.name} · carte ${i+1}/${cards.length}`;await RUN[m.k](cards[i],i)}
+      scene(`🏆 Fin de « ${m.name} »`,standings(null,"Le classement"));sFan();await sleep(10000);
+    }
+    H.phase="end";H.ask=null;refresh();sFan();setTimeout(sFan,600);
+    const w=all().slice().sort((a,b)=>b.score-a.score)[0];say(`${w.name} remporte la soirée délire !`);
+  }catch(e){if(!(e instanceof Abort))console.error(e)}
+}
+function pickCards(k,n){
+  if(k==="punch")return pick("punch",DATA.PUNCH,n);
+  if(k==="trou")return pick("trou",DATA.TROU,n);
+  if(k==="qui")return pick("qui",DATA.QUI,n);
+  return Array.from({length:n},(_,i)=>i);
+}
+const RUN={};
+/* --- La Punchline --- */
+RUN.punch=async(q)=>{
+  const ps=on();
+  scene(H.cardTxt,`<div class="prompt">${esc(q)}</div><div class="mut" style="text-align:center;font-size:20px">Écrivez votre réponse la plus drôle sur votre téléphone !</div>`);say(q);
+  const ans=await ask(ps,()=>({type:"text",prompt:q,max:90,ph:"Ta réponse la plus drôle…"}),75,()=>"");
+  const list=shuffle(ps.filter(p=>String(ans.get(p.pid)||"").trim()).map(p=>({p,t:String(ans.get(p.pid)).trim().slice(0,90)})));
+  if(list.length<2){scene(H.cardTxt,`<div class="prompt">Pas assez de réponses…</div>`);await sleep(4000);return}
+  list.forEach((x,i)=>x.L=LET[i]);
+  scene(H.cardTxt,`<div class="prompt" style="font-size:clamp(22px,2.4vw,36px)">${esc(q)}</div><div class="cards">${list.map(x=>`<div class="card2"><span class="let">${x.L}</span>${esc(x.t)}</div>`).join("")}</div><div class="mut" style="text-align:center;font-size:20px">Votez pour votre préférée !</div>`);
+  const voters=ps.filter(p=>list.some(x=>x.p!==p));
+  const votes=await ask(voters,p=>({type:"choice",prompt:"Ta réponse préférée ?",options:list.filter(x=>x.p!==p).map(x=>({id:x.L,label:`${x.L}. ${x.t}`}))}),40,()=>null);
+  const cnt=new Map();votes.forEach(v=>{if(v)cnt.set(v,(cnt.get(v)||0)+1)});
+  const gain=new Map();list.forEach(x=>{const c=cnt.get(x.L)||0;x.c=c;if(c)addPts(x.p,c*100,gain)});
+  const max=Math.max(0,...list.map(x=>x.c));const tops=max?list.filter(x=>x.c===max):[];
+  const nv=[...votes.values()].filter(Boolean).length;const unanimous=tops.length===1&&max>=2&&max===nv;
+  tops.forEach(x=>addPts(x.p,200,gain));if(unanimous)addPts(tops[0].p,300,gain);
+  scene(H.cardTxt,`<div class="prompt" style="font-size:clamp(22px,2.4vw,36px)">${esc(q)}</div><div class="cards">${list.slice().sort((a,b)=>b.c-a.c).map(x=>`<div class="card2 ${tops.includes(x)?"win":""}"><span class="let">${x.L} · ${x.c} vote${x.c>1?"s":""}</span>${esc(x.t)}<span class="who">${x.p.emoji} ${esc(x.p.name)} ${gain.get(x.p.pid)?`· +${gain.get(x.p.pid)}`:""}</span></div>`).join("")}</div>
+    ${unanimous?`<div class="bigline" style="text-align:center;font-size:30px;font-weight:800">🏆 PUNCHLINE PARFAITE ! Tout le monde a voté pour ${esc(tops[0].p.name)} !</div>`:""}`);
+  sFan();await sleep(11000);
+};
+/* --- Le Trou noir --- */
+function dealHands(){H.deck=shuffle(pick("blanc",DATA.BLANC,DATA.BLANC.length));for(const p of all()){p.hand=[];refill(p)}}
+function refill(p){while(p.hand.length<7){if(!H.deck.length)H.deck=shuffle(DATA.BLANC);const c=H.deck.pop();if(!p.hand.includes(c))p.hand.push(c)}}
+const fill=(b,w)=>esc(b).replace("____",`<b>${esc(w)}</b>`);
+RUN.trou=async(b,i)=>{
+  const ps=on();for(const p of ps)refill(p);const judge=ps[i%ps.length];const players=ps.filter(p=>p!==judge);
+  scene(H.cardTxt,`<div class="black">${esc(b).replace("____","<b>______</b>")}</div><div class="bigline" style="text-align:center;font-size:24px;margin-top:10px">⚖️ Le juge de cette carte : <b style="color:${judge.col}">${judge.emoji} ${esc(judge.name)}</b></div>`);say(b);
+  note(judge,"⚖️ C'est toi le juge de cette carte ! Attends les réponses des autres.");
+  const ans=await ask(players,p=>({type:"hand",prompt:b,options:p.hand.map((c,k)=>({id:String(k),label:c}))}),50,p=>String(Math.floor(Math.random()*p.hand.length)));
+  const list=shuffle(players.map(p=>{const k=parseInt(ans.get(p.pid));const c=p.hand[isNaN(k)?0:k]||p.hand[0];p.hand=p.hand.filter(x=>x!==c);return{p,c}}));
+  list.forEach((x,k)=>x.L=LET[k]);
+  scene(H.cardTxt,`<div class="cards">${list.map(x=>`<div class="card2" style="font-size:24px"><span class="let">${x.L}</span>${fill(b,x.c)}</div>`).join("")}</div><div class="bigline" style="text-align:center;font-size:24px">⚖️ ${judge.emoji} ${esc(judge.name)} choisit sa préférée…</div>`);
+  const pickJ=await ask([judge],()=>({type:"choice",prompt:"Juge : quelle est la plus drôle ?",options:list.map(x=>({id:x.L,label:`${x.L}. ${b.replace("____",x.c.toUpperCase())}`}))}),45,()=>rnd(list).L);
+  const w=list.find(x=>x.L===pickJ.get(judge.pid))||list[0];const gain=new Map();addPts(w.p,500,gain);
+  note(w.p,"🃏 Ta carte a gagné : +500 !");
+  scene(H.cardTxt,`<div class="black">${fill(b,w.c)}</div><div class="bigline" style="text-align:center;font-size:30px;font-weight:800;margin-top:12px">🏆 ${w.p.emoji} ${esc(w.p.name)} gagne la carte : +500 !</div>
+    <div class="cards" style="margin-top:10px">${list.filter(x=>x!==w).map(x=>`<div class="card2" style="font-size:18px">${fill(b,x.c)}<span class="who">${x.p.emoji} ${esc(x.p.name)}</span></div>`).join("")}</div>`);
+  sFan();await sleep(10000);
+};
+/* --- Le Dessin à la chaîne --- */
+RUN.dessin=async()=>{
+  const ps=on();const n=ps.length;const S=Math.min(n%2?n:n-1,7);
+  const chains=ps.map(p=>({owner:p,steps:[]}));
+  const ideas=()=>shuffle(DATA.DESSIN).slice(0,6);
+  for(let s=0;s<S;s++){
+    const kind=s===0?"write":s%2?"draw":"guess";
+    const lab={write:"✍️ Chacun écrit une phrase à faire dessiner",draw:"🎨 Dessinez la phrase que vous avez reçue !",guess:"🤔 Devinez ce que représente le dessin reçu"}[kind];
+    scene(H.cardTxt,`<div style="text-align:center;font-size:110px">${{write:"✍️",draw:"🎨",guess:"🤔"}[kind]}</div><div class="prompt" style="font-size:clamp(26px,3vw,44px)">${lab}</div><div class="mut" style="text-align:center;font-size:20px">Étape ${s+1}/${S}</div>`);
+    const chainOf=p=>chains[(ps.indexOf(p)-s+n)%n];
+    const ans=await ask(ps,p=>{const c=chainOf(p),prev=c.steps[s-1];
+      if(kind==="write")return{type:"text",prompt:"Écris une phrase à faire dessiner (ou prends une idée)",max:70,ph:"Ex : Un chat qui fait du ski",ideas:ideas()};
+      if(kind==="draw")return{type:"draw",prompt:prev.v||"Dessin libre !"};
+      return{type:"text",prompt:"Qu'est-ce que ce dessin représente ?",img:prev.v,max:70,ph:"Ta description…"}},
+      kind==="draw"?90:kind==="write"?50:45,p=>kind==="write"?rnd(DATA.DESSIN):kind==="draw"?"":"???");
+    for(const p of ps){let v=ans.get(p.pid);if(kind!=="draw")v=String(v||"").trim().slice(0,70)||(kind==="write"?rnd(DATA.DESSIN):"???");chainOf(p).steps.push({by:p,kind:kind==="write"?"text":kind==="draw"?"img":"text",v})}
+  }
+  // révélation
+  const gain=new Map();
+  for(const c of chains){
+    for(let k=1;k<=c.steps.length;k++){
+      scene(`🎨 La chaîne de ${c.owner.emoji} ${c.owner.name}`,`<div class="chain">${c.steps.slice(0,k).map((st,j)=>`<div class="step ${j===k-1?"new":""}">${st.kind==="img"?(st.v?`<img src="${st.v}">`:`<div class="t">(dessin vide)</div>`):`<div class="t">${esc(st.v)}</div>`}<span class="w">${st.by.emoji} ${esc(st.by.name)}</span></div>`).join("")}</div>`);
+      tone(500+k*80,.12,.1);await sleep(k===1?3000:3600);
+    }
+    const last=c.steps[c.steps.length-1];const ok=last.kind==="text"&&similar(c.steps[0].v,last.v);
+    if(ok){c.steps.forEach(st=>addPts(st.by,300,gain));sFan()}else sBoo();
+    scene(`🎨 La chaîne de ${c.owner.emoji} ${c.owner.name}`,`<div class="chain">${c.steps.map(st=>`<div class="step">${st.kind==="img"?(st.v?`<img src="${st.v}">`:`<div class="t">(dessin vide)</div>`):`<div class="t">${esc(st.v)}</div>`}<span class="w">${st.by.emoji} ${esc(st.by.name)}</span></div>`).join("")}</div>
+      <div class="bigline" style="text-align:center;font-size:30px;font-weight:800">${ok?"✅ Chaîne réussie ! +300 pour chaque participant":"😂 La phrase a bien changé en route…"}</div>`);
+    await sleep(6000);
+  }
+  // vote du dessin le plus drôle
+  const draws=chains.flatMap(c=>c.steps.filter(st=>st.kind==="img"&&st.v).map(st=>({by:st.by,v:st.v,prompt:c.steps[c.steps.indexOf(st)-1].v})));
+  if(draws.length>=2){
+    draws.forEach((d,k)=>d.L=LET[k]);
+    scene(H.cardTxt,`<div class="prompt" style="font-size:clamp(26px,3vw,44px)">🗳️ Votez pour le dessin le plus drôle !</div><div class="chain" style="flex-wrap:wrap;justify-content:center">${draws.map(d=>`<div class="step"><img src="${d.v}"><span class="w">${d.L}</span></div>`).join("")}</div>`);
+    const voters=ps.filter(p=>draws.some(d=>d.by!==p));
+    const votes=await ask(voters,p=>({type:"choice",prompt:"Le dessin le plus drôle ?",options:draws.filter(d=>d.by!==p).map(d=>({id:d.L,label:d.L,img:d.v}))}),40,()=>null);
+    const cnt=new Map();votes.forEach(v=>{if(v)cnt.set(v,(cnt.get(v)||0)+1)});
+    draws.forEach(d=>{d.c=cnt.get(d.L)||0;if(d.c)addPts(d.by,d.c*200,gain)});const max=Math.max(...draws.map(d=>d.c));
+    scene("🏆 Les dessins préférés",`<div class="chain" style="flex-wrap:wrap;justify-content:center">${draws.slice().sort((a,b)=>b.c-a.c).slice(0,6).map(d=>`<div class="step" ${d.c===max&&max?'style="outline:5px solid #ffd23f"':""}><img src="${d.v}"><div class="t" style="font-size:18px;min-height:0">« ${esc(d.prompt)} »</div><span class="w">${d.by.emoji} ${esc(d.by.name)} · ${d.c} vote${d.c>1?"s":""}</span></div>`).join("")}</div>`);
+    sFan();await sleep(10000);
+  }
+  scene(H.cardTxt,standings(gain,"Points de cette carte"));await sleep(7000);
+};
+/* --- Qui a écrit ça ? --- */
+RUN.qui=async(q)=>{
+  const ps=on();
+  scene(H.cardTxt,`<div class="prompt">${esc(q)}</div><div class="mut" style="text-align:center;font-size:20px">Répondez en secret… sans vous trahir !</div>`);say(q);
+  const ans=await ask(ps,()=>({type:"text",prompt:q,max:90,ph:"Ta réponse (anonyme)…"}),70,()=>"");
+  const list=shuffle(ps.filter(p=>String(ans.get(p.pid)||"").trim()).map(p=>({p,t:String(ans.get(p.pid)).trim().slice(0,90)})));
+  if(list.length<2){scene(H.cardTxt,`<div class="prompt">Pas assez de réponses…</div>`);await sleep(4000);return}
+  list.forEach((x,k)=>x.L=LET[k]);
+  scene(H.cardTxt,`<div class="prompt" style="font-size:clamp(22px,2.4vw,36px)">${esc(q)}</div><div class="cards">${list.map(x=>`<div class="card2"><span class="let">${x.L}</span>${esc(x.t)}</div>`).join("")}</div><div class="mut" style="text-align:center;font-size:20px">Sur votre téléphone : qui a écrit quoi ?</div>`);
+  const authors=list.map(x=>x.p);
+  const guesses=await ask(ps,p=>({type:"assign",prompt:"Qui a écrit chaque réponse ?",items:list.filter(x=>x.p!==p).map(x=>({id:x.L,t:`${x.L}. ${x.t}`})),people:authors.filter(a=>a!==p).map(a=>({id:a.pid,name:`${a.emoji} ${a.name}`}))}),80,()=>({}));
+  const gain=new Map();list.forEach(x=>{x.found=0;x.miss=0});
+  for(const p of ps){const g=guesses.get(p.pid)||{};for(const x of list){if(x.p===p)continue;if(g[x.L]===x.p.pid){addPts(p,200,gain);x.found++}else{x.miss++;addPts(x.p,100,gain)}}}
+  scene(H.cardTxt,`<div class="prompt" style="font-size:clamp(22px,2.4vw,36px)">${esc(q)}</div><div class="cards">${list.map(x=>`<div class="card2"><span class="let">${x.L}</span>${esc(x.t)}<span class="who" style="font-size:18px;color:${x.p.col}">✍️ ${x.p.emoji} ${esc(x.p.name)}</span><span class="who">${x.found} l'ont trouvé · ${x.miss} se sont trompés</span></div>`).join("")}</div>`);
+  sFan();await sleep(11000);
+  scene(H.cardTxt,standings(gain,"Points de cette carte"));await sleep(6000);
+};
+
+/* ----- vues ----- */
+function viewFor(pl){
+  const v={t:"view",phase:H.phase,me:{pid:pl.pid,name:pl.name,emoji:pl.emoji,score:pl.score,col:pl.col},count:on().length,title:H.cardTxt||"",};
+  const a=H.ask;if(H.phase==="game"&&a&&a.pending.has(pl.pid))v.ask={id:a.id,...a.spec(pl),deadline:a.deadline-Date.now()};else if(H.phase==="game"&&a&&a.answers.has(pl.pid))v.waiting=true;
+  if(H.phase==="end"){const r=all().slice().sort((a,b)=>b.score-a.score);v.rank=r.findIndex(p=>p===pl)+1;v.top=r.map(p=>({name:p.name,emoji:p.emoji,score:p.score}))}
+  return v;
+}
+function joinURL(){return location.origin+location.pathname+"?j="+H.code}
+function drawQR(){const box=$("#qr");if(!box||!H.peer||!H.peer.open)return;try{const q=qrcode(0,"M");q.addData(joinURL());q.make();box.innerHTML=q.createSvgTag({cellSize:6,margin:0})}catch(e){box.textContent=joinURL()}}
+function render(){
+  if(!H)return;const T=$("#tv");
+  const top=`<div class="top2"><div class="ttl" style="font-size:32px">SOIRÉE DÉLIRE</div><div style="display:flex;gap:10px;align-items:center"><span class="pill">👥 ${on().length}</span><span class="pill">Code <b>${H.code}</b></span></div></div>`;
+  if(H.phase==="lobby"){
+    const ps=all();const tot=MODES.reduce((s,m)=>s+H.n[m.k],0);
+    T.innerHTML=top+`<div class="lobby"><div class="card qrbox"><div id="qr"></div><div class="mut">Scannez pour jouer (3 à 10 joueurs)</div><div class="code">${H.code}</div>
+      <div class="plist">${ps.map(p=>`<div class="pchip ${p.online?"":"off"}"><span class="em">${p.emoji}</span>${esc(p.name)}</div>`).join("")||`<div class="mut">En attente des joueurs…</div>`}</div></div>
+      <div class="card settings"><h2 style="margin:0 0 10px">Les jeux de la soirée</h2>
+      <div class="modes">${MODES.map(m=>`<div class="mrow"><span class="ic">${m.ic}</span><span class="nm">${esc(m.name)}<br><span class="mut" style="font-weight:400;font-size:13px">${esc(m.rules.slice(0,90))}…</span></span>
+        <select data-n="${m.k}">${Array.from({length:21},(_,i)=>`<option value="${i}" ${i==H.n[m.k]?"selected":""}>${i?i+" carte"+(i>1?"s":""):"0 (sauté)"}</option>`).join("")}</select>
+        <button class="btn ghost" data-solo="${m.k}" style="padding:8px 10px;font-size:13px">Seul</button></div>`).join("")}</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" id="bAll" style="padding:8px 12px;font-size:14px">Tous les jeux</button>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:700">⏱ Temps<select id="sSp"><option value="0.7" ${H.speed==.7?"selected":""}>Rapide</option><option value="1" ${H.speed==1?"selected":""}>Normal</option><option value="1.5" ${H.speed==1.5?"selected":""}>Long</option></select></label>
+      <label class="tog"><input type="checkbox" id="sV" ${H.voice?"checked":""}>Lire les questions</label></div>
+      <p class="mut" style="margin:10px 0 0">${tot} carte${tot>1?"s":""} au total · ${DATA.PUNCH.length} punchlines · ${DATA.TROU.length} phrases à trou et ${DATA.BLANC.length} cartes-réponses · ${DATA.DESSIN.length} idées de dessins · ${DATA.QUI.length} questions perso</p>
+      <div class="startbar"><button class="btn" id="bStart" ${on().length>=3&&tot?"":"disabled"}>Lancer la soirée ▶</button></div>
+      ${on().length<3?`<p class="mut" style="text-align:right;margin:6px 0 0">Il faut au moins 3 joueurs.</p>`:""}</div></div>`;
+    drawQR();
+    document.querySelectorAll("[data-n]").forEach(s=>s.onchange=()=>{H.n[s.dataset.n]=+s.value;saveSettings();render()});
+    document.querySelectorAll("[data-solo]").forEach(b=>b.onclick=()=>{const k=b.dataset.solo;MODES.forEach(m=>{if(m.k!==k)H.n[m.k]=0});if(!H.n[k])H.n[k]=MODES.find(m=>m.k===k).def;saveSettings();render()});
+    $("#bAll").onclick=()=>{MODES.forEach(m=>{if(!H.n[m.k])H.n[m.k]=m.def});saveSettings();render()};
+    $("#sSp").onchange=e=>{H.speed=+e.target.value;saveSettings()};$("#sV").onchange=e=>{H.voice=e.target.checked;saveSettings()};
+    $("#bStart").onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}startGame()};return;
+  }
+  if(H.phase==="game"){
+    const s=H.scene||{title:"",body:""};const a=H.ask;
+    const foot=a?`<div class="chips" style="margin-top:auto">${all().filter(p=>a.pending.has(p.pid)||a.answers.has(p.pid)).map(p=>`<span class="chip ${a.answers.has(p.pid)?"ok":""}">${a.answers.has(p.pid)?"✓":"✏️"} ${p.emoji} ${esc(p.name)}</span>`).join("")}<span class="tmr">⏱ <span id="tmr"></span></span></div>`:"<div style='margin-top:auto'></div>";
+    T.innerHTML=top+`<div class="stage"><h2 class="etitle">${esc(s.title)}</h2>${s.body}${foot}
+      <div style="display:flex;justify-content:space-between;gap:8px"><button class="btn ghost" id="bQuit" style="padding:6px 12px;font-size:14px">Arrêter la partie</button>
+      <button class="btn ghost" id="bNext" style="padding:6px 12px;font-size:14px">${a?"Fin du temps ⏭":"Suivant ⏭"}</button></div></div>`;
+    $("#bQuit").onclick=()=>{if(confirm("Arrêter la partie et revenir à l'accueil ?")){H.gen++;H.ask=null;H.phase="lobby";refresh()}};
+    $("#bNext").onclick=()=>{if(H.ask)H.ask.finish();else if(H.skip)H.skip()};
+    return;
+  }
+  if(H.phase==="end"){
+    const ps=all().slice().sort((a,b)=>b.score-a.score);
+    T.innerHTML=top+`<div class="stage" style="align-items:center;text-align:center"><div style="font-size:100px">🏆</div><h2 class="ttl" style="font-size:64px;margin:0">${esc(ps[0].emoji+" "+ps[0].name)}</h2><div style="font-size:28px;font-weight:800">remporte la Soirée Délire avec ${ps[0].score} points !</div>
+      ${standings()}<button class="btn" id="bAgain">Nouvelle partie</button></div>`;
+    $("#bAgain").onclick=()=>{H.phase="lobby";refresh()};
+  }
+}
+
+/* =========================================================
+   TÉLÉPHONE
+   ========================================================= */
+let P=null;
+function phoneStart(code){
+  $("#home").classList.add("hidden");$("#ph").classList.remove("hidden");
+  P={code:code.toUpperCase(),pid:LS.get("pid",null),name:LS.get("name",""),emoji:LS.get("emoji",rnd(EMOJIS)),conn:null,peer:null,v:null,tInt:null,deadline:0};
+  phJoin();
+}
+function phJoin(msg){
+  $("#ph").innerHTML=`<h1 class="ttl" style="font-size:40px;text-align:center;margin:10px 0">SOIRÉE DÉLIRE</h1><div class="card"><div class="field"><label>Ton prénom</label><input id="pName" maxlength="12" value="${esc(P.name)}"></div>
+   <label class="mut" style="font-weight:600">Ton avatar</label><div class="emos">${EMOJIS.map(e=>`<button class="${e===P.emoji?"on":""}" data-e="${e}">${e}</button>`).join("")}</div>
+   <button class="btn" id="pGo" style="width:100%;margin-top:8px">Entrer (${esc(P.code)})</button>${msg?`<p style="color:var(--r);font-weight:600">${esc(msg)}</p>`:""}</div>`;
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{P.emoji=b.dataset.e;document.querySelectorAll("[data-e]").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#pGo").onclick=()=>{const n=$("#pName").value.trim();if(!n)return;P.name=n;LS.set("name",n);LS.set("emoji",P.emoji);phConnect()};
+}
+function phWait(t){$("#ph").innerHTML=`<div class="center"><div class="big">${P.emoji}</div><h2>${esc(t)}</h2></div>`}
+function phConnect(){
+  phWait("Connexion…");
+  if(!P.peer||P.peer.destroyed){P.peer=new Peer();P.peer.on("error",e=>{if(e&&e.type==="peer-unavailable")phJoin("Partie introuvable. Vérifie le code.")});P.peer.on("disconnected",()=>{try{P.peer.reconnect()}catch(e){}})}
+  const go=()=>{const c=P.peer.connect(PREFIX+P.code,{reliable:true});P.conn=c;c.on("open",()=>c.send({t:"hello",pid:P.pid,name:P.name,emoji:P.emoji}));c.on("data",phMsg);
+    c.on("close",()=>{phWait("Connexion perdue… on réessaie");setTimeout(phConnect,2000)})};
+  P.peer.open?go():P.peer.on("open",go);
+}
+function psend(o){try{P.conn.send(o)}catch(e){}}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function phMsg(d){
+  if(d.t==="full"){phJoin("La partie est complète.");return}
+  if(d.t==="welcome"){P.pid=d.pid;LS.set("pid",d.pid);return}
+  if(d.t==="note"){toast(d.msg,4000);vib(80);return}
+  if(d.t==="view"){const old=P.v;P.v=d;P.deadline=d.ask?performance.now()+d.ask.deadline:0;if(d.ask&&!(old&&old.ask&&old.ask.id===d.ask.id))vib([60,40,60]);phRender(old)}
+}
+function phTimer(){const el=$("#ptm");if(!el)return;el.textContent=P.deadline?Math.max(0,Math.ceil((P.deadline-performance.now())*FAST/1000))+" s":""}
+function phRender(old){
+  const v=P.v,R=$("#ph");
+  if(old&&old.ask&&v.ask&&old.ask.id===v.ask.id&&$("#askbox")){const c=$("#psc");if(c)c.textContent=v.me.score;return}
+  clearInterval(P.tInt);
+  const head=`<div class="phhead"><div class="L" style="font-size:34px">${v.me.emoji}</div><div class="mid"><b>${esc(v.me.name)}</b><div class="mut" style="font-size:13px">${esc(v.title||"")}</div></div><div style="text-align:right"><div style="font-family:Bungee;font-size:26px;color:#ffd23f" id="psc">${v.me.score}</div><div class="mut" style="font-size:12px">points</div></div></div>`;
+  let body="";
+  if(v.phase==="lobby")body=`<div class="center"><div class="big">${v.me.emoji}</div><h2>C'est bon, ${esc(v.me.name)} !</h2><p class="mut">${v.count} joueur${v.count>1?"s":""} connecté${v.count>1?"s":""}. Regarde la télé.</p></div>`;
+  else if(v.phase==="end")body=`<div class="center"><div class="big">${v.rank===1?"🏆":"🎉"}</div><h2>${v.rank===1?"Tu as gagné la soirée !":`Tu termines ${v.rank}e`}</h2><p style="font-family:Bungee;font-size:30px;color:#ffd23f">${v.me.score} points</p></div>`;
+  else if(v.ask){const a=v.ask;
+    body=`<div id="askbox" class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:19px">${esc(a.prompt)}</b><span id="ptm" style="font-family:Bungee;color:#ffd23f;white-space:nowrap"></span></div>`;
+    if(a.type==="text")body+=`${a.img?`<img class="seeimg" src="${a.img}">`:""}<textarea id="tx" maxlength="${a.max||90}" rows="3" placeholder="${esc(a.ph||"")}" style="margin-top:10px;font-size:20px"></textarea>${a.ideas?`<button class="btn ghost" id="idea" style="width:100%;margin-top:8px">🎲 Une idée au hasard</button>`:""}<button class="btn green" id="txGo" style="width:100%;margin-top:8px">Envoyer</button>`;
+    if(a.type==="choice")body+=`<div class="opt">${a.options.map(o=>`<button class="btn ghost" data-o="${esc(o.id)}">${o.img?`<img src="${o.img}">`:""}${esc(o.label)}</button>`).join("")}</div>`;
+    if(a.type==="hand")body+=`<p class="mut" style="margin:8px 0 0">Choisis la carte la plus drôle pour compléter la phrase :</p><div class="opt">${a.options.map(o=>`<button class="wcard" data-o="${esc(o.id)}">${esc(o.label)}</button>`).join("")}</div>`;
+    if(a.type==="draw")body+=`<p class="mut" style="margin:6px 0">Dessine (pas de lettres ni de mots !)</p><canvas id="cv" width="360" height="360"></canvas>
+      <div class="pal">${["#111111","#e63946","#2f80ed","#1fa463","#ffd23f","#ff7a00","#8e44ad","#8b5a2b","#ff8fab","#ffffff"].map((c,i)=>`<button data-c="${c}" class="${i?"":"on"}" style="background:${c}"></button>`).join("")}</div>
+      <div class="tools"><button data-w="4" class="on">Fin</button><button data-w="10">Moyen</button><button data-w="22">Gros</button><button id="undo">↩️</button><button id="clr">🗑️</button></div>
+      <button class="btn green" id="drGo" style="width:100%;margin-top:10px">J'ai fini !</button>`;
+    if(a.type==="assign")body+=`<div class="asg">${a.items.map(it=>`<div><p>${esc(it.t)}</p><select data-as="${esc(it.id)}"><option value="">— qui ? —</option>${a.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></div>`).join("")}</div><button class="btn green" id="asGo" style="width:100%;margin-top:10px">Valider mes devinettes</button>`;
+    body+=`</div>`;
+  }
+  else if(v.waiting)body=`<div class="center"><div class="big">✅</div><h2>C'est envoyé !</h2><p class="mut">On attend les autres… regarde la télé.</p></div>`;
+  else body=`<div class="center"><div class="big">📺</div><h2>Regarde la télé !</h2></div>`;
+  R.innerHTML=head+body;
+  const a=v.ask;
+  if(a&&a.type==="text"){const tx=$("#tx");const go=()=>{const t=tx.value.trim();if(!t)return;psend({t:"ans",id:a.id,v:t});$("#txGo").disabled=true};$("#txGo").onclick=go;tx.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();go()}};
+    let ii=0;const ib=$("#idea");if(ib)ib.onclick=()=>{tx.value=a.ideas[ii++%a.ideas.length]}}
+  document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{psend({t:"ans",id:a.id,v:b.dataset.o});document.querySelectorAll("[data-o]").forEach(x=>x.disabled=true);b.classList.add("sel")});
+  if(a&&a.type==="assign")$("#asGo").onclick=()=>{const g={};document.querySelectorAll("[data-as]").forEach(s=>{if(s.value)g[s.dataset.as]=s.value});psend({t:"ans",id:a.id,v:g});$("#asGo").disabled=true};
+  if(a&&a.type==="draw")setupCanvas(a);
+  P.tInt=setInterval(phTimer,250);phTimer();
+}
+function setupCanvas(a){
+  const cv=$("#cv"),g=cv.getContext("2d");let col="#111111",w=4,strokes=[],cur=null;
+  const redraw=()=>{g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);for(const s of strokes){g.strokeStyle=s.c;g.lineWidth=s.w;g.lineCap="round";g.lineJoin="round";g.beginPath();s.p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(s.p.length===1)g.lineTo(s.p[0][0]+.1,s.p[0][1]);g.stroke()}};
+  redraw();
+  const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);cur={c:col,w,p:[pos(e)]};strokes.push(cur);redraw()};
+  cv.onpointermove=e=>{if(!cur)return;e.preventDefault();cur.p.push(pos(e));redraw()};
+  cv.onpointerup=cv.onpointercancel=()=>{cur=null};
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{col=b.dataset.c;document.querySelectorAll("[data-c]").forEach(x=>x.classList.toggle("on",x===b))});
+  document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{w=+b.dataset.w;document.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#undo").onclick=()=>{strokes.pop();redraw()};$("#clr").onclick=()=>{if(confirm("Tout effacer ?")){strokes=[];redraw()}};
+  const sendIt=()=>{psend({t:"ans",id:a.id,v:strokes.length?cv.toDataURL("image/jpeg",.7):""})};
+  $("#drGo").onclick=()=>{sendIt();$("#drGo").disabled=true};
+  // envoi automatique juste avant la fin du temps
+  const t=setTimeout(()=>{if($("#cv")===cv&&!$("#drGo").disabled)sendIt()},Math.max(0,a.deadline-1200));
+}
+
+/* ---------- démarrage ---------- */
+const qs=new URLSearchParams(location.search);
+if(qs.get("j"))phoneStart(qs.get("j"));else if(qs.get("host")!==null)hostStart();
+else{$("#home").classList.remove("hidden");$("#goHost").onclick=hostStart;$("#goJoin").onclick=()=>{$("#joinBox").classList.remove("hidden");$("#codeIn").focus()};$("#codeGo").onclick=()=>{const c=$("#codeIn").value.trim();if(c.length>=4)location.search="?j="+c.toUpperCase()}}
+window.addEventListener("beforeunload",e=>{if(H&&H.phase==="game"){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>

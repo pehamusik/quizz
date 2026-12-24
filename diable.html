@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>L'Épreuve du Diable · entre amis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel+Decorative:wght@700;900&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#0e1018;--ink:#f7f5ee;--mut:#9fa3b5;--card:#191c28;--card2:#21253a;--line:#2b2f40;--r:#e63946;--b:#2f80ed;--y:#f4b400;--g:#1fa463;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(90% 60% at 50% -5%,#2a2350 0%,var(--bg) 70%) fixed,var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:hidden}
+.disp{font-family:Bungee,Rubik,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.05;margin:0}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;color:inherit}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn{background:var(--gold);color:#1a1300;font-weight:800;padding:12px 26px;font-size:clamp(16px,1.4vw,22px);box-shadow:0 5px 0 #b8901a}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8901a}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.red{background:var(--r);color:#fff;box-shadow:0 5px 0 #8f1f28}
+.btn.green{background:var(--g);color:#fff;box-shadow:0 5px 0 #11663b}
+input,textarea,select{font:inherit;color:var(--ink);background:#0b0d14;border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
+.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+/* ---------- Accueil ---------- */
+#home{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}
+#home .disp{font-size:clamp(48px,9vw,110px);color:var(--gold);text-shadow:0 6px 0 #6b4b00}
+#home .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+/* ---------- TV ---------- */
+#tv{min-height:100vh;padding:22px 28px;display:flex;flex-direction:column;gap:18px}
+.tvtop{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{font-size:30px;color:var(--gold)}
+.pill{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.lobby{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;flex:1}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#qr{background:#fff;border-radius:16px;padding:12px;width:260px;height:260px;display:grid;place-items:center}
+#qr img,#qr svg{width:236px;height:236px}
+.code{font-family:Bungee;font-size:44px;letter-spacing:.12em;color:var(--gold)}
+.plist{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
+.pchip{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:12px;padding:8px 12px;font-weight:600}
+.pchip .em{font-size:22px}
+.pchip .x{margin-left:auto;background:none;color:var(--mut);min-height:30px;padding:0 6px}
+.pchip.off{opacity:.45}
+.settings{display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:calc(100vh - 120px)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.sgrid label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.tog{flex-direction:row!important;align-items:center;gap:10px!important;background:var(--card2);border-radius:12px;padding:10px 12px}
+.tog input{width:22px;height:22px;accent-color:var(--gold)}
+.grp h4{margin:12px 0 8px;font-size:15px;color:var(--gold);display:flex;gap:10px;align-items:center}
+.grp h4 button{min-height:26px;font-size:12px;padding:2px 10px;border-radius:8px;background:var(--card2);color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#11131d;border:2px solid var(--line);border-radius:999px;padding:6px 12px;min-height:34px;font-size:14px;font-weight:600;color:var(--mut)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#1a1300}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{min-height:36px;padding:6px 14px;font-size:14px;background:var(--card2);font-weight:600}
+.startbar{display:flex;align-items:center;gap:16px;justify-content:flex-end;flex-wrap:wrap}
+/* jeu */
+.stage{flex:1;display:flex;flex-direction:column;gap:18px}
+.bigletter{font-family:Bungee;font-size:clamp(120px,20vw,260px);color:var(--gold);text-shadow:0 10px 0 #6b4b00;line-height:1;text-align:center}
+.spin .bigletter{animation:pop .12s ease}
+@keyframes pop{from{transform:scale(.85);opacity:.6}to{transform:scale(1);opacity:1}}
+.playgrid{display:grid;grid-template-columns:minmax(260px,32%) 1fr;gap:22px;flex:1}
+.timer{height:16px;background:#0b0d14;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--gold));transition:width .25s linear}
+.timer.low i{background:var(--r)}
+.tnum{font-family:Bungee;font-size:48px;text-align:center}
+.catlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-content:start}
+.catlist div{background:var(--card2);border-radius:12px;padding:12px 14px;font-weight:600;font-size:clamp(15px,1.3vw,20px)}
+.progs{display:flex;flex-direction:column;gap:8px}
+.prog{display:grid;grid-template-columns:28px 1fr 60px;gap:10px;align-items:center;font-weight:600}
+.prog .bar{height:12px;border-radius:99px;background:#0b0d14;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--b);transition:width .3s}
+.prog.full .bar i{background:var(--g)}
+.banner{background:var(--r);color:#fff;font-family:Bungee;font-size:clamp(26px,3vw,44px);text-align:center;border-radius:16px;padding:10px;animation:pulse .7s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.03)}}
+.corrhead{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.corrhead .disp{font-size:clamp(30px,4vw,56px)}
+.answers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.ans{background:var(--card2);border-radius:16px;padding:14px 16px;border:3px solid transparent;display:flex;flex-direction:column;gap:4px}
+.ans .who{color:var(--mut);font-weight:600;font-size:15px}
+.ans .txt{font-size:clamp(20px,2vw,30px);font-weight:800;word-break:break-word}
+.ans .st{font-size:14px;font-weight:600}
+.ans.ok{border-color:var(--g)}.ans.bad{border-color:var(--r);opacity:.75}.ans.bad .txt{text-decoration:line-through}
+.ans.empty .txt{color:var(--mut);font-weight:400;font-style:italic}
+.ans.dup .st{color:var(--y)}
+.readyrow{display:flex;gap:8px;flex-wrap:wrap}
+.readyrow span{background:var(--card2);border-radius:99px;padding:4px 12px;font-weight:600;font-size:14px}
+.readyrow span.on{background:var(--g)}
+.recap{overflow:auto;max-height:calc(100vh - 230px)}
+.recap table{border-collapse:separate;border-spacing:4px;width:100%}
+.recap th{font-size:13px;color:var(--mut);text-align:left;padding:4px 6px;font-weight:600}
+.recap td{background:var(--card2);border-radius:8px;padding:6px 8px;font-size:14px;cursor:pointer;vertical-align:top}
+.recap td.p10{box-shadow:inset 0 0 0 2px var(--g)}
+.recap td.p5{box-shadow:inset 0 0 0 2px var(--y)}
+.recap td.p0{opacity:.55;text-decoration:line-through}
+.recap td.e{cursor:default;opacity:.35}
+.recap td b{float:right;margin-left:6px}
+.recap td.name{cursor:default;font-weight:800;background:none;white-space:nowrap}
+.recap td.tot{font-family:Bungee;font-size:18px;cursor:default;text-align:center}
+.board{display:flex;flex-direction:column;gap:10px;max-width:900px;width:100%;margin:0 auto}
+.brow{display:grid;grid-template-columns:60px 44px 1fr 110px 120px;align-items:center;gap:10px;background:var(--card2);border-radius:14px;padding:10px 16px;font-size:clamp(18px,1.8vw,26px);font-weight:800;animation:slide .4s both}
+.brow .rk{font-family:Bungee;color:var(--mut)}
+.brow .gain{color:var(--g);text-align:right}
+.brow .sc{font-family:Bungee;text-align:right;color:var(--gold)}
+.brow:nth-child(1){background:linear-gradient(90deg,#5a4300,var(--card2))}
+@keyframes slide{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin-top:20px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:8px;width:200px;text-align:center}
+.pod .blk{width:100%;border-radius:14px 14px 0 0;display:grid;place-items:center;font-family:Bungee;font-size:56px}
+.pod .nm{font-weight:800;font-size:24px}
+.pod .em{font-size:52px}
+.foot{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+/* ---------- Téléphone ---------- */
+#ph{max-width:560px;margin:0 auto;padding:16px 14px 120px;min-height:100vh}
+#ph .disp.t{font-size:34px;color:var(--gold);text-align:center;margin:8px 0 14px}
+.emos{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.emos button{font-size:26px;background:var(--card2);min-height:48px}
+.emos button.on{background:var(--gold)}
+.phhead{position:sticky;top:0;z-index:5;background:rgba(14,16,24,.95);backdrop-filter:blur(6px);padding:8px 0 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.phhead .L{font-family:Bungee;font-size:52px;color:var(--gold);line-height:1;width:64px;text-align:center}
+.phhead .mid{flex:1}
+.phhead .tn{font-family:Bungee;font-size:26px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-weight:600;font-size:15px;color:var(--mut)}
+.field input{font-size:19px;padding:12px}
+.field input.good{border-color:var(--g)}
+.field input.warn{border-color:var(--r)}
+.stopbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(530px,calc(100% - 28px));font-family:Bungee;font-size:28px;padding:14px;z-index:9}
+.center{text-align:center;padding:30px 10px}
+.center .big{font-size:60px}
+.vote{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:14px;padding:12px;margin-bottom:10px;border:2px solid transparent}
+.vote .a{flex:1}
+.vote .a b{display:block;font-size:19px;word-break:break-word}
+.vote .a small{color:var(--mut)}
+.vote button{min-width:64px;font-size:24px;background:#11131d}
+.vote button.on{background:var(--r)}
+.vote.me{border-color:var(--b)}
+.vote.auto{opacity:.55}
+.vote.auto b{text-decoration:line-through}
+.myscore{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:14px;padding:12px 16px;font-weight:800;margin-bottom:12px}
+.mini{display:flex;flex-direction:column;gap:6px}
+.mini div{display:flex;justify-content:space-between;background:var(--card);border-radius:10px;padding:8px 12px;font-weight:600}
+.mini div.me{outline:2px solid var(--gold)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 18px;border-radius:12px;z-index:50;font-weight:600}
+@media (max-width:900px){.lobby,.playgrid{grid-template-columns:1fr}.brow{grid-template-columns:44px 36px 1fr 70px 90px}}
+</style>
+<style>
+:root{--red:#ff2d3f;--gold:#ffcc4d}
+body{background:radial-gradient(90% 70% at 50% -10%,#4a0a14 0%,#0b0507 65%) fixed,#0b0507}
+.dv{font-family:"Cinzel Decorative",Bungee,serif;color:#ff4757;text-shadow:0 0 24px #ff000066,0 3px 0 #3a0006}
+.top2{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.stage{border-radius:22px;border:2px solid #4a1a22;background:linear-gradient(180deg,#1a0a0e,#0d0608);padding:22px 26px;min-height:560px;display:flex;flex-direction:column;gap:14px}
+.etitle{font-family:"Cinzel Decorative",serif;font-size:clamp(30px,3.4vw,52px);color:#ff4757;margin:0}
+.rules{font-size:20px;line-height:1.5;color:#e8d6d8;max-width:1100px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{display:flex;align-items:center;gap:6px;background:#1f0f13;border:2px solid #3a1a22;border-radius:999px;padding:6px 12px;font-weight:700;font-size:16px}
+.chip.ok{border-color:#2fbf71}.chip.pr{opacity:.45;border-style:dashed}.chip.win{border-color:var(--gold);box-shadow:0 0 16px #ffcc4d66}.chip.bot{background:#15121c}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.res div{background:#1f0f13;border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.pos{color:#2fdf81}.neg{color:#ff5468}
+.bigline{font-size:30px;font-weight:800;text-align:center}
+.tmr{font-family:Bungee;font-size:28px;color:var(--gold)}
+.dice{display:inline-flex;gap:4px}.dice b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:6px;background:#f3ead7;color:#1a0a0e;font-family:Bungee;font-size:18px}
+.dice b.hit{background:var(--gold)}
+.door{width:170px;height:240px;border-radius:90px 90px 8px 8px;background:linear-gradient(180deg,#5a1a22,#2a0a10);border:5px solid #8a5a2a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:Bungee;font-size:22px}
+.door .pot{font-size:42px;color:var(--gold)}
+.meter{height:26px;border-radius:13px;background:#2a1015;overflow:hidden;width:min(700px,90%);margin:0 auto}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#ffcc4d,#ff2d3f)}
+.coins{font-family:Bungee;font-size:30px;color:var(--gold)}
+.opt{display:flex;flex-direction:column;gap:10px;margin-top:12px}.opt .btn{width:100%}
+.clue{background:#2a0f16;border:1px solid #6a1a2a;border-radius:10px;padding:8px 10px;margin:6px 0;font-style:italic}
+.facepick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.facepick button{font-family:Bungee;font-size:22px;padding:10px 0;border-radius:10px;border:none;background:#f3ead7;color:#1a0a0e}
+.facepick button.sel{background:var(--gold)}
+.facepick button:disabled{opacity:.25}
+.stepper{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+.stepper button{width:56px;height:56px;border-radius:50%;border:none;font-size:30px;font-weight:800;background:#3a1a22;color:#fff}
+.stepper b{font-family:Bungee;font-size:40px;min-width:80px;text-align:center}
+.botsel{display:flex;align-items:center;gap:10px}
+.isphone .toast{top:auto!important;bottom:22px!important;transform:translateX(-50%)!important}
+</style>
+</head>
+<body>
+<div id="home" class="hidden"><div style="text-align:center;padding:30px">
+  <h1 class="dv" style="font-size:clamp(44px,8vw,100px);margin:0;line-height:1.05">L'Épreuve<br>du Diable</h1>
+  <p class="mut" style="font-size:20px">Stratégie, bluff et trahisons · la télé comme plateau, vos pièces secrètes dans le téléphone</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn" id="goHost">📺 Ouvrir le plateau</button><button class="btn ghost" id="goJoin">📱 Rejoindre avec un code</button></div>
+  <div id="joinBox" class="hidden" style="margin-top:18px;display:flex;gap:10px;justify-content:center"><input id="codeIn" placeholder="CODE" maxlength="5" style="max-width:180px;text-transform:uppercase;font-family:Bungee;font-size:24px;text-align:center"><button class="btn" id="codeGo">OK</button></div>
+</div></div>
+<div id="tv" class="hidden" style="padding:18px 24px"></div>
+<div id="ph" class="hidden"></div>
+<script>
+/* =========================================================
+   DONNÉES
+   ========================================================= */
+const BOTS=[["Méphisto","😈","calculateur"],["Lilith","🦇","traître"],["Baal","🐐","audacieux"],["Morgane","🔮","prudent"],["Azazel","🔥","bluffeur"],["Asmodée","🐍","chaotique"],["Mammon","💰","calculateur"],["Bélial","👹","traître"],["Nyx","🌑","prudent"],["Astaroth","🦂","audacieux"],["Abaddon","💀","bluffeur"],["Pandore","📦","chaotique"]];
+const PERSO={calculateur:{risk:.45,betray:.5,bluff:.3,gen:.5},"traître":{risk:.6,betray:.85,bluff:.6,gen:.15},audacieux:{risk:.85,betray:.55,bluff:.5,gen:.5},prudent:{risk:.2,betray:.2,bluff:.15,gen:.8},bluffeur:{risk:.6,betray:.6,bluff:.9,gen:.4},chaotique:{risk:.5,betray:.5,bluff:.5,gen:.5}};
+const EPS=[
+ {id:"encheres",name:"Les Enchères aveugles",emoji:"🔨",rules:"Trois coffres vont passer. Pour chacun, misez en secret. Le plus gros parieur remporte le coffre… mais TOUT LE MONDE paie sa mise. Un des coffres est maudit. En cas d'égalité en tête, personne ne gagne."},
+ {id:"pacte",name:"Le Pacte",emoji:"🤝",rules:"Vous êtes mis en duo. Chacun choisit en secret PARTAGER ou TRAHIR. Les deux partagent : +3 chacun. Un seul trahit : il gagne +5, l'autre perd 2. Les deux trahissent : −2 chacun. Parlez-vous… ou mentez. Deux manches."},
+ {id:"menteur",name:"Le Menteur",emoji:"🎲",rules:"Chacun a 3 dés cachés dans son téléphone. À votre tour, annoncez qu'il y a AU MOINS tant de dés d'une valeur sur toute la table, en montant toujours l'enchère… ou criez MENTEUR ! Celui qui a tort donne 3 pièces à l'autre. Deux manches."},
+ {id:"nombre",name:"Le Nombre du Diable",emoji:"🧠",rules:"Choisissez un nombre entre 0 et 100. La cible est les 2/3 de la moyenne de tous les nombres. Le plus proche gagne +8, le deuxième +4, le plus loin perd 3. Deux manches."},
+ {id:"portes",name:"Les Trois Portes",emoji:"🚪",rules:"Trois portes cachent chacune une cagnotte. Choisissez-en une en secret. Ceux qui choisissent la même porte se partagent sa cagnotte. Une porte que personne ne prend… est perdue. Deux manches."},
+ {id:"bombe",name:"La Bombe",emoji:"💣",rules:"Tant que vous restez dans la salle, vos gains grossissent à chaque tour (+1, +2, +3…). Vous pouvez sortir quand vous voulez avec vos gains. Mais à chaque tour, le risque d'explosion augmente. Si elle explose, ceux qui sont encore dedans perdent tout… et 2 pièces de plus."},
+ {id:"traitre",name:"Le Traître",emoji:"🕵️",rules:"Un traître a été désigné en secret. Chacun met en secret 0 à 3 pièces dans le coffre commun. Si l'objectif est atteint, le coffre est doublé et partagé entre les honnêtes. Sinon, le traître empoche tout. Ensuite, votez pour démasquer le traître !"}
+];
+const SECRETS=[
+ {a:["MIROIR"],c:["Je te montre sans jamais te voir.","Je n'ai pas d'yeux, et pourtant je te renvoie ton regard.","Si tu me brises, sept ans de malheur.","Les vampires ne m'apparaissent pas.","J'ai 6 lettres.","Je commence par M."]},
+ {a:["OMBRE"],c:["Je te suis partout, mais la nuit me dévore.","Plus le soleil est bas, plus je grandis.","Tu ne peux pas m'écraser en marchant dessus.","Un garçon qui ne voulait pas grandir m'a perdue.","J'ai 5 lettres.","Je commence par O."]},
+ {a:["SILENCE"],c:["Si tu prononces mon nom, je disparais.","On dit que je vaux de l'or.","On me demande dans les bibliothèques.","Je suis ce qui reste quand la musique s'arrête.","J'ai 7 lettres.","Je commence par S."]},
+ {a:["TEMPS","LETEMPS"],c:["Je cours sans jambes.","On me perd, on me tue, on me prend, jamais on ne me rend.","Les horlogers croient me dompter.","On dit que je suis de l'argent.","J'ai 5 lettres.","Je commence par T."]},
+ {a:["ECHO","LECHO"],c:["Je réponds toujours, mais je ne parle jamais le premier.","On me trouve dans les montagnes et les grottes.","Je répète tes derniers mots.","Une nymphe de la mythologie porte mon nom.","J'ai 4 lettres.","Je commence par É."]}
+];
+/* =========================================================
+   OUTILS
+   ========================================================= */
+const FAST=+(new URLSearchParams(location.search).get("fast")||1);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function toast(m,ms=2600){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
+const LS={get(k,d){try{const v=localStorage.getItem("dvl_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("dvl_"+k,JSON.stringify(v))}catch(e){}}};
+const PREFIX="diab-";const EMOJIS=["😎","🦊","🐺","🦉","🎩","🃏","🍀","⭐","🐸","🦄","🎸","⚡"];
+const sgn=n=>n>0?"+"+n:String(n);
+let AC;function tone(f=440,d=.15,v=.12,type="sine",when=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+when;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const sDoom=()=>[110,104,98].forEach((f,i)=>tone(f,.6,.2,"sawtooth",i*.3));
+const sCoin=()=>{tone(1320,.12,.12,"square");tone(1760,.2,.1,"square",.08)};
+const sBoom=()=>{tone(60,1.2,.4,"sawtooth");tone(40,1.4,.3,"square",.05)};
+const sTick=()=>tone(900,.04,.06,"square");
+function say(t){try{if(!H||!H.voice||FAST!==1||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang="fr-FR";u.rate=.92;u.pitch=.55;const vs=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));const v=vs.find(v=>/natural|online|premium|enhanced/i.test(v.name)&&/henri|thomas|paul|claude|remy|male/i.test(v.name))||vs.find(v=>/henri|thomas|paul|claude|remy/i.test(v.name))||vs[0];if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+
+/* =========================================================
+   PLATEAU
+   ========================================================= */
+let H=null;
+function hostStart(){
+  $("#home").classList.add("hidden");$("#tv").classList.remove("hidden");
+  const st=LS.get("settings",{});
+  H={peer:null,code:"",players:new Map(),phase:"lobby",nBots:st.nBots??2,nEp:st.nEp||5,eps:EPS.map(e=>e.id).filter(id=>!(st.off||[]).includes(id)),prison:st.prison!==false,voice:st.voice!==false,gen:0,scene:null,ask:null,epIdx:0,plan:[],secret:null,clueIdx:0,solved:null,log:[]};
+  openPeer();render();setInterval(()=>{const el=$("#tmr");if(el&&H.ask)el.textContent=Math.max(0,Math.ceil((H.ask.deadline-Date.now())*FAST/1000))},250);
+}
+function genCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+function openPeer(){
+  H.code=genCode();const p=new Peer(PREFIX+H.code);H.peer=p;
+  p.on("open",()=>render());p.on("error",e=>{if(e&&e.type==="unavailable-id"){p.destroy();openPeer()}});
+  p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
+  p.on("connection",conn=>{conn.on("data",d=>onMsg(conn,d));conn.on("close",()=>{for(const pl of H.players.values())if(pl.conn===conn){pl.online=false;pl.conn=null}render();bcast()})});
+}
+const all=()=>[...H.players.values()].sort((a,b)=>a.joined-b.joined);
+const humans=()=>all().filter(p=>!p.bot);
+const active=()=>all().filter(p=>!p.prison&&(p.bot||p.online));
+function saveSettings(){LS.set("settings",{nBots:H.nBots,nEp:H.nEp,off:EPS.map(e=>e.id).filter(id=>!H.eps.includes(id)),prison:H.prison,voice:H.voice})}
+function syncBots(){
+  for(const p of all())if(p.bot)H.players.delete(p.pid);
+  BOTS.slice(0,H.nBots).forEach(([name,emoji,perso],i)=>H.players.set("bot"+i,{pid:"bot"+i,bot:true,name,emoji,perso,joined:1e15+i,online:true,coins:10,clues:[]}));
+}
+function onMsg(conn,d){
+  if(!d||!d.t)return;
+  if(d.t==="hello"){
+    let pl=d.pid&&H.players.get(d.pid);
+    if(!pl){if(humans().length>=10){conn.send({t:"full"});return}const pid=d.pid&&!String(d.pid).startsWith("bot")?d.pid:Math.random().toString(36).slice(2,10);pl={pid,joined:Date.now(),coins:10,clues:[]};H.players.set(pid,pl)}
+    pl.name=String(d.name||"Joueur").trim().slice(0,12)||"Joueur";pl.emoji=d.emoji||"😎";pl.conn=conn;pl.online=true;
+    conn.send({t:"welcome",pid:pl.pid});tone(880,.1);render();bcast();return;
+  }
+  const pl=[...H.players.values()].find(p=>p.conn===conn);if(!pl)return;
+  if(d.t==="ans")answer(pl,d.id,d.v);
+  if(d.t==="secret")trySecret(pl,d.v);
+  if(d.t==="bail")payBail(pl);
+}
+function send(pl,o){try{pl.conn&&pl.conn.send(o)}catch(e){}}
+function bcast(){if(!H)return;for(const p of H.players.values())if(!p.bot&&p.online)send(p,viewFor(p))}
+function refresh(){render();bcast()}
+function priv(pl,msg){pl.last=msg;if(!pl.bot)send(pl,{t:"note",msg})}
+function addCoins(pl,n){const before=pl.coins;pl.coins=Math.max(0,pl.coins+n);return pl.coins-before}
+
+/* ----- attente / décisions ----- */
+class Abort extends Error{}
+function sleep(ms){const g=H.gen;return new Promise((res,rej)=>setTimeout(()=>g===H.gen?res():rej(new Abort()),ms/FAST))}
+let ASKN=0;
+function ask(kind,pls,spec,sec,botFn,defFn){
+  const g=H.gen;
+  return new Promise((resolve,reject)=>{
+    const id=++ASKN;const am=new Map();am.times=new Map();const a=H.ask={id,kind,pending:new Set(pls.map(p=>p.pid)),answers:am,spec,deadline:Date.now()+sec*1000/FAST,resolve,botFn,defFn};
+    if(!a.pending.size){H.ask=null;resolve(a.answers);return}
+    refresh();
+    for(const p of pls)if(p.bot)setTimeout(()=>{if(H.ask===a&&g===H.gen)answer(p,id,botFn(p))},(800+Math.random()*2600)/FAST);
+    a.timer=setTimeout(()=>{if(H.ask!==a||g!==H.gen)return;for(const pid of a.pending){const p=H.players.get(pid);a.answers.set(pid,defFn(p))}a.pending.clear();finishAsk()},sec*1000/FAST);
+  });
+}
+function answer(pl,id,v){const a=H.ask;if(!a||a.id!==id||!a.pending.has(pl.pid))return;a.answers.set(pl.pid,v);(a.answers.times=a.answers.times||new Map()).set(pl.pid,Date.now());a.pending.delete(pl.pid);sTick();if(!a.pending.size)finishAsk();else refresh()}
+function finishAsk(){const a=H.ask;if(!a)return;clearTimeout(a.timer);H.ask=null;refresh();a.resolve(a.answers)}
+function scene(title,body,extra={}){H.scene={title,body,...extra};refresh()}
+
+/* ----- déroulé de la partie ----- */
+async function startGame(){
+  H.gen++;syncBots();
+  if(all().length<2){toast("Il faut au moins 2 joueurs (ajoutez des bots)");return}
+  for(const p of all()){p.coins=10;p.prison=false;p.clues=[];p.last="";p.secretTries=0}
+  const pool=EPS.filter(e=>H.eps.includes(e.id));
+  H.plan=shuffle(pool).slice(0,Math.min(H.nEp,pool.length));H.epIdx=0;
+  H.secret=rnd(SECRETS);H.clueIdx=1;H.solved=null;H.phase="game";
+  try{
+    scene("Bienvenue dans l'antre du Diable",`<div class="rules" style="font-size:24px">Chacun de vous reçoit <b>10 pièces</b>, visibles uniquement sur votre téléphone.<br><br>${H.plan.length} épreuves vous attendent. Après chacune, le plus pauvre part en <b>prison</b> et saute l'épreuve suivante… sauf si quelqu'un paie sa caution.<br><br>😈 Et quelque part dans cette partie se cache <b>le Secret du Diable</b>. Premier indice, pour tout le monde :<div class="clue" style="font-size:26px;margin-top:10px">« ${esc(H.secret.c[0])} »</div>Les autres indices iront aux meilleurs joueurs de chaque épreuve. Celui qui trouve le mot gagne <b>15 pièces</b> (chaque essai coûte 1 pièce).</div>`);
+    for(const p of all())p.clues=[H.secret.c[0]];
+    sDoom();say("Bienvenue dans l'antre du Diable. Vous avez chacun dix pièces. Que les épreuves commencent.");
+    await sleep(14000);
+    for(H.epIdx=0;H.epIdx<H.plan.length;H.epIdx++){
+      const ep=H.plan[H.epIdx];const before=new Map(all().map(p=>[p.pid,p.coins]));
+      scene(`${ep.emoji} Épreuve ${H.epIdx+1}/${H.plan.length} : ${ep.name}`,`<div class="rules" style="font-size:24px">${esc(ep.rules)}</div>${prisonNote()}`,{intro:true});
+      say(`Épreuve ${H.epIdx+1}. ${ep.name}.`);tone(220,.6,.15,"triangle");
+      await sleep(15000);
+      await RUN[ep.id](ep);
+      await afterEpreuve(ep,before);
+    }
+    await finale();
+  }catch(e){if(!(e instanceof Abort))console.error(e)}
+}
+function prisonNote(){const pr=all().filter(p=>p.prison);return pr.length?`<div class="bigline" style="font-size:22px;color:#ff8a95">⛓️ En prison pour cette épreuve : ${pr.map(p=>p.emoji+" "+esc(p.name)).join(", ")}</div>`:""}
+function resultsHTML(before){
+  const rows=all().map(p=>({p,d:p.coins-before.get(p.pid)})).sort((a,b)=>b.d-a.d);
+  return `<div class="res">${rows.map(({p,d})=>`<div><span>${p.emoji} ${esc(p.name)}${p.prison?" ⛓️":""}</span><span class="${d>0?"pos":d<0?"neg":""}">${d?sgn(d):"="}</span></div>`).join("")}</div>`;
+}
+async function afterEpreuve(ep,before){
+  for(const p of all())p.prison=false;
+  const rows=all().map(p=>({p,d:p.coins-before.get(p.pid)}));
+  // indice au meilleur de l'épreuve
+  let clueTxt="";
+  if(!H.solved&&H.clueIdx<H.secret.c.length){const best=Math.max(...rows.map(r=>r.d));const w=rnd(rows.filter(r=>r.d===best)).p;const c=H.secret.c[H.clueIdx++];w.clues.push(c);priv(w,`😈 Nouvel indice du secret : « ${c} »`);clueTxt=`<div class="bigline" style="font-size:22px">😈 ${w.emoji} ${esc(w.name)} reçoit en secret un indice du Secret du Diable.</div>`}
+  scene(`${ep.emoji} Résultats : ${ep.name}`,`<div class="rules">Ce que chacun a gagné ou perdu pendant l'épreuve :</div>${resultsHTML(before)}${clueTxt}`);
+  sCoin();await sleep(9000);
+  if(H.epIdx>=H.plan.length-1)return;
+  // prison
+  let prisoner=null;
+  if(H.prison&&active().length>=3){const min=Math.min(...active().map(p=>p.coins));prisoner=rnd(active().filter(p=>p.coins===min))}
+  H.bail=prisoner?{pid:prisoner.pid,paid:null}:null;
+  if(prisoner){prisoner.prison=true;priv(prisoner,"⛓️ Tu es le plus pauvre : direction la prison pour la prochaine épreuve…");sDoom();say(`${prisoner.name} est le plus pauvre. Direction la prison.`)}
+  scene("Entracte",`${prisoner?`<div class="bigline">⛓️ ${prisoner.emoji} ${esc(prisoner.name)} est le plus pauvre et part en prison !</div><div class="rules" style="text-align:center">N'importe qui peut payer sa caution (3 pièces) depuis son téléphone pour le libérer.</div>`:`<div class="bigline">Personne ne va en prison cette fois.</div>`}
+    <div class="rules" style="text-align:center;margin-top:20px">😈 Le Secret du Diable ${H.solved?`a été trouvé par ${esc(H.solved)} !`:"n'a toujours pas été percé… Essayez depuis votre téléphone (1 pièce par essai)."}</div>`,{inter:true});
+  // bots : caution et secret
+  for(const b of all().filter(p=>p.bot)){
+    setTimeout(()=>{if(!H.solved&&b.clues.length>=3&&Math.random()<.35)trySecret(b,H.secret.a[0])},(2000+Math.random()*8000)/FAST);
+    if(prisoner&&b!==prisoner&&b.coins>=12&&Math.random()<(1-PERSO[b.perso].betray)*.4)setTimeout(()=>payBail(b),(3000+Math.random()*6000)/FAST);
+  }
+  await sleep(16000);H.bail=null;refresh();
+}
+function payBail(pl){
+  const b=H.bail;if(!b||b.paid||b.pid===pl.pid||pl.coins<3)return;const pr=H.players.get(b.pid);
+  addCoins(pl,-3);pr.prison=false;b.paid=pl.pid;sCoin();say(`${pl.name} paie la caution de ${pr.name}.`);
+  priv(pr,`🔓 ${pl.name} a payé ta caution !`);
+  scene("Entracte",`<div class="bigline">🔓 ${pl.emoji} ${esc(pl.name)} paie la caution de ${pr.emoji} ${esc(pr.name)} !</div><div class="rules" style="text-align:center">Personne n'ira en prison cette fois.</div>`,{inter:true});
+}
+function trySecret(pl,v){
+  if(H.phase!=="game"||H.solved||pl.coins<1)return;
+  addCoins(pl,-1);
+  if(H.secret.a.includes(norm(v))){H.solved=pl.name;addCoins(pl,15);sCoin();sDoom();say(`${pl.name} a percé le secret du Diable !`);
+    toastAll(`😈 ${pl.name} a percé le Secret du Diable : « ${H.secret.a[0]} » ! +15 pièces`);priv(pl,"😈 Bravo ! +15 pièces");refresh()}
+  else{priv(pl,"❌ Ce n'est pas le secret… (−1 pièce)");bcast()}
+}
+function toastAll(m){toast(m,5000);for(const p of all())if(!p.bot)send(p,{t:"note",msg:m})}
+
+/* ----- les épreuves ----- */
+const RUN={};
+RUN.encheres=async()=>{
+  const conts=shuffle([14,9,-8]);
+  for(let k=0;k<3;k++){
+    const ps=active();
+    scene(`🔨 Coffre ${k+1}/3`,`<div style="text-align:center;font-size:120px">🧰</div><div class="bigline">Trésor… ou malédiction ? Misez en secret !</div>`);
+    const ans=await ask("bid",ps,p=>({type:"number",prompt:`Coffre ${k+1}/3 : combien mises-tu ?`,min:0,max:p.coins,def:0,note:"Tout le monde paie sa mise. Le plus gros parieur emporte le coffre."}),30,
+      p=>{const pp=PERSO[p.perso];return clamp(Math.round(Math.random()*(1+pp.risk*5)),0,p.coins)},()=>0);
+    const bids=ps.map(p=>({p,b:clamp(parseInt(ans.get(p.pid))||0,0,p.coins)}));
+    bids.forEach(x=>addCoins(x.p,-x.b));
+    const top=Math.max(...bids.map(x=>x.b));const tops=bids.filter(x=>x.b===top);
+    let msg;if(top>0&&tops.length===1){const w=tops[0].p;addCoins(w,conts[k]);msg=`${w.emoji} ${esc(w.name)} remporte le coffre… qui contenait <span class="${conts[k]>0?"pos":"neg"}">${sgn(conts[k])} pièces</span> !`;priv(w,`🧰 Ton coffre contenait ${sgn(conts[k])} pièces`);conts[k]<0?sDoom():sCoin()}
+    else msg=`Égalité en tête : personne ne remporte le coffre (il contenait ${sgn(conts[k])}).`;
+    scene(`🔨 Coffre ${k+1}/3 : résultat`,`<div class="res">${bids.sort((a,b)=>b.b-a.b).map(x=>`<div><span>${x.p.emoji} ${esc(x.p.name)}</span><span class="neg">${x.b?"−"+x.b:"0"}</span></div>`).join("")}</div><div class="bigline">${msg}</div>`);
+    await sleep(8000);
+  }
+};
+RUN.pacte=async()=>{
+  for(let m=0;m<2;m++){
+    const ps=shuffle(active());const pairs=[];while(ps.length>=2)pairs.push([ps.pop(),ps.pop()]);const alone=ps[0];
+    if(alone){addCoins(alone,1);priv(alone,"Tu es seul cette manche : le Diable t'offre 1 pièce.")}
+    scene(`🤝 Le Pacte · manche ${m+1}/2`,`<div class="rules">Les duos : parlez-vous, promettez… puis choisissez en secret.</div><div class="res">${pairs.map(([a,b])=>`<div><span>${a.emoji} ${esc(a.name)}</span><span>⚔️</span><span>${b.emoji} ${esc(b.name)}</span></div>`).join("")}</div>${alone?`<div class="mut" style="text-align:center">${alone.emoji} ${esc(alone.name)} est seul : +1 pièce.</div>`:""}`);
+    const partner=new Map();pairs.forEach(([a,b])=>{partner.set(a.pid,b);partner.set(b.pid,a)});
+    const ans=await ask("pacte",pairs.flat(),p=>({type:"choice",prompt:`Ton duo : ${partner.get(p.pid).emoji} ${partner.get(p.pid).name}`,note:"Partager/Partager : +3 chacun · Trahir seul : +5 / −2 · Trahir/Trahir : −2 chacun",options:[{id:"P",label:"🤝 Partager",cls:"green"},{id:"T",label:"🗡️ Trahir",cls:"red"}]}),45,
+      p=>Math.random()<PERSO[p.perso].betray?"T":"P",()=>"P");
+    const lines=[];
+    for(const [a,b] of pairs){const x=ans.get(a.pid),y=ans.get(b.pid);let da,db;
+      if(x==="P"&&y==="P"){da=db=3}else if(x==="T"&&y==="T"){da=db=-2}else if(x==="T"){da=5;db=-2}else{da=-2;db=5}
+      addCoins(a,da);addCoins(b,db);priv(a,`${b.name} a choisi ${y==="P"?"🤝 Partager":"🗡️ Trahir"} (${sgn(da)})`);priv(b,`${a.name} a choisi ${x==="P"?"🤝 Partager":"🗡️ Trahir"} (${sgn(db)})`);
+      lines.push(`<div><span>${a.emoji} ${esc(a.name)} ${x==="P"?"🤝":"🗡️"}</span><span>${b.emoji} ${esc(b.name)} ${y==="P"?"🤝":"🗡️"}</span></div>`)}
+    scene(`🤝 Le Pacte · manche ${m+1}/2 : révélation`,`<div class="res">${lines.join("")}</div><div class="mut" style="text-align:center">🤝 = Partager · 🗡️ = Trahir</div>`);
+    if(lines.some(l=>l.includes("🗡️")))sDoom();else sCoin();
+    await sleep(9000);
+  }
+};
+RUN.menteur=async()=>{
+  for(let m=0;m<2;m++){
+    const ps=shuffle(active());const dice=new Map(ps.map(p=>[p.pid,[R(1,6),R(1,6),R(1,6)]]));const total=ps.length*3;
+    let bid=null,i=0,guard=0;
+    const showBid=()=>bid?`<div class="bigline">Enchère actuelle : <span style="color:var(--gold)">au moins ${bid.q} dé${bid.q>1?"s":""} « ${bid.f} »</span> (${esc(bid.by.name)})</div>`:`<div class="bigline">Personne n'a encore parlé…</div>`;
+    while(guard++<200){
+      const p=ps[i%ps.length];
+      scene(`🎲 Le Menteur · manche ${m+1}/2`,`<div class="rules" style="text-align:center">${total} dés sur la table. C'est au tour de <b>${p.emoji} ${esc(p.name)}</b>.</div>${showBid()}`);
+      const ans=await ask("liar",[p],q=>({type:"liar",prompt:"À toi !",dice:dice.get(q.pid),bid:bid&&{q:bid.q,f:bid.f,by:bid.by.name},total}),40,
+        q=>botLiar(q,dice.get(q.pid),bid,total),q=>bid?{call:true}:{q:1,f:dice.get(q.pid)[0]});
+      let a=ans.get(p.pid)||{};
+      if(a.call&&bid){
+        const cnt=[...dice.values()].flat().filter(x=>x===bid.f).length;const truth=cnt>=bid.q;
+        const loser=truth?p:bid.by,winner=truth?bid.by:p;const amt=-addCoins(loser,-3);addCoins(winner,amt);
+        scene(`🎲 « MENTEUR ! » crie ${p.emoji} ${esc(p.name)}`,`<div class="bigline">Il y avait <span style="color:var(--gold)">${cnt}</span> dé${cnt>1?"s":""} « ${bid.f} » pour une enchère de ${bid.q}.</div>
+          <div class="res">${ps.map(q=>`<div><span>${q.emoji} ${esc(q.name)}</span><span class="dice">${dice.get(q.pid).map(x=>`<b class="${x===bid.f?"hit":""}">${x}</b>`).join("")}</span></div>`).join("")}</div>
+          <div class="bigline">${truth?`${esc(bid.by.name)} disait vrai !`:`${esc(bid.by.name)} mentait !`} ${esc(loser.name)} donne ${amt} pièce${amt>1?"s":""} à ${esc(winner.name)}.</div>`);
+        sDoom();say(truth?`${bid.by.name} disait vrai !`:`${bid.by.name} mentait !`);
+        priv(loser,`🎲 Tu perds ${amt} pièces au Menteur`);priv(winner,`🎲 Tu gagnes ${amt} pièces au Menteur`);
+        await sleep(10000);break;
+      }
+      let q=parseInt(a.q),f=parseInt(a.f);
+      if(!(q>=1&&f>=1&&f<=6)||(bid&&!(q>bid.q||(q===bid.q&&f>bid.f)))){q=bid?bid.q+(bid.f<6?0:1):1;f=bid?(bid.f<6?bid.f+1:bid.f):dice.get(p.pid)[0]}
+      if(q>total){q=total;f=6}
+      bid={q,f,by:p};tone(500+f*60,.1);i++;
+    }
+  }
+};
+function botLiar(p,my,bid,total){
+  const pp=PERSO[p.perso];const cnt=f=>my.filter(x=>x===f).length;const exp=f=>cnt(f)+(total-3)/6;
+  if(bid){if(bid.q>total||bid.q>exp(bid.f)+.6+pp.bluff*.8-Math.random()*.6)return{call:true}}
+  let best=1;for(let f=2;f<=6;f++)if(cnt(f)>cnt(best)||(cnt(f)===cnt(best)&&f>best))best=f;
+  if(Math.random()<pp.bluff*.3)best=R(1,6);
+  let q=bid?bid.q:Math.max(1,Math.floor(exp(best)-1));let f=best;
+  if(bid&&!(q>bid.q||(q===bid.q&&f>bid.f)))q=bid.q+1;
+  if(q>total)return{call:true};return{q,f};
+}
+RUN.nombre=async()=>{
+  for(let m=0;m<2;m++){
+    const ps=active();
+    scene(`🧠 Le Nombre du Diable · manche ${m+1}/2`,`<div style="text-align:center;font-size:110px">🧠</div><div class="bigline">Choisissez un nombre de 0 à 100. La cible : les 2/3 de la moyenne.</div>`);
+    const ans=await ask("num",ps,()=>({type:"number",prompt:"Ton nombre (0 à 100)",min:0,max:100,def:50}),40,
+      p=>{const c={calculateur:R(15,28),prudent:R(25,40),audacieux:R(5,20),bluffeur:R(30,60),chaotique:R(0,100),"traître":R(18,35)}[p.perso];return c},()=>50);
+    const vals=ps.map(p=>({p,v:clamp(parseInt(ans.get(p.pid))||0,0,100)}));
+    const avg=vals.reduce((s,x)=>s+x.v,0)/vals.length;const target=Math.round(avg*2/3*10)/10;
+    vals.forEach(x=>x.d=Math.abs(x.v-target));vals.sort((a,b)=>a.d-b.d);
+    const d0=vals[0].d,w1=vals.filter(x=>x.d===d0);const rest=vals.filter(x=>x.d!==d0);const w2=rest.length?rest.filter(x=>x.d===rest[0].d):[];
+    const far=vals[vals.length-1].d,lose=vals.filter(x=>x.d===far&&x.d!==d0);
+    w1.forEach(x=>addCoins(x.p,Math.floor(8/w1.length)||1));if(w1.length===1)w2.forEach(x=>addCoins(x.p,Math.floor(4/w2.length)||1));lose.forEach(x=>addCoins(x.p,-3));
+    scene(`🧠 Résultat · manche ${m+1}/2`,`<div class="bigline">Moyenne : ${Math.round(avg*10)/10} → cible : <span style="color:var(--gold)">${target}</span></div>
+      <div class="res">${vals.map(x=>`<div><span>${x.p.emoji} ${esc(x.p.name)} : <b>${x.v}</b></span><span class="${w1.includes(x)||(w1.length===1&&w2.includes(x))?"pos":lose.includes(x)?"neg":""}">${w1.includes(x)?"+"+(Math.floor(8/w1.length)||1):w1.length===1&&w2.includes(x)?"+"+(Math.floor(4/w2.length)||1):lose.includes(x)?"−3":""}</span></div>`).join("")}</div>`);
+    sCoin();await sleep(10000);
+  }
+};
+RUN.portes=async()=>{
+  for(let m=0;m<2;m++){
+    const pots=m?[8,16,32]:[6,12,24];const ps=active();
+    const doors=n=>`<div style="display:flex;gap:30px;justify-content:center">${pots.map((v,i)=>`<div class="door"><span>Porte ${i+1}</span><span class="pot">${v}</span>${n?`<span style="font-size:16px">${n[i]} joueur${n[i]>1?"s":""}</span>`:""}</div>`).join("")}</div>`;
+    scene(`🚪 Les Trois Portes · manche ${m+1}/2`,doors()+`<div class="bigline">Choisissez votre porte en secret. La cagnotte est partagée entre tous ceux qui la choisissent.</div>`);
+    const ans=await ask("door",ps,()=>({type:"choice",prompt:"Quelle porte ?",options:pots.map((v,i)=>({id:i,label:`🚪 Porte ${i+1} : ${v} pièces`}))}),35,
+      p=>{const r=Math.random(),k=PERSO[p.perso].risk;return r<.25?0:r<.25+.45*(1-k)?1:2},()=>R(0,2));
+    const by=[[],[],[]];ps.forEach(p=>by[clamp(parseInt(ans.get(p.pid))||0,0,2)].push(p));
+    by.forEach((arr,i)=>{const share=arr.length?Math.floor(pots[i]/arr.length):0;arr.forEach(p=>{addCoins(p,share);priv(p,`🚪 Porte ${i+1} : ${arr.length} joueur(s), tu gagnes ${share}`)})});
+    scene(`🚪 Résultat · manche ${m+1}/2`,doors(by.map(a=>a.length))+`<div class="res">${by.map((arr,i)=>`<div><span>Porte ${i+1}</span><span>${arr.length?arr.map(p=>p.emoji).join(" ")+` → +${Math.floor(pots[i]/arr.length)} chacun`:"personne"}</span></div>`).join("")}</div>`);
+    sCoin();await sleep(10000);
+  }
+};
+RUN.bombe=async()=>{
+  let inside=active();const gain=new Map(inside.map(p=>[p.pid,0]));const out=[];let t=0;
+  while(inside.length&&t<10){
+    t++;inside.forEach(p=>gain.set(p.pid,gain.get(p.pid)+t));const risk=Math.min(.95,.06+.07*(t-1));
+    const view=()=>`<div style="text-align:center;font-size:100px">💣</div><div class="bigline">Tour ${t} · gain de ceux qui restent : <span style="color:var(--gold)">${gain.get(inside[0].pid)} pièces</span></div>
+      <div class="rules" style="text-align:center">Risque d'explosion ce tour : <b>${Math.round(risk*100)} %</b></div><div class="meter"><i style="width:${risk*100}%"></i></div>
+      <div class="chips" style="margin-top:12px">${inside.map(p=>`<span class="chip">${p.emoji} ${esc(p.name)}</span>`).join("")}${out.map(p=>`<span class="chip ok">🚪 ${p.emoji} ${esc(p.name)} +${gain.get(p.pid)}</span>`).join("")}</div>`;
+    scene("💣 La Bombe",view());
+    const ans=await ask("bomb",inside,p=>({type:"choice",prompt:`Tes gains si tu sors maintenant : ${gain.get(p.pid)} pièces. Risque ce tour : ${Math.round(risk*100)} %`,options:[{id:"S",label:"😬 Je reste"},{id:"O",label:`🏃 Je sors avec ${gain.get(p.pid)}`,cls:"green"}]}),20,
+      p=>risk>PERSO[p.perso].risk*.55+Math.random()*.15?"O":"S",()=>"S");
+    const leaving=inside.filter(p=>ans.get(p.pid)==="O");
+    leaving.forEach(p=>{addCoins(p,gain.get(p.pid));out.push(p);priv(p,`🏃 Tu sors avec ${gain.get(p.pid)} pièces`)});
+    inside=inside.filter(p=>!leaving.includes(p));
+    if(!inside.length)break;
+    scene("💣 La Bombe",view()+`<div class="bigline">⏳ …</div>`);for(let k=0;k<5;k++){sTick();await sleep(500)}
+    if(Math.random()<risk){sBoom();say("Boum !");
+      inside.forEach(p=>{addCoins(p,-2);priv(p,"💥 BOUM ! Tu perds tes gains et 2 pièces")});
+      scene("💥 BOUM !",`<div style="text-align:center;font-size:140px">💥</div><div class="bigline">La bombe a explosé au tour ${t} !</div><div class="chips">${inside.map(p=>`<span class="chip" style="border-color:#ff2d3f">💀 ${p.emoji} ${esc(p.name)} −2</span>`).join("")}${out.map(p=>`<span class="chip ok">🚪 ${p.emoji} ${esc(p.name)} +${gain.get(p.pid)}</span>`).join("")}</div>`);
+      await sleep(9000);return}
+    tone(700,.2,.1);
+  }
+  inside.forEach(p=>{addCoins(p,gain.get(p.pid));out.push(p)});
+  scene("💣 La bombe n'a pas explosé…",`<div class="chips">${out.map(p=>`<span class="chip ok">🚪 ${p.emoji} ${esc(p.name)} +${gain.get(p.pid)}</span>`).join("")}</div>`);await sleep(8000);
+};
+RUN.traitre=async()=>{
+  const ps=active();const tr=rnd(ps);const target=Math.ceil(ps.length*1.5);
+  priv(tr,"🕵️ C'est TOI le traître ! Fais échouer le coffre commun sans te faire repérer.");
+  for(const p of ps)if(p!==tr)priv(p,"Tu es honnête. Aide le groupe à remplir le coffre… et trouve le traître.");
+  scene("🕵️ Le Traître",`<div style="text-align:center;font-size:110px">🧰</div><div class="bigline">Objectif du coffre commun : <span style="color:var(--gold)">${target} pièces</span></div><div class="rules" style="text-align:center">Chacun met en secret 0 à 3 pièces. Un traître se cache parmi vous…</div>`);
+  const ans=await ask("chest",ps,p=>({type:"number",prompt:p===tr?"🕵️ Tu es le TRAÎTRE. Combien mets-tu (pour donner le change) ?":"Combien mets-tu dans le coffre commun ?",min:0,max:Math.min(3,p.coins),def:0}),40,
+    p=>p===tr?R(0,1):clamp(Math.round(PERSO[p.perso].gen*3+Math.random()-.3),0,Math.min(3,p.coins)),()=>0);
+  let total=0;ps.forEach(p=>{const v=clamp(parseInt(ans.get(p.pid))||0,0,Math.min(3,p.coins));addCoins(p,-v);total+=v});
+  const ok=total>=target;let line;
+  if(ok){const honest=ps.filter(p=>p!==tr);const share=Math.floor(total*2/honest.length);honest.forEach(p=>addCoins(p,share));line=`✅ Objectif atteint (${total}/${target}) ! Le coffre est doublé : +${share} pour chaque honnête.`;sCoin()}
+  else{addCoins(tr,total);line=`❌ Objectif raté (${total}/${target})… Le traître empoche les ${total} pièces !`;sDoom()}
+  scene("🕵️ Le Traître : le coffre",`<div class="bigline">${line}</div><div class="rules" style="text-align:center">Maintenant, discutez… et votez pour démasquer le traître !</div>`);
+  await sleep(6000);
+  const vans=await ask("vote",ps,p=>({type:"choice",prompt:"Qui est le traître ?",options:ps.filter(q=>q!==p).map(q=>({id:q.pid,label:`${q.emoji} ${q.name}`}))}),60,
+    p=>{const others=ps.filter(q=>q!==p);if(p!==tr&&Math.random()<.3)return tr.pid;return rnd(others).pid},p=>rnd(ps.filter(q=>q!==p)).pid);
+  const cnt=new Map();vans.forEach(v=>cnt.set(v,(cnt.get(v)||0)+1));const max=Math.max(...cnt.values());const accused=[...cnt.entries()].filter(([k,v])=>v===max).map(([k])=>k);
+  const caught=accused.length===1&&accused[0]===tr.pid;
+  if(caught){addCoins(tr,-5);ps.forEach(p=>{if(p!==tr&&vans.get(p.pid)===tr.pid)addCoins(p,2)})}else addCoins(tr,4);
+  scene("🕵️ Le Traître : démasqué ?",`<div class="bigline">Le traître était… ${tr.emoji} <span style="color:#ff4757">${esc(tr.name)}</span> !</div>
+    <div class="res">${ps.map(p=>`<div><span>${p.emoji} ${esc(p.name)}</span><span>${cnt.get(p.pid)||0} vote${(cnt.get(p.pid)||0)>1?"s":""}</span></div>`).join("")}</div>
+    <div class="bigline">${caught?"🎯 Démasqué ! Le traître perd 5 pièces, ceux qui l'ont trouvé gagnent 2.":"😈 Le traître s'en sort et gagne 4 pièces."}</div>`);
+  caught?sCoin():sDoom();say(`Le traître était ${tr.name}.`);await sleep(11000);
+};
+const DILEMMES=[["Chat","Chien"],["Mer","Montagne"],["Pizza","Burger"],["Été","Hiver"],["Thé","Café"],["Lève-tôt","Couche-tard"],["Netflix","Cinéma"],["Sucré","Salé"],["Voler","Être invisible"],["Passé","Futur"],["Ville","Campagne"],["Pâtes","Riz"],["Guitare","Piano"],["Plage","Piscine"],["Chocolat noir","Chocolat au lait"],["Texto","Appel"],["Douche","Bain"],["Vampire","Loup-garou"],["Ketchup","Mayonnaise"],["Livre","Film"]];
+const PRIX=[["La hauteur de la tour Eiffel, antennes comprises (en mètres)",330],["Le nombre d'os dans le corps d'un adulte",206],["Le nombre de touches d'un piano classique",88],["L'année de la prise de la Bastille",1789],["La hauteur du mont Blanc (en mètres)",4806],["Le nombre de dents d'un adulte (dents de sagesse comprises)",32],["La longueur de la Seine (en km)",777],["Le nombre de cartes dans un jeu de tarot",78],["L'année de la première Coupe du monde de football",1930],["La profondeur de la fosse des Mariannes (en mètres)",10994],["La température d'ébullition de l'eau en degrés Fahrenheit",212],["La hauteur de la flèche de la cathédrale d'Amiens (en mètres)",112],["La distance moyenne Terre–Lune (en km)",384400],["L'année de la chute du mur de Berlin",1989],["Le nombre de cases d'une grille de sudoku",81],["Le nombre de départements français (outre-mer compris)",101],["La vitesse du son dans l'air (en km/h, environ)",1225],["Le nombre de cases d'un échiquier",64],["L'année du premier pas de l'homme sur la Lune",1969],["La durée d'une année sur Mars (en jours terrestres)",687],["Le nombre de pièces dans un Rubik's Cube 3×3 visibles (petits cubes)",26],["La température à la surface du Soleil (en °C, environ)",5500]];
+const MEM_POOL=["🍎","🔑","🐍","💀","🕯️","🎲","👑","🌙","🔥","🦇","🗡️","💎","🎃","🕷️","⚓","🍷"];
+EPS.push(
+ {id:"unique",name:"Le Plus Petit Unique",emoji:"🔢",rules:"Choisissez en secret un nombre entre 1 et 10. Le plus PETIT nombre choisi par UN SEUL joueur gagne 10 pièces. Si deux joueurs prennent le même nombre, ils s'annulent. Deux manches."},
+ {id:"minorite",name:"La Minorité",emoji:"⚖️",rules:"Le Diable pose une question à deux réponses. Seule la MINORITÉ est récompensée : +4 pour le camp le moins choisi, −1 pour la majorité. Égalité : +1 pour tout le monde. Trois questions."},
+ {id:"prix",name:"Le Juste Prix du Diable",emoji:"🎯",rules:"Une question, un nombre à estimer. Le plus proche gagne +6, le deuxième +3, le plus loin perd 2. Trois questions."},
+ {id:"ultimatum",name:"L'Ultimatum",emoji:"💸",rules:"Par duo, le Diable offre 10 pièces. Le premier propose un partage. Le second accepte… ou refuse, et alors personne n'a rien ! Deux manches, les rôles s'inversent."},
+ {id:"tribunal",name:"Le Tribunal",emoji:"⚖️",rules:"Discutez, accusez, défendez-vous… puis votez en secret contre un joueur. Le plus désigné perd 4 pièces, et chacun de ceux qui ont voté contre lui gagne 1 pièce. Choisissez bien votre camp."},
+ {id:"memoire",name:"La Mémoire du Diable",emoji:"🧿",rules:"Une suite de symboles apparaît sur la télé pendant quelques secondes… puis disparaît. Retrouvez le symbole demandé. Bonne réponse : +3, et +2 de plus pour le plus rapide. Trois manches."}
+);
+RUN.unique=async()=>{
+  for(let m=0;m<2;m++){
+    const ps=active();
+    scene(`🔢 Le Plus Petit Unique · manche ${m+1}/2`,`<div style="text-align:center;font-size:110px">🔢</div><div class="bigline">Un nombre de 1 à 10. Le plus petit nombre que PERSONNE d'autre n'a choisi gagne 10 pièces.</div>`);
+    const ans=await ask("uniq",ps,()=>({type:"number",prompt:"Ton nombre (1 à 10)",min:1,max:10,def:3}),35,
+      p=>({calculateur:R(2,5),prudent:R(3,7),audacieux:R(1,3),bluffeur:R(1,6),chaotique:R(1,10),"traître":R(2,6)}[p.perso]),()=>R(1,10));
+    const vals=ps.map(p=>({p,v:clamp(parseInt(ans.get(p.pid))||1,1,10)}));const cnt={};vals.forEach(x=>cnt[x.v]=(cnt[x.v]||0)+1);
+    const uniq=Object.keys(cnt).map(Number).filter(n=>cnt[n]===1).sort((a,b)=>a-b);const w=uniq.length?vals.find(x=>x.v===uniq[0]).p:null;
+    if(w){addCoins(w,10);sCoin();priv(w,"🔢 Ton nombre était le plus petit unique : +10 !")}else sDoom();
+    scene(`🔢 Résultat · manche ${m+1}/2`,`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${Array.from({length:10},(_,i)=>i+1).map(n=>`<div class="chip ${n===uniq[0]?"win":""}" style="flex-direction:column;border-radius:14px;min-width:80px;${cnt[n]>1?"opacity:.5":""}"><b style="font-family:Bungee;font-size:30px">${n}</b><span style="font-size:14px">${vals.filter(x=>x.v===n).map(x=>x.p.emoji).join("")||"·"}</span></div>`).join("")}</div>
+      <div class="bigline">${w?`${w.emoji} ${esc(w.name)} gagne avec le ${uniq[0]} : +10 !`:"Aucun nombre unique… personne ne gagne !"}</div>`);
+    await sleep(9000);
+  }
+};
+RUN.minorite=async()=>{
+  const qs=shuffle(DILEMMES).slice(0,3);
+  for(let m=0;m<3;m++){
+    const [A,B]=qs[m];const ps=active();
+    scene(`⚖️ La Minorité · question ${m+1}/3`,`<div class="bigline" style="font-size:44px;margin-top:30px">${esc(A)} <span style="color:#ff4757">ou</span> ${esc(B)} ?</div><div class="rules" style="text-align:center">Pensez à ce que les AUTRES vont choisir… seule la minorité gagne.</div>`);
+    const ans=await ask("mino",ps,()=>({type:"choice",prompt:`${A} ou ${B} ?`,note:"La minorité gagne +4, la majorité perd 1.",options:[{id:"A",label:A},{id:"B",label:B}]}),30,()=>Math.random()<.5?"A":"B",()=>Math.random()<.5?"A":"B");
+    const a=ps.filter(p=>ans.get(p.pid)==="A"),b=ps.filter(p=>ans.get(p.pid)!=="A");let msg;
+    if(a.length===b.length){ps.forEach(p=>addCoins(p,1));msg="Égalité parfaite ! +1 pour tout le monde."}
+    else{const [mi,ma,lab]=a.length<b.length?[a,b,A]:[b,a,B];mi.forEach(p=>addCoins(p,4));ma.forEach(p=>addCoins(p,-1));msg=`La minorité « ${esc(lab)} » gagne +4 !`;sCoin()}
+    scene(`⚖️ Résultat · question ${m+1}/3`,`<div class="res" style="grid-template-columns:1fr 1fr"><div style="flex-direction:column"><b>${esc(A)} (${a.length})</b><span>${a.map(p=>p.emoji+" "+esc(p.name)).join("<br>")||"personne"}</span></div><div style="flex-direction:column"><b>${esc(B)} (${b.length})</b><span>${b.map(p=>p.emoji+" "+esc(p.name)).join("<br>")||"personne"}</span></div></div><div class="bigline">${msg}</div>`);
+    await sleep(8000);
+  }
+};
+RUN.prix=async()=>{
+  const qs=shuffle(PRIX).slice(0,3);
+  for(let m=0;m<3;m++){
+    const [q,ansv]=qs[m];const ps=active();
+    scene(`🎯 Le Juste Prix du Diable · ${m+1}/3`,`<div class="bigline" style="font-size:38px;margin-top:30px">${esc(q)} ?</div>`);
+    const ans=await ask("prix",ps,()=>({type:"number",prompt:q+" ?",min:0,max:9999999,def:0,free:true}),40,
+      p=>{const k=p.perso==="calculateur"?.4:p.perso==="chaotique"?2:1;return /année/i.test(q)?ansv+Math.round((Math.random()*2-1)*30*k):Math.max(0,Math.round(ansv*Math.exp((Math.random()*2-1)*.4*k)))},()=>0);
+    const vals=ps.map(p=>({p,v:Math.max(0,parseInt(ans.get(p.pid))||0)}));vals.forEach(x=>x.d=Math.abs(x.v-ansv));vals.sort((a,b)=>a.d-b.d);
+    const d0=vals[0].d,w1=vals.filter(x=>x.d===d0),rest=vals.filter(x=>x.d!==d0),w2=rest.length?rest.filter(x=>x.d===rest[0].d):[],far=vals[vals.length-1].d,lose=vals.filter(x=>x.d===far&&x.d!==d0);
+    const g1=Math.max(1,Math.floor(6/w1.length)),g2=w2.length?Math.max(1,Math.floor(3/w2.length)):0;
+    w1.forEach(x=>addCoins(x.p,g1));if(w1.length===1)w2.forEach(x=>addCoins(x.p,g2));lose.forEach(x=>addCoins(x.p,-2));
+    const fmtN=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+    scene(`🎯 Réponse : ${fmtN(ansv)}`,`<div class="bigline">${esc(q)} : <span style="color:var(--gold)">${fmtN(ansv)}</span></div><div class="res">${vals.map(x=>`<div><span>${x.p.emoji} ${esc(x.p.name)} : <b>${fmtN(x.v)}</b></span><span class="${w1.includes(x)||(w1.length===1&&w2.includes(x))?"pos":lose.includes(x)?"neg":""}">${w1.includes(x)?"+"+g1:w1.length===1&&w2.includes(x)?"+"+g2:lose.includes(x)?"−2":""}</span></div>`).join("")}</div>`);
+    sCoin();await sleep(9000);
+  }
+};
+RUN.ultimatum=async()=>{
+  const ps0=shuffle(active());const pairs=[];const tmp=ps0.slice();while(tmp.length>=2)pairs.push([tmp.pop(),tmp.pop()]);const alone=tmp[0];
+  if(alone){addCoins(alone,2);priv(alone,"Tu es seul : le Diable t'offre 2 pièces.")}
+  for(let m=0;m<2;m++){
+    const roles=pairs.map(([a,b])=>m?[b,a]:[a,b]);
+    scene(`💸 L'Ultimatum · manche ${m+1}/2`,`<div class="rules">Le premier de chaque duo propose combien il donne sur 10 pièces. L'autre accepte ou refuse.</div><div class="res">${roles.map(([pr,re])=>`<div><span>💼 ${pr.emoji} ${esc(pr.name)}</span><span>→</span><span>${re.emoji} ${esc(re.name)}</span></div>`).join("")}</div>${alone?`<div class="mut" style="text-align:center">${alone.emoji} ${esc(alone.name)} est seul : +2.</div>`:""}`);
+    const prop=await ask("ulti1",roles.map(r=>r[0]),p=>{const re=roles.find(r=>r[0]===p)[1];return{type:"number",prompt:`Combien donnes-tu à ${re.emoji} ${re.name} sur 10 ?`,note:"Tu gardes le reste… s'il accepte.",min:0,max:10,def:5}},40,
+      p=>clamp(Math.round(2+PERSO[p.perso].gen*4+(Math.random()*2-1)),0,10),()=>5);
+    const offers=new Map(roles.map(([pr,re])=>[re.pid,{pr,n:clamp(parseInt(prop.get(pr.pid))||0,0,10)}]));
+    scene(`💸 L'Ultimatum · manche ${m+1}/2`,`<div class="bigline">Les offres sont faites… À vous d'accepter ou de refuser !</div>`);
+    const resp=await ask("ulti2",roles.map(r=>r[1]),p=>{const o=offers.get(p.pid);return{type:"choice",prompt:`${o.pr.emoji} ${o.pr.name} te propose ${o.n} pièce${o.n>1?"s":""} (il garde ${10-o.n})`,options:[{id:"Y",label:`✅ J'accepte (+${o.n})`,cls:"green"},{id:"N",label:"❌ Je refuse (personne n'a rien)",cls:"red"}]}},30,
+      p=>{const o=offers.get(p.pid);return o.n>=(1+Math.round((1-PERSO[p.perso].gen)*3+Math.random()*1.5))?"Y":"N"},()=>"Y");
+    const lines=roles.map(([pr,re])=>{const o=offers.get(re.pid);const ok=resp.get(re.pid)==="Y";if(ok){addCoins(pr,10-o.n);addCoins(re,o.n)}
+      return `<div><span>${pr.emoji} ${esc(pr.name)} offre <b>${o.n}</b></span><span>${ok?"✅":"❌"} ${re.emoji} ${esc(re.name)}</span></div>`});
+    scene(`💸 L'Ultimatum · résultats ${m+1}/2`,`<div class="res">${lines.join("")}</div><div class="mut" style="text-align:center">✅ accepté · ❌ refusé (personne n'a rien)</div>`);sCoin();
+    await sleep(9000);
+  }
+};
+RUN.tribunal=async()=>{
+  const ps=active();
+  scene("⚖️ Le Tribunal",`<div style="text-align:center;font-size:110px">⚖️</div><div class="bigline">Accusez, défendez-vous, négociez… puis votez en secret.</div><div class="rules" style="text-align:center">Le plus désigné perd 4 pièces. Chaque juge qui a voté contre lui gagne 1 pièce.</div>`);
+  const ans=await ask("trib",ps,p=>({type:"choice",prompt:"Contre qui votes-tu ?",options:ps.filter(q=>q!==p).map(q=>({id:q.pid,label:`${q.emoji} ${q.name}`}))}),75,
+    p=>{const o=ps.filter(q=>q!==p);const hum=o.filter(q=>!q.bot);return(hum.length&&Math.random()<.5?rnd(hum):rnd(o)).pid},p=>rnd(ps.filter(q=>q!==p)).pid);
+  const cnt=new Map();ans.forEach(v=>cnt.set(v,(cnt.get(v)||0)+1));const max=Math.max(...cnt.values());const cond=[...cnt.entries()].filter(([k,v])=>v===max).map(([k])=>H.players.get(k));
+  cond.forEach(c=>{addCoins(c,-4);priv(c,"⚖️ Le tribunal t'a condamné : −4")});
+  ps.forEach(p=>{if(cond.some(c=>c.pid===ans.get(p.pid)))addCoins(p,1)});
+  scene("⚖️ Le verdict",`<div class="res">${ps.slice().sort((a,b)=>(cnt.get(b.pid)||0)-(cnt.get(a.pid)||0)).map(p=>`<div><span>${p.emoji} ${esc(p.name)} → ${H.players.get(ans.get(p.pid)).emoji}</span><span>${cnt.get(p.pid)||0} voix</span></div>`).join("")}</div>
+    <div class="bigline">Condamné${cond.length>1?"s":""} : ${cond.map(c=>c.emoji+" "+esc(c.name)).join(", ")} (−4)</div>`);
+  sDoom();await sleep(11000);
+};
+RUN.memoire=async()=>{
+  for(let m=0;m<3;m++){
+    const ps=active();const n=5+m;const seq=shuffle(MEM_POOL).slice(0,n);const k=R(0,n-1);
+    scene(`🧿 La Mémoire du Diable · ${m+1}/3`,`<div class="bigline">Mémorisez bien…</div><div style="display:flex;gap:18px;justify-content:center;font-size:90px;margin:30px 0">${seq.map((e,i)=>`<div style="display:flex;flex-direction:column;align-items:center"><span>${e}</span><span style="font-size:22px;font-family:Bungee;color:#ff4757">${i+1}</span></div>`).join("")}</div>`);
+    tone(660,.2,.12);await sleep(4000+n*800);
+    const opts=shuffle([seq[k],...shuffle(MEM_POOL.filter(e=>e!==seq[k])).slice(0,3)]);
+    scene(`🧿 La Mémoire du Diable · ${m+1}/3`,`<div style="display:flex;gap:18px;justify-content:center;font-size:90px;margin:30px 0">${seq.map((e,i)=>`<div style="display:flex;flex-direction:column;align-items:center"><span>${i===k?"❓":"⬛"}</span><span style="font-size:22px;font-family:Bungee;color:#ff4757">${i+1}</span></div>`).join("")}</div><div class="bigline">Quel était le symbole n°${k+1} ?</div>`);
+    const ans=await ask("mem",ps,()=>({type:"choice",prompt:`Quel était le symbole n°${k+1} ?`,options:opts.map(e=>({id:e,label:e}))}),20,
+      p=>Math.random()<(p.perso==="calculateur"?.7:.5)?seq[k]:rnd(opts),()=>"");
+    const good=ps.filter(p=>ans.get(p.pid)===seq[k]);good.forEach(p=>addCoins(p,3));
+    const first=good.slice().sort((a,b)=>(ans.times.get(a.pid)||9e15)-(ans.times.get(b.pid)||9e15))[0];if(first)addCoins(first,2);
+    scene(`🧿 Réponse : ${seq[k]}`,`<div style="display:flex;gap:18px;justify-content:center;font-size:70px;margin:16px 0">${seq.map((e,i)=>`<span style="${i===k?"filter:drop-shadow(0 0 16px #ffcc4d)":"opacity:.4"}">${e}</span>`).join("")}</div>
+      <div class="bigline">${good.length?`Bonne réponse : ${good.map(p=>p.emoji+" "+esc(p.name)).join(", ")} (+3)`:"Personne n'a trouvé !"}</div>${first?`<div class="bigline" style="font-size:22px">⚡ Le plus rapide : ${first.emoji} ${esc(first.name)} (+2)</div>`:""}`);
+    good.length?sCoin():sDoom();await sleep(8000);
+  }
+};
+
+async function finale(){
+  H.ask=null;const rank=all().slice().sort((a,b)=>b.coins-a.coins);
+  scene("😈 Le verdict du Diable",`<div class="bigline">Les pièces vont enfin être révélées…</div>`);say("L'heure du verdict a sonné.");await sleep(4000);
+  for(let k=rank.length-1;k>=0;k--){H.reveal=rank.slice(k);scene("😈 Le verdict du Diable",`<div class="res" style="grid-template-columns:1fr;max-width:700px;margin:0 auto">${H.reveal.map((p,i)=>`<div style="font-size:${i===0&&k===0?28:20}px"><span>${k+i+1}. ${p.emoji} ${esc(p.name)}${p.bot?" 🤖":""}</span><span class="coins">${p.coins}</span></div>`).join("")}</div>`);sTick();await sleep(k===0?1200:900)}
+  H.phase="end";H.final=rank.map(p=>({name:p.name,emoji:p.emoji,coins:p.coins,bot:!!p.bot}));refresh();sCoin();sDoom();say(`${rank[0].name} remporte l'épreuve du Diable.`);
+}
+
+/* ----- affichage télé ----- */
+function viewFor(pl){
+  const v={t:"view",phase:H.phase,me:{pid:pl.pid,name:pl.name,emoji:pl.emoji,coins:pl.coins,prison:!!pl.prison,clues:pl.clues||[]},count:all().length,last:pl.last||"",title:H.scene&&H.scene.title,solved:H.solved};
+  const a=H.ask;if(a&&a.pending.has(pl.pid)){v.ask={id:a.id,...a.spec(pl),deadline:a.deadline-Date.now()}}else if(a&&a.answers.has(pl.pid))v.waiting=true;
+  if(H.bail&&!H.bail.paid&&H.bail.pid!==pl.pid&&pl.coins>=3){const pr=H.players.get(H.bail.pid);v.bail={name:pr.name}}
+  if(H.phase==="end")v.final=H.final;
+  return v;
+}
+function joinURL(){return location.origin+location.pathname+"?j="+H.code}
+function drawQR(){const box=$("#qr");if(!box||!H.peer||!H.peer.open)return;try{const q=qrcode(0,"M");q.addData(joinURL());q.make();box.innerHTML=q.createSvgTag({cellSize:6,margin:0})}catch(e){box.textContent=joinURL()}}
+function render(){
+  if(!H)return;const T=$("#tv");
+  const top=`<div class="top2"><div class="dv" style="font-size:32px">L'Épreuve du Diable</div><div style="display:flex;gap:10px;align-items:center">${H.phase==="game"?`<span class="pill">Épreuve ${Math.min(H.epIdx+1,H.plan.length)}/${H.plan.length}</span>`:""}<span class="pill">Code <b>${H.code}</b></span></div></div>`;
+  if(H.phase==="lobby"){
+    const hs=humans();
+    T.innerHTML=top+`<div class="lobby"><div class="card qrbox"><div id="qr"></div><div class="mut">Scannez pour jouer</div><div class="code">${H.code}</div>
+      <div class="plist">${hs.map(p=>`<div class="pchip ${p.online?"":"off"}"><span class="em">${p.emoji}</span>${esc(p.name)}</div>`).join("")||`<div class="mut">En attente des joueurs…</div>`}
+      ${BOTS.slice(0,H.nBots).map(([n,e])=>`<div class="pchip" style="opacity:.8"><span class="em">${e}</span>${esc(n)} 🤖</div>`).join("")}</div></div>
+      <div class="card settings"><h2 style="margin:0 0 8px">Réglages</h2>
+      <div class="botsel"><b style="font-size:18px">🤖 Bots :</b><div class="stepper" style="margin:0"><button id="bm">−</button><b>${H.nBots}</b><button id="bp">+</button></div><span class="mut">${H.nBots?"(0 = désactivés)":"désactivés"}</span></div>
+      <div class="sgrid" style="margin-top:12px"><label>Nombre d'épreuves<select id="sN">${[3,4,5,6,7,8,9,10,13].map(v=>`<option ${v==H.nEp?"selected":""}>${v}</option>`).join("")}</select></label>
+      <label class="tog"><input type="checkbox" id="sP" ${H.prison?"checked":""}>Prison</label><label class="tog"><input type="checkbox" id="sV" ${H.voice?"checked":""}>Voix du Diable</label></div>
+      <p style="margin:12px 0 6px;font-weight:700">Épreuves possibles (tirées au hasard) :</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${EPS.map(e=>`<label class="tog" style="padding:6px 10px"><input type="checkbox" data-ep="${e.id}" ${H.eps.includes(e.id)?"checked":""}>${e.emoji} ${esc(e.name)}</label>`).join("")}</div>
+      <p class="mut" style="margin-top:10px">Chaque bot a sa personnalité : calculateur, prudent, audacieux, bluffeur, traître ou chaotique.</p>
+      <div class="startbar"><button class="btn" id="bStart" ${hs.length+H.nBots>=2&&hs.length?"":"disabled"}>Entrer dans l'antre ▶</button></div></div></div>`;
+    drawQR();
+    $("#bm").onclick=()=>{H.nBots=Math.max(0,H.nBots-1);saveSettings();render()};$("#bp").onclick=()=>{H.nBots=Math.min(12,H.nBots+1);saveSettings();render()};
+    $("#sN").onchange=e=>{H.nEp=+e.target.value;saveSettings()};$("#sP").onchange=e=>{H.prison=e.target.checked;saveSettings()};$("#sV").onchange=e=>{H.voice=e.target.checked;saveSettings()};
+    document.querySelectorAll("[data-ep]").forEach(c=>c.onchange=()=>{H.eps=[...document.querySelectorAll("[data-ep]:checked")].map(x=>x.dataset.ep);if(!H.eps.length){H.eps=[c.dataset.ep];c.checked=true}saveSettings()});
+    $("#bStart").onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}startGame()};return;
+  }
+  if(H.phase==="game"){
+    const s=H.scene||{title:"",body:""};const a=H.ask;
+    const waitChips=a?`<div class="chips" style="margin-top:auto">${all().filter(p=>a.pending.has(p.pid)||a.answers.has(p.pid)).map(p=>`<span class="chip ${a.answers.has(p.pid)?"ok":""} ${p.bot?"bot":""}">${a.answers.has(p.pid)?"✓":"…"} ${p.emoji} ${esc(p.name)}</span>`).join("")}<span class="tmr">⏱ <span id="tmr"></span></span></div>`:
+      `<div class="chips" style="margin-top:auto">${all().map(p=>`<span class="chip ${p.prison?"pr":""} ${p.bot?"bot":""}">${p.prison?"⛓️":""}${p.emoji} ${esc(p.name)}</span>`).join("")}</div>`;
+    T.innerHTML=top+`<div class="stage"><h2 class="etitle">${esc(s.title)}</h2>${s.body}${s.intro?`<div style="text-align:center"><button class="btn ghost" id="bGo">C'est parti ▶</button></div>`:""}${waitChips}
+      <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" id="bQuit" style="padding:6px 12px;font-size:14px">Arrêter la partie</button></div></div>`;
+    const bq=$("#bQuit");if(bq)bq.onclick=()=>{if(confirm("Arrêter la partie et revenir à l'accueil ?")){H.gen++;H.ask=null;H.phase="lobby";refresh()}};
+    const bg=$("#bGo");if(bg)bg.onclick=()=>{H.skip&&H.skip()};
+    return;
+  }
+  if(H.phase==="end"){
+    const f=H.final;
+    T.innerHTML=top+`<div class="stage" style="align-items:center;text-align:center"><div style="font-size:100px">👑</div><h2 class="dv" style="font-size:60px;margin:0">${esc(f[0].emoji+" "+f[0].name)}</h2><div class="bigline">remporte l'Épreuve du Diable avec ${f[0].coins} pièces !</div>
+      <div class="res" style="grid-template-columns:1fr;max-width:640px;width:100%">${f.map((p,i)=>`<div><span>${["🥇","🥈","🥉"][i]||(i+1)+"."} ${p.emoji} ${esc(p.name)}${p.bot?" 🤖":""}</span><span class="coins" style="font-size:22px">${p.coins}</span></div>`).join("")}</div>
+      ${H.secret?`<div class="mut" style="font-size:18px">😈 Le Secret du Diable était : <b>${H.secret.a[0]}</b>${H.solved?` (trouvé par ${esc(H.solved)})`:" (personne ne l'a trouvé)"}</div>`:""}
+      <button class="btn" id="bAgain">Nouvelle partie</button></div>`;
+    $("#bAgain").onclick=()=>{H.phase="lobby";refresh()};
+  }
+}
+/* bouton « C'est parti » : raccourcit la présentation */
+const _sleep=sleep;
+sleep=function(ms){if(H&&H.scene&&H.scene.intro){const g=H.gen;return new Promise((res,rej)=>{const t=setTimeout(()=>{H.skip=null;g===H.gen?res():rej(new Abort())},ms/FAST);H.skip=()=>{clearTimeout(t);H.skip=null;g===H.gen?res():rej(new Abort())}})}return _sleep(ms)};
+
+/* =========================================================
+   TÉLÉPHONE
+   ========================================================= */
+let P=null;
+function phoneStart(code){
+  $("#home").classList.add("hidden");$("#ph").classList.remove("hidden");document.body.classList.add("isphone");
+  P={code:code.toUpperCase(),pid:LS.get("pid",null),name:LS.get("name",""),emoji:LS.get("emoji",rnd(EMOJIS)),conn:null,peer:null,v:null,tInt:null,deadline:0,lq:{q:1,f:0},num:null};
+  phJoin();
+}
+function phJoin(msg){
+  $("#ph").innerHTML=`<h1 class="dv" style="font-size:36px;text-align:center;margin:10px 0">L'Épreuve du Diable</h1><div class="card"><div class="field"><label>Ton prénom</label><input id="pName" maxlength="12" value="${esc(P.name)}"></div>
+   <label class="mut" style="font-weight:600">Ton avatar</label><div class="emos">${EMOJIS.map(e=>`<button class="${e===P.emoji?"on":""}" data-e="${e}">${e}</button>`).join("")}</div>
+   <button class="btn" id="pGo" style="width:100%;margin-top:8px">Entrer (${esc(P.code)})</button>${msg?`<p style="color:var(--r);font-weight:600">${esc(msg)}</p>`:""}</div>`;
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{P.emoji=b.dataset.e;document.querySelectorAll("[data-e]").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#pGo").onclick=()=>{const n=$("#pName").value.trim();if(!n)return;P.name=n;LS.set("name",n);LS.set("emoji",P.emoji);phConnect()};
+}
+function phWait(t){$("#ph").innerHTML=`<div class="center"><div class="big">${P.emoji}</div><h2>${esc(t)}</h2></div>`}
+function phConnect(){
+  phWait("Connexion…");
+  if(!P.peer||P.peer.destroyed){P.peer=new Peer();P.peer.on("error",e=>{if(e&&e.type==="peer-unavailable")phJoin("Partie introuvable. Vérifie le code.")});P.peer.on("disconnected",()=>{try{P.peer.reconnect()}catch(e){}})}
+  const go=()=>{const c=P.peer.connect(PREFIX+P.code,{reliable:true});P.conn=c;c.on("open",()=>c.send({t:"hello",pid:P.pid,name:P.name,emoji:P.emoji}));c.on("data",phMsg);
+    c.on("close",()=>{phWait("Connexion perdue… on réessaie");setTimeout(phConnect,2000)})};
+  P.peer.open?go():P.peer.on("open",go);
+}
+function psend(o){try{P.conn.send(o)}catch(e){}}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function phMsg(d){
+  if(d.t==="full"){phJoin("La partie est complète.");return}
+  if(d.t==="welcome"){P.pid=d.pid;LS.set("pid",d.pid);return}
+  if(d.t==="note"){toast(d.msg,4200);vib(80);return}
+  if(d.t==="view"){const old=P.v;P.v=d;P.deadline=d.ask?performance.now()+d.ask.deadline:0;if(d.ask&&!(old&&old.ask&&old.ask.id===d.ask.id))vib([60,40,60]);phRender(old)}
+}
+function phTimer(){const el=$("#ptm");if(!el)return;el.textContent=P.deadline?Math.max(0,Math.ceil((P.deadline-performance.now())*FAST/1000))+" s":""}
+function phRender(old){
+  const v=P.v,R2=$("#ph");
+  // ne pas reconstruire un écran de décision déjà affiché (pour ne pas perdre une saisie)
+  if(old&&old.ask&&v.ask&&old.ask.id===v.ask.id&&$("#askbox")){const c=$("#pc");if(c)c.textContent=v.me.coins;return}
+  clearInterval(P.tInt);
+  const head=`<div class="phhead"><div class="L" style="font-size:34px">${v.me.emoji}</div><div class="mid"><b>${esc(v.me.name)}</b><div class="mut" style="font-size:13px">${esc(v.title||"")}</div></div><div style="text-align:right"><div class="coins" id="pc">${v.me.coins}</div><div class="mut" style="font-size:12px">pièces</div></div></div>`;
+  const secret=v.phase==="game"?`<details style="margin-top:14px;background:#1a0a0e;border-radius:12px;padding:10px 12px"><summary style="font-weight:700;cursor:pointer">😈 Le Secret du Diable (${v.me.clues.length} indice${v.me.clues.length>1?"s":""})</summary>
+    ${v.me.clues.map(c=>`<div class="clue">« ${esc(c)} »</div>`).join("")}
+    ${v.solved?`<p class="mut">Déjà trouvé par ${esc(v.solved)}.</p>`:`<div style="display:flex;gap:8px;margin-top:8px"><input id="secIn" placeholder="Le mot secret" autocomplete="off" style="flex:1"><button class="btn" id="secGo" style="padding:10px 14px">−1 💰</button></div>`}</details>`:"";
+  let body="";
+  if(v.phase==="lobby")body=`<div class="center"><div class="big">${v.me.emoji}</div><h2>Tu es dans l'antre, ${esc(v.me.name)}.</h2><p class="mut">${v.count} joueur${v.count>1?"s":""} (bots compris). Regarde la télé.</p></div>`;
+  else if(v.phase==="end"){const f=v.final;const myR=f.findIndex(p=>p.name===v.me.name&&p.emoji===v.me.emoji);
+    body=`<div class="center"><div class="big">${myR===0?"👑":"😈"}</div><h2>${myR===0?"Tu as vaincu le Diable !":`Tu termines ${myR+1}e`}</h2><p class="coins">${v.me.coins} pièces</p></div>`}
+  else if(v.ask){const a=v.ask;
+    body=`<div id="askbox" class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">${esc(a.prompt)}</b><span class="tmr" id="ptm" style="font-size:20px"></span></div>${a.note?`<p class="mut" style="margin:6px 0 0">${esc(a.note)}</p>`:""}`;
+    if(a.type==="choice")body+=`<div class="opt">${a.options.map(o=>`<button class="btn ${o.cls==="green"?"green":o.cls==="red"?"":"ghost"}" ${o.cls==="red"?'style="background:#c0182a"':""} data-o="${esc(o.id)}">${esc(o.label)}</button>`).join("")}</div>`;
+    if(a.type==="number"&&a.free){body+=`<input id="nf" type="number" inputmode="numeric" placeholder="Ton estimation" style="font-size:26px;text-align:center;margin-top:12px"><button class="btn green" id="nfGo" style="width:100%;margin-top:10px">Valider</button>`}
+    else if(a.type==="number"){P.num=a.def??a.min;body+=`<div class="stepper"><button data-s="-5">−5</button><button data-s="-1">−</button><b id="nv">${P.num}</b><button data-s="1">+</button><button data-s="5">+5</button></div>
+      <input type="range" id="nr" min="${a.min}" max="${a.max}" value="${P.num}" style="width:100%;margin-top:10px"><div class="mut" style="text-align:center">entre ${a.min} et ${a.max}</div><button class="btn green" id="nGo" style="width:100%;margin-top:10px">Valider</button>`}
+    if(a.type==="liar"){const b=a.bid;P.lq={q:b?b.q:1,f:b?b.f:0};
+      body+=`<p style="margin:8px 0">Tes dés : <span class="dice">${a.dice.map(x=>`<b>${x}</b>`).join("")}</span> · ${a.total} dés en jeu</p>
+        <p style="margin:6px 0">${b?`Enchère actuelle : <b>au moins ${b.q} « ${b.f} »</b> (${esc(b.by)})`:"Tu ouvres les enchères."}</p>
+        <div class="stepper"><button id="lqm">−</button><b id="lqv">${P.lq.q}</b><button id="lqp">+</button></div><div class="mut" style="text-align:center">dés de valeur…</div>
+        <div class="facepick">${[1,2,3,4,5,6].map(f=>`<button data-f="${f}">${f}</button>`).join("")}</div>
+        <button class="btn green" id="lGo" style="width:100%;margin-top:10px" disabled>Annoncer</button>${b?`<button class="btn" id="lCall" style="width:100%;margin-top:8px;background:#c0182a">🤥 MENTEUR !</button>`:""}`}
+    body+=`</div>`;
+  }
+  else if(v.me.prison)body=`<div class="center"><div class="big">⛓️</div><h2>Tu es en prison</h2><p class="mut">Tu ne joues pas cette épreuve. Patience…</p></div>`;
+  else if(v.waiting)body=`<div class="center"><div class="big">✅</div><h2>Choix envoyé</h2><p class="mut">On attend les autres… regarde la télé.</p></div>`;
+  else body=`<div class="center"><div class="big">📺</div><h2>Regarde la télé</h2>${v.last?`<p class="mut">${esc(v.last)}</p>`:""}</div>`;
+  const bail=v.bail?`<div class="card" style="margin-top:10px;text-align:center"><p style="margin:0 0 8px"><b>${esc(v.bail.name)}</b> va en prison.</p><button class="btn" id="bailB" style="width:100%">🔓 Payer sa caution (3 pièces)</button></div>`:"";
+  const dOpen=!!(document.querySelector('#ph details')&&document.querySelector('#ph details').open),sv=$('#secIn')?$('#secIn').value:'';
+  R2.innerHTML=head+body+bail+secret;
+  {const d=document.querySelector('#ph details');if(d&&dOpen)d.open=true;const si=$('#secIn');if(si&&sv)si.value=sv}
+  document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const o=v.ask.options.find(x=>String(x.id)===b.dataset.o);psend({t:"ans",id:v.ask.id,v:o.id});document.querySelectorAll("[data-o]").forEach(x=>x.disabled=true)});
+  if(v.ask&&v.ask.type==="number"&&v.ask.free){const a=v.ask,i=$("#nf");i.focus();const go=()=>{const n=parseInt(i.value);if(isNaN(n))return;psend({t:"ans",id:a.id,v:clamp(n,a.min,a.max)});$("#nfGo").disabled=true};$("#nfGo").onclick=go;i.onkeydown=e=>{if(e.key==="Enter")go()}}
+  else if(v.ask&&v.ask.type==="number"){const a=v.ask;const set=n=>{P.num=clamp(n,a.min,a.max);$("#nv").textContent=P.num;$("#nr").value=P.num};
+    document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>set(P.num+ +b.dataset.s));$("#nr").oninput=e=>set(+e.target.value);$("#nGo").onclick=()=>{psend({t:"ans",id:a.id,v:P.num});$("#nGo").disabled=true}}
+  if(v.ask&&v.ask.type==="liar"){const a=v.ask,b=a.bid;
+    const valid=()=>P.lq.f>=1&&(!b||P.lq.q>b.q||(P.lq.q===b.q&&P.lq.f>b.f));
+    const upd=()=>{$("#lqv").textContent=P.lq.q;document.querySelectorAll("[data-f]").forEach(x=>{const f=+x.dataset.f;x.classList.toggle("sel",f===P.lq.f);x.disabled=!!b&&P.lq.q===b.q&&f<=b.f});$("#lGo").disabled=!valid();$("#lGo").textContent=valid()?`Annoncer : au moins ${P.lq.q} « ${P.lq.f} »`:"Choisis une valeur"};
+    $("#lqm").onclick=()=>{P.lq.q=Math.max(b?b.q:1,P.lq.q-1);upd()};$("#lqp").onclick=()=>{P.lq.q=Math.min(a.total,P.lq.q+1);upd()};
+    document.querySelectorAll("[data-f]").forEach(x=>x.onclick=()=>{P.lq.f=+x.dataset.f;upd()});
+    $("#lGo").onclick=()=>{if(valid())psend({t:"ans",id:a.id,v:{q:P.lq.q,f:P.lq.f}})};const lc=$("#lCall");if(lc)lc.onclick=()=>psend({t:"ans",id:a.id,v:{call:true}});upd()}
+  const bb=$("#bailB");if(bb)bb.onclick=()=>{psend({t:"bail"});bb.disabled=true};
+  const sg=$("#secGo");if(sg){const si=$("#secIn");sg.onclick=()=>{if(si.value.trim()&&confirm("Tenter ce mot ? (1 pièce)"))psend({t:"secret",v:si.value});si.value=""}}
+  P.tInt=setInterval(phTimer,250);phTimer();
+}
+
+/* ---------- démarrage ---------- */
+const qs=new URLSearchParams(location.search);
+if(qs.get("j"))phoneStart(qs.get("j"));else if(qs.get("host")!==null)hostStart();
+else{$("#home").classList.remove("hidden");$("#goHost").onclick=hostStart;$("#goJoin").onclick=()=>{$("#joinBox").classList.remove("hidden");$("#codeIn").focus()};$("#codeGo").onclick=()=>{const c=$("#codeIn").value.trim();if(c.length>=4)location.search="?j="+c.toUpperCase()}}
+window.addEventListener("beforeunload",e=>{if(H&&H.phase==="game"){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
