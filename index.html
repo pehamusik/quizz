@@ -81,11 +81,13 @@ input[type=text],input[type=number],input:not([type]),select,textarea{background
 .panel{background:rgba(37,28,82,.85);border:2px solid var(--line);border-radius:24px;padding:clamp(14px,1.8vw,28px)}
 .tvbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .tvbar .sp{flex:1}
+.pauseov{position:fixed;inset:0;z-index:9999;background:rgba(10,6,30,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:Bungee,sans-serif;color:var(--gold);font-size:clamp(34px,9vw,110px);text-align:center;padding:20px}.pauseov small{font-family:system-ui,sans-serif;font-size:clamp(15px,2.2vw,24px);color:#d8d3f0}.pauseov .btn{font-size:clamp(16px,2.4vw,26px)}
+body.paused *{animation-play-state:paused!important}
 </style>
 <section id="tv" class="hidden">
   <div class="tvtop"><span class="logo">Quiz Plateau</span><span class="tag" id="tvRound">Salle d'attente</span><span class="tag" id="tvProg"></span><span class="sp"></span><span class="tag" id="tvCode"></span></div>
   <div class="stage" id="stage"></div>
-  <div class="tvbar"><span class="mut" id="tvHint">Espace ou Entrée = suivant</span><span class="sp"></span><label class="mut"><input type="checkbox" id="autoAdv"> Enchaînement auto</label><button class="ghost" id="skipBtn">Passer</button><button class="btn" id="nextBtn">Suivant ▶</button></div>
+  <div class="tvbar"><span class="mut" id="tvHint">Espace ou Entrée = suivant</span><span class="sp"></span><label class="mut"><input type="checkbox" id="autoAdv"> Enchaînement auto</label><button class="ghost" id="pauseBtn">⏸ Pause</button><button class="ghost" id="skipBtn">Passer</button><button class="btn" id="nextBtn">Suivant ▶</button></div>
 </section>
 
 <!-- Lobby -->
@@ -2539,6 +2541,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
+function pauseOv(on,txt,btn){let o=document.getElementById('pauseOv');if(on&&!o){o=document.createElement('div');o.id='pauseOv';o.className='pauseov';o.innerHTML='⏸ Pause<small>'+txt+'</small>'+(btn?'<button class="btn" id="pauseGo">▶ Reprendre</button>':'');document.body.appendChild(o);if(btn)o.querySelector('#pauseGo').onclick=btn}if(!on&&o)o.remove();document.body.classList.toggle('paused',!!on)}
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\b(le|la|les|l|un|une|des|du|de|d)\b/g,' ').replace(/\s+/g,' ').trim();
 const lev=(a,b)=>{const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]==b[j-1]?0:1));p=c}return p[n]};
@@ -2711,7 +2714,7 @@ function startHost(){
   $('#tv').classList.remove('hidden');
   const stage=$('#stage');
   const P=new Map();               // pid -> joueur
-  const S={sc:'first',finalX2:true,boost:true,phase:'lobby',teamMode:false,jokers:true,rounds:[],ri:0,qi:0,Q:null,timer:null,auto:false};
+  const S={sc:'first',finalX2:true,boost:true,phase:'lobby',teamMode:false,jokers:true,rounds:[],ri:0,qi:0,Q:null,timer:null,auto:false,paused:false,pq:[]};
   let code='',peer=null,joinURL='';
   const cfg=LS.get('qp_cfg',{});
   if(cfg.sc)S.sc=cfg.sc;if(cfg.finalX2!=null)S.finalX2=cfg.finalX2;if(cfg.boost!=null)S.boost=cfg.boost;
@@ -2719,7 +2722,7 @@ function startHost(){
   const hasTTS='speechSynthesis' in window;
   const frVoices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>(/natural|online|google/i.test(b.name)?1:0)-(/natural|online|google/i.test(a.name)?1:0))}catch(e){return[]}};
   const noEmo=t=>String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
-  function speak(text,cb){let done=false,t=null;const fin=()=>{if(done)return;done=true;clearTimeout(t);cb&&cb()};
+  function speak(text,cb){let done=false,t=null;const fin=()=>{if(done)return;if(S.paused){clearTimeout(t);if(!S.pq.includes(fin))S.pq.push(fin);return}done=true;clearTimeout(t);cb&&cb()};
     if(!V.on||!hasTTS||!text){fin();return}
     try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(noEmo(text));u.lang='fr-FR';const vs=frVoices();const v=vs.find(x=>x.name===V.name)||vs[0];if(v)u.voice=v;u.rate=1.03;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin();return}
     t=setTimeout(fin,Math.max(3000,text.length*85+1500));}
@@ -2774,6 +2777,7 @@ function startHost(){
     }
     const p=[...P.values()].find(x=>x.conn===conn);if(!p)return;
     const Q=S.Q;
+    if(S.paused)return;
     if(m.t==='team'&&S.phase==='lobby'){if(m.team>=0&&m.team<4)p.team=m.team;render();push(p);return}
     if(!Q||m.qid!==Q.qid)return;
     if(m.t==='joker'&&S.phase==='q'&&S.jokers&&!Q.ans.has(p.pid)&&p.jok[m.j]&&(JOK_OK[Q.mode]||[]).includes(m.j)&&!Q.jk.has(p.pid)){
@@ -2829,7 +2833,7 @@ function startHost(){
     if(S.teamMode)o.tm=TEAMS.map((x,i)=>{const m=players().filter(p=>p.team===i);return{n:x.n,c:x.c,m:m.length,s:m.length?Math.round(m.reduce((a,p)=>a+p.score,0)/m.length):0}}).filter(x=>x.m).sort((a,b)=>b.s-a.s);return o}
   function rankOf(p){const arr=players().sort((a,b)=>b.score-a.score);return arr.findIndex(x=>x===p)+1}
   function stateFor(p){
-    const base={t:'st',score:p.score,name:p.name,col:p.col,team:p.team,teamMode:S.teamMode};
+    const base={t:'st',paused:!!S.paused,score:p.score,name:p.name,col:p.col,team:p.team,teamMode:S.teamMode};
     const Q=S.Q;
     switch(S.phase){
       case 'lobby':return{...base,v:'lobby'};
@@ -2949,6 +2953,7 @@ function startHost(){
   /* ----- déroulé ----- */
   function setPhase(ph){S.phase=ph;if(ph==='q'&&S.Q&&!S.Q.shownAt)S.Q.shownAt=Date.now();if(['intro','board','end','lobby'].includes(ph))stopMusic();clearInterval(S.timer);render();pushAll();sayPhase(ph);if(S.auto&&['reveal','intro','board'].includes(ph)){S.autoT=setTimeout(next,ph==='reveal'?7000:ph==='intro'?6000:8000)}}
   function next(){
+    if(S.paused){togglePause();return}
     clearTimeout(S.autoT);
     if(AC&&AC.state==='suspended')AC.resume();
     switch(S.phase){
@@ -3050,6 +3055,7 @@ function startHost(){
     if(S.phase==='bvote'&&el.every(p=>Q.votes.has(p.pid)))setTimeout(()=>{if(S.phase==='bvote'&&S.Q===Q)endPhase()},600);
   }
   function endPhase(){
+    if(S.paused)return;
     clearInterval(S.timer);hush();const Q=S.Q;
     if(S.phase==='bwrite'){
       const opts=[{t:Q.d.a,pid:null,truth:true},...[...Q.lies].map(([pid,t])=>({t,pid}))];
@@ -3157,7 +3163,26 @@ function startHost(){
     $('#tvProg').classList.toggle('hidden',!$('#tvProg').textContent);
     $('#nextBtn').textContent=S.phase==='lobby'?'Lancer la partie ▶':S.phase==='end'?'Nouvelle partie':S.phase==='bacval'?'Valider les mots ✔':['q','bwrite','bvote','bet','bshow','mshow'].includes(S.phase)?'Stop ⏹':'Suivant ▶';
     $('#skipBtn').classList.toggle('hidden',S.phase==='lobby'||S.phase==='end');
+    $('#pauseBtn').classList.toggle('hidden',S.phase==='lobby'||S.phase==='end');
     ({lobby:vLobby,intro:vIntro,q:vQ,bwrite:vBwrite,bvote:vBvote,reveal:vReveal,board:vBoard,end:vEnd,bet:vBet,bshow:vBshow,bacval:vBacval,mshow:vMshow,load:vLoad})[S.phase]();
+  }
+  function togglePause(){
+    if(!S.paused&&['lobby','end'].includes(S.phase))return;
+    const Q=S.Q;
+    if(!S.paused){S.paused=true;S.pausedAt=Date.now();clearInterval(S.timer);clearTimeout(S.autoT);clearTimeout(S.mT);clearTimeout(S.bT);hush();S.musWas=!AUD.paused;stopMusic();SFX.tick&&SFX.tick()}
+    else{const dt=Date.now()-S.pausedAt;S.paused=false;
+      if(Q){if(Q.start)Q.start+=dt;if(Q.shownAt)Q.shownAt+=dt;if(Q.blk)for(const b of Q.blk.values())b.until+=dt}
+      if(S.musWas){try{AUD.play().catch(()=>{})}catch(e){}}
+      const pq=S.pq.splice(0);pq.forEach(f=>{try{f()}catch(e){}});
+      if(Q&&['q','bwrite','bvote','bet'].includes(S.phase)&&!Q.reading)startClock();
+      if(Q&&S.phase==='mshow')S.mT=setTimeout(()=>{if(S.Q===Q&&S.phase==='mshow')launchQ(Q)},3000);
+      if(Q&&S.phase==='bshow'&&!pq.length)S.bT=setTimeout(()=>{if(S.Q===Q&&S.phase==='bshow')showBurger(Q)},800);
+      if(S.auto&&['reveal','intro','board'].includes(S.phase))S.autoT=setTimeout(next,5000);
+    }
+    $('#pauseBtn').textContent=S.paused?'▶ Reprendre':'⏸ Pause';
+    pauseOv(S.paused,'Appuie sur P, Espace ou le bouton pour reprendre',S.paused?togglePause:null);
+    pushAll();
+    if(!S.paused&&Q&&['q','bet','bwrite','bvote'].includes(S.phase))checkAllIn();
   }
   function flash(t){const h=$('#tvHint');h.textContent=t;h.style.color='var(--gold)';S.flashT=setTimeout(()=>{h.textContent='Espace ou Entrée = suivant';h.style.color=''},3500)}
 
@@ -3387,9 +3412,10 @@ function startHost(){
 
   /* ----- contrôles ----- */
   $('#nextBtn').onclick=next;
-  $('#skipBtn').onclick=()=>{clearInterval(S.timer);clearTimeout(S.autoT);if(['q','bwrite','bvote','reveal'].includes(S.phase)){const r=S.rounds[S.ri];S.qi=r.items.length;S.phase='reveal';next()}else next()};
+  $('#pauseBtn').onclick=()=>togglePause();
+  $('#skipBtn').onclick=()=>{if(S.paused)togglePause();clearInterval(S.timer);clearTimeout(S.autoT);if(['q','bwrite','bvote','reveal'].includes(S.phase)){const r=S.rounds[S.ri];S.qi=r.items.length;S.phase='reveal';next()}else next()};
   $('#autoAdv').onchange=e=>{S.auto=e.target.checked};
-  document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select,button'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();next()}});
+  document.addEventListener('keydown',e=>{if((e.key==='p'||e.key==='P')&&!e.target.matches('input,textarea,select')){e.preventDefault();togglePause();return}if(e.target.matches('input,textarea,select,button'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();next()}else if(e.key==='p'||e.key==='P'){e.preventDefault();togglePause()}});
   window.__host={S,P,next,BANK};
   render();
 }
@@ -3437,7 +3463,7 @@ function startPlayer(code){
     if(!m||typeof m!=='object')return;
     if(m.t==='hello'){teamMode=m.teamMode;teams=m.teams||TEAMS;myCol=m.col||myCol;return}
     if(m.t==='toast'){const t=$('#toast');if(t){t.textContent=m.msg;t.classList.remove('hidden')}vib(80);return}
-    if(m.t==='st'){if(m.qid&&m.v){const k=m.qid+'|'+m.v;if(!seenAt[k])seenAt[k]=performance.now()}const prev=st;st=m;teamMode=m.teamMode;myCol=m.col||myCol;head();
+    if(m.t==='st'){if(m.qid&&m.v){const k=m.qid+'|'+m.v;if(!seenAt[k])seenAt[k]=performance.now()}const prev=st;st=m;teamMode=m.teamMode;myCol=m.col||myCol;head();pauseOv(m.paused,'La partie reprend bientôt…');if(m.paused)return;
       if(prev&&prev.v===m.v&&prev.qid===m.qid&&['num','text','lie','order','clue','bac','sprint','multi','blind','fam','ttmc','map','flag','calc'].includes(m.v)&&prev.lv===m.lv&&prev.stopped===m.stopped&&JSON.stringify(prev.tries)===JSON.stringify(m.tries)&&!m.done&&!m.picked&&m.picked!==0&&!m.blk&&!prev.blk&&prev.reading===m.reading){updClock();updJok();updClues();return}
       view()}
   }
