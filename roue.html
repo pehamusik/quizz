@@ -344,6 +344,7 @@ function onMsg(conn,d){
   }
   const pl=[...H.players.values()].find(p=>p.conn===conn);if(!pl)return;
   const a=d.t;
+  if(a==="nextRound"){if(H.phase==="roundEnd"){H.msg="";startBuzz()}return}
   if(H.phase==="buzz"){if(a==="buzz")onBuzz(pl);if(a==="banswer")onBuzzAnswer(pl,d.v);if(a==="oral"&&H.bz&&H.bz.who===pl.pid)startOral("buzz",pl);return}
   if(H.phase==="round"&&pl.pid===H.turn){
     if(a==="spin"&&H.sub==="choose"&&consLeft())spin();
@@ -724,7 +725,8 @@ function phRender(old){
   if(v.phase==="roundEnd"||v.phase==="end"){
     const ps=v.scores.slice().sort((a,b)=>b.total-a.total);
     R.innerHTML=head+`<div class="status">${v.phase==="end"?"🏆 Partie terminée":"Fin de la manche"}</div><div class="mut" style="text-align:center">${esc(v.msg||"")}</div>
-      <div class="card" style="margin-top:10px">${ps.map((p,i)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:18px"><span>${i+1}. ${p.emoji} ${esc(p.name)}</span><b>${fmt(p.total)}</b></div>`).join("")}</div>`;
+      <div class="card" style="margin-top:10px">${ps.map((p,i)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:18px"><span>${i+1}. ${p.emoji} ${esc(p.name)}</span><b>${fmt(p.total)}</b></div>`).join("")}</div>${v.phase==="roundEnd"?`<button class="btn" id="pNext" style="width:100%;margin-top:14px;font-size:20px;padding:16px">Manche suivante ▶</button>`:""}`;
+    const pn=$("#pNext");if(pn)pn.onclick=()=>{pn.disabled=true;pn.textContent="C'est parti…";psend({t:"nextRound"})};
   }
 }
 
