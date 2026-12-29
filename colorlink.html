@@ -460,7 +460,9 @@ function step(y){
   const n=$("#hName");n.value=LS.get("name","");
   $("#goHost").onclick=()=>{if(!n.value.trim()){n.focus();toast("Écris ton prénom");return}hostStart(false)};
   $("#goTV").onclick=()=>hostStart(true);
-  if(new URLSearchParams(location.search).has("tv"))hostStart(true);
+  // sur un ordinateur ou une télé : le plateau s'ouvre tout de suite, sans prénom
+  const phone=matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700;
+  if(new URLSearchParams(location.search).has("tv")||!phone)hostStart(true);
   $("#goJoin").onclick=()=>{$("#joinBox").classList.remove("hidden");$("#codeIn").focus()};
   $("#codeGo").onclick=()=>{const c=$("#codeIn").value.trim();if(c.length>=4)phoneStart(c)};
   $("#codeIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("#codeGo").click()});
