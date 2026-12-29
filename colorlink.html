@@ -19,6 +19,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .btn{background:var(--gold);color:#1a1300;font-weight:800;padding:12px 20px;font-size:18px;box-shadow:0 5px 0 #b8901a}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8901a}
 .btn.ghost{background:var(--card2);color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.red{background:#e03131;color:#fff;box-shadow:0 5px 0 #8f1f1f}
 .btn.green{background:#40c057;color:#06301a;box-shadow:0 5px 0 #237032}
 input,select{font:inherit;color:var(--ink);background:#0b0a16;border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
 input:focus,select:focus{outline:none;border-color:var(--gold)}
@@ -54,6 +55,8 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 .pboard{touch-action:none;user-select:none;-webkit-user-select:none}
 .bsvg{width:100%;height:auto;display:block;max-height:70vh}
 .stat{text-align:center;font-weight:700;font-size:18px;margin-top:10px;padding:10px;border-radius:14px;background:var(--card)}
+.stat.alarm{background:#3a0d14;border:2px solid #ff4d6d;color:#ffd6dc;animation:pulse 1s infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 0 0 #ff4d6d55}to{box-shadow:0 0 0 8px #ff4d6d00}}
 .stat.me{background:#2d2a00;border:2px solid var(--gold);color:#ffe9a0}
 #ptm{font-family:Bungee;color:var(--gold);margin-left:6px}#ptm.hurry{color:#ff6b6b}
 .pmsg{text-align:center;color:var(--mut);margin-top:6px;min-height:20px}
@@ -75,7 +78,7 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 <body>
 <div id="home" class="hidden"><div style="max-width:560px;width:100%">
   <h1 class="ttl" style="font-size:clamp(44px,13vw,80px);margin:0;line-height:1">COLOR LINK</h1>
-  <p class="mut" style="font-size:18px">Le duel des couleurs : de 2 à 4 joueurs, chacun son tour sur la même grille.</p>
+  <p class="mut" style="font-size:18px">Posez vos paires de jetons chacun votre tour… et criez « Impossible ! » au bon moment.</p>
   <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn" id="goTV">📺 Ouvrir le plateau</button><button class="btn ghost" id="goJoin">📱 Rejoindre avec un code</button></div>
   <div id="joinBox" class="hidden" style="margin-top:14px;display:flex;gap:10px;justify-content:center"><input id="codeIn" placeholder="CODE" maxlength="5" style="max-width:180px;text-transform:uppercase;font-family:Bungee;font-size:22px;text-align:center"><button class="btn" id="codeGo">OK</button></div>
   <p class="mut" style="margin-top:16px">Le plateau s'affiche sur l'écran de l'ordinateur ou de la télé, avec un QR code : chacun scanne et joue sur son téléphone.</p>
@@ -170,63 +173,95 @@ const LS={get(k,d){try{const v=localStorage.getItem("cl_"+k);return v==null?d:JS
 const PREFIX="colorlink-";
 const EMOJIS=["😎","🤪","🦊","🐸","🦄","🐙","🍕","🎸","🔥","👻","🐼","👽","🚀","🦖","🐵","🐯"];
 const PCOL=["#ff9f43","#4dabf7","#51cf66","#e64980"];
-const CC=["#e03131","#f08c00","#f2c94c","#2f9e44","#1c7ed6","#3bc9db","#7048e8","#e64980","#8bc34a","#2b3a9a","#a0522d","#868e96","#00a884","#ff7aa2"];
-const CD=["#b02525","#c26f00","#c9a227","#1f7a33","#1462ad","#239fb0","#5435c0","#bf2f6c","#67992f","#1d2870","#7b3f22","#5f666d","#00806a","#d95a80"];
-const SHAPES={carre:"Carré",rect:"Rectangle",donut:"Donut",croix:"Croix",coins:"Coins coupés",trous:"Trous",L:"En L",diamant:"Diamant",H:"En H",couloir:"Couloir"};
+const CC=["#e03131","#f08c00","#f2c94c","#2f9e44","#1c7ed6","#3bc9db","#7048e8","#e64980","#8bc34a","#2b3a9a","#a0522d","#868e96","#00a884","#ff7aa2","#6741d9","#c2a000"];
+const CD=["#b02525","#c26f00","#c9a227","#1f7a33","#1462ad","#239fb0","#5435c0","#bf2f6c","#67992f","#1d2870","#7b3f22","#5f666d","#00806a","#d95a80","#4c2ca6","#8f7600"];
+const SHAPES={carre:"Carré",rect:"Rectangle",donut:"Donut",croix:"Croix",coins:"Coins coupés",trous:"Trous",L:"En L",diamant:"Diamant",H:"En H"};
 let AC;function tone(f=440,d=.15,v=.12,type="sine",when=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+when;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
-const sLink=()=>[700,1050].forEach((f,i)=>tone(f,.12,.1,"sine",i*.07));
+const sPlace=()=>[600,900].forEach((f,i)=>tone(f,.1,.1,"triangle",i*.08));
 const sTurn=()=>tone(880,.08,.08,"triangle");
+const sAlarm=()=>[900,600,900,600].forEach((f,i)=>tone(f,.15,.13,"square",i*.16));
 const sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,.13,"triangle",i*.1));
 const sNo=()=>[300,220].forEach((f,i)=>tone(f,.2,.1,"sawtooth",i*.15));
+const sLink=()=>[700,1050].forEach((f,i)=>tone(f,.12,.1,"sine",i*.07));
 function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
-/* ---------- formes supplémentaires ---------- */
-const _mask=clMask;
-clMask=function(w,h,shape){
+/* ---------- formes de grille ---------- */
+function gridMask(w,h,shape){
   const m=new Array(w*h).fill(1),at=(x,y)=>y*w+x;
-  if(shape==="diamant"){const cx=(w-1)/2,cy=(h-1)/2,r=Math.max(cx,cy)+.6;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(Math.abs(x-cx)/(cx+.6)+Math.abs(y-cy)/(cy+.6)>1.12)m[at(x,y)]=0;return m}
+  if(shape==="diamant"){const cx=(w-1)/2,cy=(h-1)/2;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(Math.abs(x-cx)/(cx+.6)+Math.abs(y-cy)/(cy+.6)>1.12)m[at(x,y)]=0;return m}
   if(shape==="H"){const g=Math.max(1,Math.floor(w/3));for(let y=0;y<h;y++)for(let x=g;x<w-g;x++)if(y<Math.floor(h/3)||y>=h-Math.floor(h/3))m[at(x,y)]=0;return m}
-  if(shape==="couloir"){for(let y=1;y<h-1;y+=2){const gap=(y/2|0)%2?0:w-1;for(let x=0;x<w;x++)if(x!==gap&&Math.random()<.55)m[at(x,y)]=0}return m}
-  return _mask(w,h,shape==="rect"?"carre":shape);
-};
-
-/* ---------- la grille (SVG) ---------- */
-function boardSVG(pz,links,draft,opt={}){
-  const w=pz.w,h=pz.h,S=40,W=w*S,Hh=h*S,cx=i=>(i%w)*S+S/2,cy=i=>((i/w)|0)*S+S/2;
-  const own=new Array(w*h).fill(null);(links||[]).forEach(L=>L&&L.path.forEach(i=>own[i]=L.owner));
-  let s=`<svg viewBox="-4 -4 ${W+8} ${Hh+8}" class="bsvg" ${opt.id?`id="${opt.id}"`:""}><rect x="-4" y="-4" width="${W+8}" height="${Hh+8}" rx="12" fill="#2b2a72"/>`;
-  for(let i=0;i<w*h;i++){const x=(i%w)*S,y=((i/w)|0)*S;
-    if(pz.mask[i]!=="1"){s+=`<rect x="${x}" y="${y}" width="${S}" height="${S}" fill="#2b2a72"/>`;continue}
-    const o=own[i];s+=`<rect x="${x}" y="${y}" width="${S}" height="${S}" fill="${o!=null?(opt.cols[o]||"#ccc")+"66":"#f7f1e4"}" stroke="#ddd2bd" stroke-width="1"/>`}
-  const pipe=(P,c,op)=>{if(!P||P.length<2)return"";return `<polyline points="${P.map(i=>cx(i)+","+cy(i)).join(" ")}" fill="none" stroke="${CC[c]}" stroke-width="${S*.36}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`};
-  (links||[]).forEach((L,c)=>{if(L)s+=pipe(L.path,c,1)});
-  if(draft&&draft.c>=0)s+=pipe(draft.path,draft.c,.75);
-  if(opt.fail)s+=`<g opacity=".9">${opt.fail.map(c=>pz.ends[c].map(i=>`<circle cx="${cx(i)}" cy="${cy(i)}" r="${S*.55}" fill="none" stroke="#ff2d55" stroke-width="4" stroke-dasharray="6 4"/>`).join("")).join("")}</g>`;
-  pz.ends.forEach(([a,b],c)=>[a,b].forEach(i=>{const dim=opt.mine&&links&&!links[c]?"":"";s+=`<circle cx="${cx(i)}" cy="${cy(i)}" r="${S*.42}" fill="${CC[c]}" stroke="${CD[c]}" stroke-width="2.5"/><circle cx="${cx(i)-S*.13}" cy="${cy(i)-S*.19}" r="${S*.08}" fill="#ffffffaa"/><circle cx="${cx(i)+S*.13}" cy="${cy(i)-S*.19}" r="${S*.08}" fill="#ffffffaa"/><text x="${cx(i)}" y="${cy(i)+S*.18}" text-anchor="middle" font-size="${S*.44}" font-family="Georgia,serif" font-weight="700" fill="#fff" stroke="${CD[c]}" stroke-width=".8">${String.fromCharCode(65+c)}</text>`}));
-  return s+"</svg>";
+  if(shape==="trous"){const k=2+Math.floor(Math.random()*4);for(let i=0;i<k;i++){const x=1+Math.floor(Math.random()*(w-2)),y=1+Math.floor(Math.random()*(h-2));m[at(x,y)]=0;if(Math.random()<.4&&x+1<w-1)m[at(x+1,y)]=0}return m}
+  return clMask(w,h,shape==="rect"?"carre":shape);
 }
 const adjC=(w,a,b)=>Math.abs(a%w-b%w)+Math.abs(((a/w)|0)-((b/w)|0))===1;
-// une paire peut-elle encore être reliée par les cases vides ?
-function joinable(pz,occ,c){const [a,b]=pz.ends[c],w=pz.w,seen=new Set([a]),q=[a];
-  while(q.length){const x=q.shift();for(const n of [x-1,x+1,x-w,x+w]){if(n<0||n>=w*pz.h||!adjC(w,x,n)||seen.has(n)||pz.mask[n]!=="1")continue;if(n===b)return true;if(occ[n]||isEnd(pz,n))continue;seen.add(n);q.push(n)}}return false}
-function isEnd(pz,i){return pz.ends.some(e=>e[0]===i||e[1]===i)}
-function bfsPath(pz,occ,c){const [a,b]=pz.ends[c],w=pz.w,prev=new Map([[a,-1]]),q=[a];
-  while(q.length){const x=q.shift();for(const n of shuffle([x-1,x+1,x-w,x+w])){if(n<0||n>=w*pz.h||!adjC(w,x,n)||prev.has(n)||pz.mask[n]!=="1")continue;if(n!==b&&(occ[n]||isEnd(pz,n)))continue;prev.set(n,x);if(n===b){const p=[b];let k=x;while(k!==-1){p.push(k);k=prev.get(k)}return p.reverse()}q.push(n)}}return null}
+const man=(w,a,b)=>Math.abs(a%w-b%w)+Math.abs(((a/w)|0)-((b/w)|0));
+const nbs=(g,x)=>{const w=g.w,o=[];if(x%w>0)o.push(x-1);if(x%w<w-1)o.push(x+1);if(x>=w)o.push(x-w);if(x<w*(g.h-1))o.push(x+w);return o.filter(n=>g.mask[n]==="1")};
+
+/* ---------- solveur : peut-on relier toutes les paires sans croiser ? ---------- */
+// renvoie {ok:true,paths} / {ok:false} (sûr) / {ok:null} (trop long à calculer)
+function solve(g,pairs,ms=900){
+  const t0=Date.now();
+  const N=g.w*g.h,occ=new Int16Array(N).fill(-1);pairs.forEach(([a,b],c)=>{occ[a]=c;occ[b]=c});
+  const paths=pairs.map(()=>null);let steps=0,abort=false;
+  const reach=(c)=>{const [a,b]=pairs[c],seen=new Uint8Array(N),q=[a];seen[a]=1;while(q.length){const x=q.pop();for(const n of nbs(g,x)){if(n===b)return true;if(seen[n]||occ[n]!==-1)continue;seen[n]=1;q.push(n)}}return false};
+  const reachFrom=(s0,b)=>{const seen=new Uint8Array(N),q=[s0];seen[s0]=1;while(q.length){const x=q.pop();for(const n of nbs(g,x)){if(n===b)return true;if(seen[n]||occ[n]!==-1)continue;seen[n]=1;q.push(n)}}return false};
+  const rec=(left)=>{
+    if(!left.length)return true;if((++steps&255)===0&&Date.now()-t0>ms){abort=true;return false}
+    for(const c of left)if(!reach(c))return false;
+    left=left.slice().sort((x,y)=>man(g.w,...pairs[x])-man(g.w,...pairs[y]));const c=left[0],rest=left.slice(1);const [a,b]=pairs[c];
+    const path=[a];
+    const dfs=(x)=>{if(abort)return false;if((++steps&255)===0&&Date.now()-t0>ms){abort=true;return false}
+      const ns=nbs(g,x).sort((p,q)=>man(g.w,p,b)-man(g.w,q,b));
+      for(const n of ns){if(n===b){path.push(b);paths[c]=path.slice();if(rec(rest))return true;path.pop();continue}
+        if(occ[n]!==-1)continue;
+        let touch=0;for(const k of nbs(g,n))if(occ[k]===c+100)touch++;if(touch>1)continue;
+        occ[n]=c+100;path.push(n);
+        // élagage : la paire en cours et toutes les autres doivent rester reliables
+        let okk=reachFrom(n,b);if(okk)for(const r of rest)if(!reach(r)){okk=false;break}
+        if(okk&&dfs(n))return true;path.pop();occ[n]=-1}
+      return false};
+    return dfs(a);
+  };
+  const ok=rec(pairs.map((p,c)=>c));if(ok)return{ok:true,paths};return{ok:abort?null:false};
+}
+function checkProof(g,pairs,paths){
+  if(!Array.isArray(paths)||paths.length!==pairs.length)return false;const used=new Set();
+  for(let c=0;c<pairs.length;c++){const P=paths[c],[a,b]=pairs[c];if(!Array.isArray(P)||P.length<2)return false;
+    if(!((P[0]===a&&P[P.length-1]===b)||(P[0]===b&&P[P.length-1]===a)))return false;
+    for(let i=0;i<P.length;i++){const x=P[i];if(g.mask[x]!=="1"||used.has(x)||(i&&!adjC(g.w,P[i-1],x)))return false;used.add(x)}}
+  return true;
+}
+
+/* ---------- la grille (SVG) ---------- */
+function boardSVG(g,pairs,opt={}){
+  const w=g.w,h=g.h,S=40,W=w*S,Hh=h*S,cx=i=>(i%w)*S+S/2,cy=i=>((i/w)|0)*S+S/2;
+  let s=`<svg viewBox="-4 -4 ${W+8} ${Hh+8}" class="bsvg" ${opt.id?`id="${opt.id}"`:""}><rect x="-4" y="-4" width="${W+8}" height="${Hh+8}" rx="12" fill="#2b2a72"/>`;
+  const own=new Array(w*h).fill(-1);(opt.paths||[]).forEach((P,c)=>(P||[]).forEach(i=>own[i]=c));
+  for(let i=0;i<w*h;i++){const x=(i%w)*S,y=((i/w)|0)*S;
+    if(g.mask[i]!=="1"){s+=`<rect x="${x}" y="${y}" width="${S}" height="${S}" fill="#2b2a72"/>`;continue}
+    const o=own[i];const hl=opt.hl&&opt.hl.has(i);s+=`<rect x="${x}" y="${y}" width="${S}" height="${S}" fill="${o>=0?CC[o]+"33":hl?"#fff3b0":"#f7f1e4"}" stroke="#ddd2bd" stroke-width="1"/>`}
+  (opt.paths||[]).forEach((P,c)=>{if(P&&P.length>1)s+=`<polyline points="${P.map(i=>cx(i)+","+cy(i)).join(" ")}" fill="none" stroke="${CC[c]}" stroke-width="${S*.36}" stroke-linecap="round" stroke-linejoin="round"/>`});
+  const dot=(i,c,ghost)=>`<g opacity="${ghost?.6:1}"><circle cx="${cx(i)}" cy="${cy(i)}" r="${S*.42}" fill="${CC[c]}" stroke="${CD[c]}" stroke-width="2.5"/><circle cx="${cx(i)-S*.13}" cy="${cy(i)-S*.19}" r="${S*.08}" fill="#ffffffaa"/><circle cx="${cx(i)+S*.13}" cy="${cy(i)-S*.19}" r="${S*.08}" fill="#ffffffaa"/><text x="${cx(i)}" y="${cy(i)+S*.18}" text-anchor="middle" font-size="${S*.44}" font-family="Georgia,serif" font-weight="700" fill="#fff" stroke="${CD[c]}" stroke-width=".8">${String.fromCharCode(65+c)}</text></g>`;
+  pairs.forEach(([a,b],c)=>{s+=dot(a,c)+dot(b,c)});
+  if(opt.last!=null&&pairs[opt.last])pairs[opt.last].forEach(i=>{s+=`<circle cx="${cx(i)}" cy="${cy(i)}" r="${S*.5}" fill="none" stroke="#ffd23f" stroke-width="3"/>`});
+  if(opt.pend)opt.pend.forEach(i=>{s+=dot(i,pairs.length,true)});
+  return s+"</svg>";
+}
 
 /* =========================================================
-   HÔTE (le joueur qui crée la partie)
+   HÔTE
    ========================================================= */
 let H=null;
 function hostStart(tv){
   const st=LS.get("settings",{});
-  H={peer:null,code:"",players:new Map(),phase:"lobby",rounds:st.rounds||5,turnSec:st.turnSec||30,bot:st.bot||"",round:0,pz:null,tv:!!tv};
+  H={peer:null,code:"",players:new Map(),phase:"lobby",rounds:st.rounds||5,minGap:st.minGap||6,proofSec:st.proofSec||60,bot:st.bot||"",round:0,tv:!!tv};
   $("#home").classList.add("hidden");
-  if(tv){$("#tv").classList.remove("hidden");setInterval(()=>{const el=$("#ttm");if(el){const s=H.deadline?Math.max(0,Math.ceil((H.deadline-Date.now())*FAST/1000)):0;el.textContent=s?s+" s":"";el.classList.toggle("hurry",s>0&&s<=5)}},250)}
+  if(tv){$("#tv").classList.remove("hidden");setInterval(()=>{const el=$("#ttm");if(el){const s=H.deadline?Math.max(0,Math.ceil((H.deadline-Date.now())*FAST/1000)):0;el.textContent=s?s+" s":"";el.classList.toggle("hurry",s>0&&s<=10)}},250)}
   else{const name=($("#hName")&&$("#hName").value.trim())||LS.get("name","")||"Joueur";LS.set("name",name);
     H.players.set("host",{pid:"host",name,emoji:LS.get("emoji","😎"),joined:0,online:true,wins:0,local:true,col:PCOL[0]});
-    P={pid:"host",host:true,v:null,draft:null};$("#ph").classList.remove("hidden")}
+    P={pid:"host",host:true,v:null,sel:[],proof:null};$("#ph").classList.remove("hidden")}
   openPeer();refresh();
-  setInterval(()=>{if(H.phase==="play"&&H.deadline&&Date.now()>H.deadline)timeoutTurn();phTimer()},250);
+  setInterval(()=>{if(H.phase==="proof"&&Date.now()>H.deadline)proofTimeout();if(P)phTimer()},250);
 }
 function genCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
 function openPeer(){
@@ -236,7 +271,7 @@ function openPeer(){
   p.on("connection",conn=>{conn.on("data",d=>onMsg(conn,d));conn.on("close",()=>{for(const pl of H.players.values())if(pl.conn===conn){pl.online=false;pl.conn=null}refresh()})});
 }
 const seats=()=>[...H.players.values()].filter(p=>p.online||p.bot).sort((a,b)=>a.joined-b.joined);
-function saveSettings(){LS.set("settings",{rounds:H.rounds,turnSec:H.turnSec,bot:H.bot})}
+function saveSettings(){LS.set("settings",{rounds:H.rounds,minGap:H.minGap,proofSec:H.proofSec,bot:H.bot})}
 function onMsg(conn,d){
   if(!d||!d.t)return;
   if(d.t==="hello"){
@@ -254,109 +289,131 @@ function act(pl,d){
   if(d.t==="start"&&H.phase==="lobby")startGame();
   else if(d.t==="next"&&H.phase==="result")nextRound();
   else if(d.t==="again"&&H.phase==="end")toLobby();
-  else if(d.t==="draft"&&H.phase==="play"&&H.turnPid===pl.pid){H.draft={c:+d.c,path:(d.path||[]).slice(0,120)};thr()}
-  else if(d.t==="move"&&H.phase==="play"&&H.turnPid===pl.pid)tryMove(pl,+d.c,d.path);
-  else if(d.t==="set"&&H.phase==="lobby"&&(pl.pid==="host"||pl.pid==="TV")){if(d.k==="rounds")H.rounds=+d.v;if(d.k==="turnSec")H.turnSec=+d.v;if(d.k==="bot"){H.bot=d.v;setBot()}saveSettings();refresh()}
+  else if(d.t==="set"&&H.phase==="lobby"&&(pl.pid==="host"||pl.pid==="TV")){if(d.k==="rounds")H.rounds=+d.v;if(d.k==="minGap")H.minGap=+d.v;if(d.k==="proofSec")H.proofSec=+d.v;if(d.k==="bot"){H.bot=d.v;setBot()}saveSettings();refresh()}
+  else if(H.phase==="place"&&H.turnPid===pl.pid){if(d.t==="place")tryPlace(pl,+d.a,+d.b);if(d.t==="challenge")challenge(pl)}
+  else if(H.phase==="proof"&&H.prover===pl.pid){if(d.t==="pdraft"){H.proofPaths=d.paths;thr()}if(d.t==="proof")tryProof(d.paths)}
 }
 let _thr=null;function thr(){if(_thr)return;_thr=setTimeout(()=>{_thr=null;refresh()},200)}
 function setBot(){for(const [k,p] of H.players)if(p.bot)H.players.delete(k);if(H.bot)H.players.set("bot",{pid:"bot",bot:H.bot,name:"IA · "+{facile:"Facile",normal:"Normal",difficile:"Difficile"}[H.bot],emoji:"🤖",joined:9e15,online:true,wins:0});recolor()}
 function send(pl,o){if(pl.local){phMsg(o);return}try{pl.conn&&pl.conn.send(o)}catch(e){}}
 function refresh(){if(!H)return;for(const p of H.players.values())if(p.online&&!p.bot)send(p,viewFor(p));if(H.tv)renderTV()}
-function startGame(){setBot();if(seats().length<2){toast("Il faut au moins 2 joueurs (ou ajoute l'IA)");return}for(const p of H.players.values())p.wins=0;H.round=0;H.starter=Math.floor(Math.random()*seats().length);H.lastSize=0;nextRound()}
+function startGame(){setBot();if(seats().length<2){toast("Il faut au moins 2 joueurs (ou ajoute l'IA)");return}for(const p of H.players.values())p.wins=0;H.round=0;H.starter=Math.floor(Math.random()*seats().length);nextRound()}
 function pickGrid(){
-  // chaque manche : une taille et une forme différentes de la précédente
-  let n;do{n=5+Math.floor(Math.random()*6)}while(n===H.lastSize&&Math.random()<.85);H.lastSize=n;
-  const opts=n<=5?["carre","rect","coins"]:n<=6?["carre","rect","coins","croix","trous","diamant"]:["carre","rect","donut","croix","coins","trous","L","diamant","H","couloir"];
+  let n;do{n=6+Math.floor(Math.random()*5)}while(n===H.lastSize&&Math.random()<.85);H.lastSize=n;
+  const opts=n<=6?["carre","rect","coins","trous"]:["carre","rect","donut","croix","coins","trous","L","diamant","H"];
   let sh;do{sh=rnd(opts)}while(sh===H.lastShape&&opts.length>1);H.lastShape=sh;
-  let w=n,h=n;if(sh==="rect"){if(Math.random()<.5)w=Math.max(5,n-2);else h=Math.max(5,n-2)}
-  const pz=clGenerate(w,h,sh)||clGenerate(n,n,"carre");if(sh==="rect"&&pz.shape==="carre")pz.shape="rect";return pz;
+  let w=n,h=n;if(sh==="rect"){if(Math.random()<.5)w=Math.max(6,n-2);else h=Math.max(6,n-2)}
+  return{w,h,shape:sh,mask:gridMask(w,h,sh).join("")};
 }
 function nextRound(){
-  H.round++;H.pz=pickGrid();H.links=H.pz.ends.map(()=>null);H.occ=new Array(H.pz.w*H.pz.h).fill(0);
+  H.round++;H.g=pickGrid();H.pairs=[];H.placer=[];H.last=null;H.proofPaths=null;H.prover=null;H.challenger=null;H.solPaths=null;
   const S=seats();H.order=S.map(p=>p.pid);H.ti=(H.starter+H.round-1)%S.length;H.firstPid=H.order[H.ti];
-  for(const p of H.players.values()){p.cells=0;p.links=0}
-  H.phase="play";H.passes=0;H.msg="";H.fail=null;beginTurn();
+  H.phase="place";H.msg="";beginTurn();
 }
+function canPlaceAny(){if(H.pairs.length>=CC.length)return false;const free=[];for(let i=0;i<H.g.mask.length;i++)if(H.g.mask[i]==="1"&&!H.pairs.some(p=>p.includes(i)))free.push(i);
+  for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++)if(man(H.g.w,free[i],free[j])+1>=H.minGap)return true;return false}
 function beginTurn(){
-  H.turnPid=H.order[H.ti];H.draft=null;
-  const free=H.pz.ends.map((e,c)=>c).filter(c=>!H.links[c]);
-  const ok=free.filter(c=>joinable(H.pz,H.occ,c));
-  if(!free.length){endRound("full");return}
-  if(!ok.length){H.fail=free;endRound("blocked");return}
-  H.deadline=Date.now()+H.turnSec*1000/FAST;sTurn();refresh();
-  const pl=H.players.get(H.turnPid);if(pl&&pl.bot)setTimeout(()=>botMove(pl),(900+Math.random()*1300)/FAST);
+  H.turnPid=H.order[H.ti];H.deadline=0;H.mustChallenge=!canPlaceAny();
+  if(H.mustChallenge&&!(H.pairs.length&&H.placer[H.last]!==H.turnPid)){ // personne à contester : le dernier qui a posé gagne
+    endRound(H.placer[H.last],"full");return}
+  sTurn();refresh();
+  const pl=H.players.get(H.turnPid);if(pl&&pl.bot)setTimeout(()=>botTurn(pl),(1200+Math.random()*1500)/FAST);
 }
-function tryMove(pl,c,path){
-  const pz=H.pz;if(!(c>=0&&c<pz.ends.length)||H.links[c]||!Array.isArray(path)||path.length<2){send(pl,{t:"nope",m:"Ce n'est pas possible."});return}
-  const [a,b]=pz.ends[c];if(!((path[0]===a&&path[path.length-1]===b)||(path[0]===b&&path[path.length-1]===a))){send(pl,{t:"nope",m:"Relie les deux billes de la même lettre."});return}
-  const seen=new Set();for(let i=0;i<path.length;i++){const x=path[i];if(pz.mask[x]!=="1"||seen.has(x)||(i&&!adjC(pz.w,path[i-1],x))||((i>0&&i<path.length-1)&&(H.occ[x]||isEnd(pz,x)))){send(pl,{t:"nope",m:"Ce chemin passe sur une case prise."});return}seen.add(x)}
-  H.links[c]={path,owner:H.order.indexOf(pl.pid)};path.forEach(x=>H.occ[x]=1);pl.cells+=path.length;pl.links++;H.passes=0;
-  H.msg=`${pl.emoji} ${pl.name} relie ${String.fromCharCode(65+c)} (+${path.length} cases)`;sLink();
-  H.ti=(H.ti+1)%H.order.length;beginTurn();
+function placeErr(a,b){const g=H.g;if(!(a>=0&&b>=0&&a<g.mask.length&&b<g.mask.length)||a===b)return"Choisis deux cases différentes.";
+  if(g.mask[a]!=="1"||g.mask[b]!=="1")return"Cette case n'est pas sur la grille.";
+  if(H.pairs.some(p=>p.includes(a)||p.includes(b)))return"Il y a déjà un jeton sur cette case.";
+  if(man(g.w,a,b)+1<H.minGap)return`Trop proche : il faut au moins ${H.minGap} cases pour les relier.`;
+  if(H.pairs.length>=CC.length)return"Plus de couleurs disponibles.";return null}
+function tryPlace(pl,a,b){const e=placeErr(a,b);if(e){send(pl,{t:"nope",m:e});return}
+  H.pairs.push([a,b]);H.placer.push(pl.pid);H.last=H.pairs.length-1;sPlace();
+  H.msg=`${pl.emoji} ${pl.name} pose la paire ${String.fromCharCode(64+H.pairs.length)}`;H.ti=(H.ti+1)%H.order.length;beginTurn()}
+function challenge(pl){
+  if(H.phase!=="place"||!H.pairs.length)return;const accused=H.players.get(H.placer[H.last]);if(!accused||accused.pid===pl.pid)return;
+  H.challenger=pl.pid;H.prover=accused.pid;H.phase="proof";H.proofPaths=H.pairs.map(()=>[]);H.deadline=Date.now()+H.proofSec*1000/FAST;
+  H.msg=`🚫 ${pl.emoji} ${pl.name} dit que c'est IMPOSSIBLE ! ${accused.emoji} ${accused.name} a ${H.proofSec} s pour prouver le contraire.`;sAlarm();refresh();
+  if(accused.bot)botProve(accused);
 }
-function timeoutTurn(){const pl=H.players.get(H.turnPid);H.passes++;H.msg=`⏰ ${pl?pl.name:"?"} n'a pas joué à temps`;sNo();
-  if(H.passes>=H.order.length*2){endRound("passes");return}H.ti=(H.ti+1)%H.order.length;beginTurn()}
-function botMove(pl){
-  if(H.phase!=="play"||H.turnPid!==pl.pid)return;const pz=H.pz;
-  const free=pz.ends.map((e,c)=>c).filter(c=>!H.links[c]&&joinable(pz,H.occ,c));if(!free.length)return;
-  const cands=[];for(const c of free){const sol=pz.sol[c];if(sol.slice(1,-1).every(x=>!H.occ[x]))cands.push({c,path:sol});const p=bfsPath(pz,H.occ,c);if(p)cands.push({c,path:p})}
-  // on évalue : cases gagnées, et paires qui resteraient reliables (pour les autres)
-  const score=k=>{const occ=H.occ.slice();k.path.forEach(x=>occ[x]=1);const still=pz.ends.map((e,c)=>c).filter(c=>c!==k.c&&!H.links[c]&&joinable(pz,occ,c)).length;return{len:k.path.length,still}};
-  let pick;
-  if(pl.bot==="facile")pick=rnd(cands);
-  else if(pl.bot==="normal")pick=cands.map(k=>({k,s:score(k)})).sort((x,y)=>(y.s.len+Math.random()*3)-(x.s.len+Math.random()*3))[0].k;
-  else pick=cands.map(k=>({k,s:score(k)})).sort((x,y)=>(y.s.len*1.2-y.s.still*.3)-(x.s.len*1.2-x.s.still*.3))[0].k;
-  // petite animation de tracé
-  let i=1;const anim=setInterval(()=>{if(H.phase!=="play"||H.turnPid!==pl.pid){clearInterval(anim);return}i++;H.draft={c:pick.c,path:pick.path.slice(0,i)};refresh();if(i>=pick.path.length){clearInterval(anim);setTimeout(()=>tryMove(pl,pick.c,pick.path),300/FAST)}},140/FAST);
-}
-function endRound(why){
-  H.deadline=0;H.draft=null;const S=seats();const best=Math.max(...S.map(p=>p.cells));const winners=S.filter(p=>p.cells===best&&best>0);
-  winners.forEach(p=>p.wins++);H.roundWin=winners.map(p=>p.pid);
-  const tot=[...H.pz.mask].filter(x=>x==="1").length,cov=H.occ.filter(Boolean).length;
-  H.why=why==="full"?(cov===tot?"Grille parfaite : toutes les paires reliées et toutes les cases remplies !":"Toutes les paires sont reliées."):why==="blocked"?"Plus aucune paire ne peut être reliée !":"Plus personne ne joue.";
+function tryProof(paths){if(H.phase!=="proof")return;if(checkProof(H.g,H.pairs,paths)){H.proofPaths=paths;endRound(H.prover,"proved")}else{const pl=H.players.get(H.prover);if(pl)send(pl,{t:"nope",m:"Ce n'est pas encore bon : il faut relier toutes les paires."})}}
+function proofTimeout(){if(H.phase!=="proof")return;endRound(H.challenger,"failed")}
+function endRound(winPid,why){
+  H.deadline=0;const w=H.players.get(winPid);if(w)w.wins++;H.roundWin=winPid;H.why=why;
+  if(why==="failed"){const r=solve(H.g,H.pairs,2500);H.truth=r.ok;H.solPaths=r.ok?r.paths:null}else{H.truth=true;H.solPaths=why==="proved"?H.proofPaths:null}
   H.phase=H.round>=H.rounds?"end":"result";sWin();refresh();
 }
 function toLobby(){H.phase="lobby";H.round=0;for(const p of H.players.values())p.wins=0;refresh()}
+/* ----- IA ----- */
+function botTurn(pl){
+  if(H.phase!=="place"||H.turnPid!==pl.pid)return;
+  const canCh=H.pairs.length&&H.placer[H.last]!==pl.pid;
+  if(canCh){const r=solve(H.g,H.pairs,900);if((r.ok===false&&(pl.bot!=="facile"||Math.random()<.6))||H.mustChallenge){challenge(pl);return}}
+  const free=[];for(let i=0;i<H.g.mask.length;i++)if(H.g.mask[i]==="1"&&!H.pairs.some(p=>p.includes(i)))free.push(i);
+  let best=null;const tb=Date.now();
+  for(let t=0;t<60&&Date.now()-tb<2500;t++){const a=rnd(free),b=rnd(free);if(placeErr(a,b))continue;
+    if(pl.bot==="facile"&&Math.random()<.5){best=[a,b];break}
+    const r=solve(H.g,[...H.pairs,[a,b]],150);if(r.ok){const sc=pl.bot==="difficile"?man(H.g.w,a,b)+Math.random()*3:Math.random();if(!best||sc>best.sc)best={0:a,1:b,sc};if(pl.bot!=="difficile")break}}
+  if(!best){if(canCh){challenge(pl);return}for(const a of shuffle(free))for(const b of free)if(!placeErr(a,b)){tryPlace(pl,a,b);return}return}
+  tryPlace(pl,best[0],best[1]);
+}
+function botProve(pl){
+  const r=solve(H.g,H.pairs,3000);if(!r.ok)return;
+  const tot=r.paths.reduce((s,p)=>s+p.length,0);const draw=H.pairs.map(()=>[]);let ci=0,pi=0;
+  const iv=setInterval(()=>{if(H.phase!=="proof"){clearInterval(iv);return}
+    for(let s=0;s<2;s++){if(ci>=r.paths.length)break;draw[ci].push(r.paths[ci][pi]);pi++;if(pi>=r.paths[ci].length){ci++;pi=0}}
+    H.proofPaths=draw.map(p=>p.slice());refresh();
+    if(ci>=r.paths.length){clearInterval(iv);setTimeout(()=>tryProof(r.paths),400/FAST)}},Math.max(60,1200*16/tot)/FAST);
+}
 function viewFor(pl){
   const S=seats();
-  const v={t:"view",phase:H.phase,me:pl.pid,host:pl.pid==="host",tv:H.tv,code:H.code,round:H.round,rounds:H.rounds,turnSec:H.turnSec,bot:H.bot,
-    seats:S.map((p,i)=>({pid:p.pid,name:p.name,emoji:p.emoji,col:p.col,wins:p.wins,cells:p.cells||0,links:p.links||0,bot:!!p.bot,online:p.online||p.bot})),remain:H.deadline?H.deadline-Date.now():0};
-  if(H.phase!=="lobby"&&H.pz){v.pz={id:H.round,w:H.pz.w,h:H.pz.h,mask:H.pz.mask,ends:H.pz.ends,shape:H.pz.shape};v.links=H.links;v.turn=H.turnPid;v.first=H.firstPid;v.draft=H.turnPid!==pl.pid?H.draft:null;v.msg=H.msg;v.order=H.order}
-  if(H.phase==="result"||H.phase==="end"){v.why=H.why;v.roundWin=H.roundWin;v.fail=H.fail}
+  const v={t:"view",phase:H.phase,me:pl.pid,host:pl.pid==="host",tv:H.tv,code:H.code,round:H.round,rounds:H.rounds,minGap:H.minGap,proofSec:H.proofSec,bot:H.bot,
+    seats:S.map(p=>({pid:p.pid,name:p.name,emoji:p.emoji,col:p.col,wins:p.wins,bot:!!p.bot})),remain:H.deadline?H.deadline-Date.now():0};
+  if(H.phase!=="lobby"&&H.g){v.g={id:H.round,w:H.g.w,h:H.g.h,mask:H.g.mask,shape:H.g.shape};v.pairs=H.pairs;v.last=H.last;v.turn=H.turnPid;v.first=H.firstPid;v.msg=H.msg;v.must=H.mustChallenge;
+    v.canChallenge=H.pairs.length>0&&H.placer[H.last]!==pl.pid;v.prover=H.prover;v.challenger=H.challenger;
+    if(H.phase==="proof")v.proof=H.prover===pl.pid?null:H.proofPaths}
+  if(H.phase==="result"||H.phase==="end"){v.roundWin=H.roundWin;v.why=H.why;v.truth=H.truth;v.sol=H.solPaths}
   return v;
 }
-
 /* ---------- l'écran (télé) ---------- */
 function renderTV(){
   const T=$("#tv");const v=viewFor({pid:"TV"});const link=location.origin+location.pathname+"?j="+H.code;
   const top=`<div class="ttop"><div class="ttl" style="font-size:38px">COLOR LINK</div><div class="pills">${H.phase!=="lobby"?`<span class="pill">Manche ${H.round}/${H.rounds}</span>`:""}<span class="pill">Code <b>${H.code}</b></span></div></div>`;
   if(H.phase==="lobby"){
     T.innerHTML=top+`<div class="tlobby"><div class="card c"><div id="tqr" class="qr big"></div><div class="mut">Scannez pour jouer (2 à 4 joueurs)</div><div class="code">${H.code}</div></div>
-      <div class="card"><h2 style="margin:0 0 6px">Le duel sur la même grille</h2><p style="font-size:18px;line-height:1.5;margin:0 0 12px">Chacun son tour, reliez <b>une paire</b> de billes sur votre téléphone. Chaque case de votre tuyau rapporte <b>1 point</b>. Quand plus aucune paire ne peut être reliée, la manche s'arrête : le plus de cases gagne. <b>À chaque manche, nouvelle grille</b> (taille et forme).</p>
-      <h3 class="bt">Joueurs</h3>${seatsHTML(v)||""}${!v.seats.length?`<p class="mut">En attente des téléphones…</p>`:""}
-      <div class="sgrid" style="margin-top:14px"><label>Manches<select id="sR">${[1,3,5,7,9,11].map(n=>`<option ${H.rounds==n?"selected":""}>${n}</option>`).join("")}</select></label><label>Temps par coup<select id="sT">${[15,20,30,45,60].map(n=>`<option value="${n}" ${H.turnSec==n?"selected":""}>${n} s</option>`).join("")}</select></label><label>Ajouter l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${H.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div>
+      <div class="card">${rulesHTML(H.minGap,H.proofSec)}
+      <h3 class="bt">Joueurs</h3>${v.seats.length?seatsHTML(v):`<p class="mut">En attente des téléphones…</p>`}
+      <div class="sgrid" style="margin-top:14px"><label>Manches<select id="sR">${[1,3,5,7,9,11].map(n=>`<option ${H.rounds==n?"selected":""}>${n}</option>`).join("")}</select></label>
+      <label>Écart minimum<select id="sG">${[4,5,6,7,8].map(n=>`<option value="${n}" ${H.minGap==n?"selected":""}>${n} cases</option>`).join("")}</select></label>
+      <label>Temps pour prouver<select id="sP">${[30,45,60,90,120].map(n=>`<option value="${n}" ${H.proofSec==n?"selected":""}>${n} s</option>`).join("")}</select></label>
+      <label>Ajouter l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${H.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div>
       <button class="btn green" id="tStart" style="width:100%;margin-top:14px;font-size:22px" ${v.seats.length>=2?"":"disabled"}>Lancer la partie ▶</button><p class="mut c" style="margin:6px 0 0">Un téléphone peut aussi lancer la partie.</p></div></div>`;
     try{const q=qrcode(0,"M");q.addData(link);q.make();$("#tqr").innerHTML=q.createSvgTag({cellSize:6,margin:0})}catch(e){}
     const set=(k,val)=>act({pid:"TV"},{t:"set",k,v:val});
-    $("#sR").onchange=e=>set("rounds",e.target.value);$("#sT").onchange=e=>set("turnSec",e.target.value);$("#sB").onchange=e=>set("bot",e.target.value);
+    $("#sR").onchange=e=>set("rounds",e.target.value);$("#sG").onchange=e=>set("minGap",e.target.value);$("#sP").onchange=e=>set("proofSec",e.target.value);$("#sB").onchange=e=>set("bot",e.target.value);
     $("#tStart").onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}startGame()};return;
   }
-  const cols=H.order.map(pid=>(H.players.get(pid)||{}).col);const tp=H.players.get(H.turnPid);
-  let side="";
-  if(H.phase==="play")side=`<div class="tstat">${tp?`${tp.emoji} <b>${esc(tp.name)}</b> joue`:""} <span id="ttm"></span></div><div class="pmsg" style="font-size:18px">${esc(H.msg||"")}</div>`;
-  else{const ws=v.seats.filter(s=>(H.roundWin||[]).includes(s.pid));side=`<div class="card c endbox"><div class="mut" style="font-size:18px">${esc(H.why)}</div><h2 style="font-size:32px;margin:8px 0">${ws.length?ws.map(x=>`${x.emoji} ${esc(x.name)}`).join(" & ")+" gagne la manche":"Égalité"}</h2>
-    ${H.phase==="result"?`<button class="btn" id="tNext" style="font-size:22px">Manche suivante ▶</button><p class="mut">ou sur un téléphone</p>`:`<h2 class="ttl" style="font-size:40px;margin:10px 0">${(()=>{const mx=Math.max(...v.seats.map(s=>s.wins));const w=v.seats.filter(s=>s.wins===mx);return w.length>1?"Match nul !":"🏆 "+esc(w[0].emoji+" "+w[0].name)+" gagne le match !"})()}</h2><button class="btn" id="tAgain">Nouvelle partie</button>`}</div>`}
-  T.innerHTML=top+`<div class="tplay"><div class="tboard">${boardSVG(H.pz,H.links,H.draft,{cols,fail:H.phase!=="play"?H.fail:null})}</div><div class="tside">${seatsHTML(v)}<div class="pzinfo" style="font-size:16px"><span>${H.pz.w}×${H.pz.h} · ${esc(SHAPES[H.pz.shape]||"")}</span><span>${H.links.filter(Boolean).length}/${H.pz.ends.length} reliées</span></div>${side}</div></div>`;
+  const tp=H.players.get(H.turnPid),pr=H.players.get(H.prover);
+  let side="",paths=null;
+  if(H.phase==="place")side=`<div class="tstat">${tp?`${tp.emoji} <b>${esc(tp.name)}</b> ${H.mustChallenge?"doit contester":"pose une paire"}`:""}</div><div class="pmsg" style="font-size:18px">${esc(H.msg||"")}</div>`;
+  else if(H.phase==="proof"){paths=H.proofPaths;side=`<div class="tstat alarm">🚫 IMPOSSIBLE ?<br><span style="font-size:20px">${pr?`${pr.emoji} ${esc(pr.name)} doit tout relier`:""}</span> <span id="ttm"></span></div><div class="pmsg" style="font-size:18px">${esc(H.msg||"")}</div>`}
+  else{paths=v.sol;side=resultHTML(v,null)}
+  T.innerHTML=top+`<div class="tplay"><div class="tboard">${boardSVG(H.g,H.pairs,{paths,last:H.phase==="place"?H.last:null})}</div><div class="tside">${seatsHTML(v)}<div class="pzinfo" style="font-size:16px"><span>${H.g.w}×${H.g.h} · ${esc(SHAPES[H.g.shape]||"")}</span><span>${H.pairs.length} paire${H.pairs.length>1?"s":""} posée${H.pairs.length>1?"s":""}</span></div>${side}</div></div>`;
   const n=$("#tNext");if(n)n.onclick=nextRound;const a=$("#tAgain");if(a)a.onclick=toLobby;
+}
+function resultHTML(v,me){
+  const w=v.seats.find(s=>s.pid===v.roundWin),pr=v.seats.find(s=>s.pid===v.prover);
+  const why=v.why==="proved"?`✅ ${pr?esc(pr.name):""} a réussi à tout relier : la contestation était fausse !`:v.why==="full"?"Plus de place sur la grille : le dernier qui a posé gagne.":`❌ ${pr?esc(pr.name):""} n'a pas réussi à tout relier à temps.${v.truth===true?" C'était possible pourtant ! Voici une solution.":v.truth===false?" C'était vraiment impossible !":""}`;
+  const fin=v.phase==="end"?(()=>{const mx=Math.max(...v.seats.map(s=>s.wins));const ws=v.seats.filter(s=>s.wins===mx);return `<h2 class="ttl" style="font-size:30px;margin:10px 0">${ws.length>1?"Match nul !":ws[0].pid===me?"🏆 Tu remportes le match !":"🏆 "+esc(ws[0].emoji+" "+ws[0].name)+" gagne le match !"}</h2>`})():"";
+  const isPhone=me!=null;
+  return `<div class="card c endbox"><div style="font-size:17px">${why}</div><h2 style="margin:8px 0">${w?(w.pid===me?"Tu gagnes la manche !":`${w.emoji} ${esc(w.name)} gagne la manche`):""}</h2>${fin}
+    ${v.phase==="result"?`<button class="btn" id="${isPhone?"pNext":"tNext"}" style="width:100%;font-size:20px">Manche suivante ▶</button><p class="mut" style="margin:6px 0 0">Nouvelle grille à chaque manche !</p>`:(!isPhone||v.host||v.tv?`<button class="btn" id="${isPhone?"pAgain":"tAgain"}" style="width:100%">Nouvelle partie</button>`:"")}</div>`;
 }
 
 /* =========================================================
-   JOUEUR (affichage commun, hôte compris)
+   JOUEUR
    ========================================================= */
 let P=null;
 function phoneStart(code){
   $("#home").classList.add("hidden");$("#ph").classList.remove("hidden");
-  P={code:code.toUpperCase(),pid:LS.get("pid",null),name:LS.get("name",""),emoji:LS.get("emoji",rnd(EMOJIS)),conn:null,peer:null,v:null,deadline:0,draft:null};
+  P={code:code.toUpperCase(),pid:LS.get("pid",null),name:LS.get("name",""),emoji:LS.get("emoji",rnd(EMOJIS)),conn:null,peer:null,v:null,deadline:0,sel:[],proof:null};
   phJoin();setInterval(phTimer,250);
 }
 function phJoin(msg){
@@ -379,77 +436,90 @@ function phMsg(d){
   if(d.t==="full"){phJoin("La partie est complète (4 joueurs maximum).");return}
   if(d.t==="busy"){phJoin("La partie a déjà commencé.");return}
   if(d.t==="welcome"){P.pid=d.pid;LS.set("pid",d.pid);return}
-  if(d.t==="nope"){toast(d.m);sNo();P.draft=null;drawBoard();return}
-  if(d.t==="view"){const old=P.v;P.v=d;if(d.turn!==d.me||d.phase!=="play")P.draft=null;P.deadline=d.remain?performance.now()+d.remain:0;if(d.phase==="play"&&d.turn===d.me&&!(old&&old.turn===d.me&&old.phase==="play")){vib([60,40,60]);P.draft=null}phRender(old)}
+  if(d.t==="nope"){toast(d.m);sNo();if(P.v&&P.v.phase==="place")P.sel=[];phRender(P.v);return}
+  if(d.t==="view"){const old=P.v;P.v=d;P.deadline=d.remain?performance.now()+d.remain:0;
+    const myPlace=d.phase==="place"&&d.turn===d.me,myProof=d.phase==="proof"&&d.prover===d.me;
+    if(!myPlace)P.sel=[];
+    const newProof=myProof&&!(old&&old.phase==="proof"&&old.prover===d.me);
+    if(newProof){P.proof=d.pairs.map(()=>[]);vib([200,80,200]);sAlarm()}
+    if(!myProof)P.proof=null;
+    if(myPlace&&!(old&&old.phase==="place"&&old.turn===d.me))vib([60,40,60]);
+    // pendant ma preuve, on ne redessine pas tout (sinon on perd le doigt)
+    if(myProof&&!newProof&&$("#pboard")){phTimer();return}
+    phRender(old)}
 }
-function phTimer(){const el=$("#ptm");if(!el)return;const s=P.deadline?Math.max(0,Math.ceil((P.deadline-performance.now())*FAST/1000)):0;el.textContent=s?s+" s":"";el.classList.toggle("hurry",s>0&&s<=5)}
+function phTimer(){const el=$("#ptm");if(!el||!P)return;const s=P.deadline?Math.max(0,Math.ceil((P.deadline-performance.now())*FAST/1000)):0;el.textContent=s?s+" s":"";el.classList.toggle("hurry",s>0&&s<=10)}
 function joinLink(code){return location.origin+location.pathname+"?j="+code}
 function seatsHTML(v){
-  const two=v.seats.length===2;
-  if(two&&v.phase!=="lobby"){const [a,b]=v.seats;const card=(p,side)=>`<div class="vs ${side} ${v.turn===p.pid&&v.phase==="play"?"on":""}" style="--c:${p.col}">${v.first===p.pid?`<span class="first">1er</span>`:""}<div class="nm">${p.emoji} ${esc(p.pid===v.me?"Toi":p.name)}</div><div class="cl"><span class="dot ${v.turn===p.pid&&v.phase==="play"?"full":""}"></span> <span class="sw"></span>${p.cells} cases</div></div>`;
+  const on=p=>(v.phase==="place"&&v.turn===p.pid)||(v.phase==="proof"&&v.prover===p.pid);
+  if(v.seats.length===2&&v.phase!=="lobby"){const [a,b]=v.seats;
+    const card=(p,side)=>`<div class="vs ${side} ${on(p)?"on":""}" style="--c:${p.col}">${v.first===p.pid?`<span class="first">1er</span>`:""}<div class="nm">${p.emoji} ${esc(p.pid===v.me?"Toi":p.name)}</div><div class="cl"><span class="dot ${on(p)?"full":""}"></span> ${on(p)?(v.phase==="proof"?"doit prouver":"joue"):"attend"}</div></div>`;
     return `<div class="vsrow">${card(a,"l")}<div class="mid"><small>M${v.round}</small><b>${a.wins} : ${b.wins}</b></div>${card(b,"r")}</div>`}
-  return `<div class="seats">${v.seats.map(p=>`<div class="seat ${v.turn===p.pid&&v.phase==="play"?"on":""}" style="--c:${p.col}"><span>${v.first===p.pid?"<i>1er</i> ":""}${p.emoji} ${esc(p.pid===v.me?"Toi":p.name)}</span><b>${v.phase==="lobby"?"":`${p.wins} 🏆 · ${p.cells} cases`}</b></div>`).join("")}</div>`;
+  return `<div class="seats">${v.seats.map(p=>`<div class="seat ${on(p)?"on":""}" style="--c:${p.col}"><span>${v.first===p.pid?"<i>1er</i> ":""}${p.emoji} ${esc(p.pid===v.me?"Toi":p.name)}</span><b>${v.phase==="lobby"?"":`${p.wins} 🏆`}</b></div>`).join("")}</div>`;
 }
+function rulesHTML(gap,sec){return `<div style="line-height:1.5"><b>Les règles du duel</b><br>Chacun son tour, on <b>pose une paire de jetons</b> de la même couleur sur la grille. Les deux jetons doivent être loin l'un de l'autre : il faut <b>au moins ${gap} cases</b> pour les relier.<br>Si tu penses que le dernier joueur s'est trompé et que <b>les paires ne peuvent plus toutes être reliées</b> sans se croiser, appuie sur <b>« Impossible ! »</b>.<br>Il a alors <b>${sec} secondes</b> pour tout relier sur son téléphone : s'il y arrive, il gagne la manche ; sinon, c'est toi.<br>À chaque manche, une nouvelle grille (taille et forme).</div>`}
 function phRender(old){
-  const v=P.v,R=$("#ph");
+  const v=P.v,R=$("#ph");if(!v)return;
   if(v.phase==="lobby"){
     const link=joinLink(v.code);
-    R.innerHTML=`<h1 class="ttl c" style="font-size:38px;margin:8px 0">COLOR LINK</h1>${v.host?`<div class="card c"><b>Invite quelqu'un</b><div id="qr" class="qr"></div><div class="code">${esc(v.code)}</div><p class="mut" style="margin:4px 0 8px;word-break:break-all">${esc(link)}</p><button class="btn" id="hShare" style="width:100%">📤 Envoyer le lien</button></div>`:`<div class="center" style="padding:10px"><div class="big">🔗</div><h2 style="margin:4px 0">Tu es dans la partie !</h2></div>`}
+    R.innerHTML=`<h1 class="ttl c" style="font-size:38px;margin:8px 0">COLOR LINK</h1>${v.host?`<div class="card c"><b>Invite quelqu'un</b><div id="qr" class="qr"></div><div class="code">${esc(v.code)}</div><button class="btn" id="hShare" style="width:100%">📤 Envoyer le lien</button></div>`:`<div class="center" style="padding:10px"><div class="big">🔗</div><h2 style="margin:4px 0">Tu es dans la partie !</h2></div>`}
       <h3 class="bt">Joueurs</h3>${seatsHTML(v)}
-      ${v.host?`<div class="card" style="margin-top:12px"><div class="sgrid"><label>Manches<select id="sR">${[1,3,5,7,9,11].map(n=>`<option ${v.rounds==n?"selected":""}>${n}</option>`).join("")}</select></label><label>Temps par coup<select id="sT">${[15,20,30,45,60].map(n=>`<option value="${n}" ${v.turnSec==n?"selected":""}>${n} s</option>`).join("")}</select></label><label>Jouer contre l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${v.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div></div>
-      <button class="btn green" id="hStart" style="width:100%;margin-top:12px;font-size:20px;padding:16px" ${v.seats.length>=2||v.bot?"":"disabled"}>Lancer la partie ▶</button>`:(v.tv?`<button class="btn green" id="hStart" style="width:100%;margin-top:12px;font-size:20px;padding:16px" ${v.seats.length>=2||v.bot?"":"disabled"}>Lancer la partie ▶</button><p class="mut c">Les réglages sont sur l'écran.</p>`:`<p class="mut c">${esc(v.seats[0]?v.seats[0].name:"L'hôte")} va lancer la partie…</p>`)}
-      ${rulesHTML()}`;
+      ${v.host?`<div class="card" style="margin-top:12px"><div class="sgrid"><label>Manches<select id="sR">${[1,3,5,7,9,11].map(n=>`<option ${v.rounds==n?"selected":""}>${n}</option>`).join("")}</select></label><label>Écart minimum<select id="sG">${[4,5,6,7,8].map(n=>`<option value="${n}" ${v.minGap==n?"selected":""}>${n} cases</option>`).join("")}</select></label><label>Temps pour prouver<select id="sP">${[30,45,60,90,120].map(n=>`<option value="${n}" ${v.proofSec==n?"selected":""}>${n} s</option>`).join("")}</select></label><label>Jouer contre l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${v.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div></div>`:""}
+      ${v.host||v.tv?`<button class="btn green" id="hStart" style="width:100%;margin-top:12px;font-size:20px;padding:16px" ${v.seats.length>=2?"":"disabled"}>Lancer la partie ▶</button>`:`<p class="mut c">${esc(v.seats[0]?v.seats[0].name:"L'hôte")} va lancer la partie…</p>`}
+      <div class="card" style="margin-top:14px">${rulesHTML(v.minGap,v.proofSec)}</div>`;
     if(v.host){try{const q=qrcode(0,"M");q.addData(link);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:5,margin:0})}catch(e){}
       $("#hShare").onclick=async()=>{try{if(navigator.share){await navigator.share({title:"Color Link",text:"Viens jouer à Color Link avec moi !",url:link});return}}catch(e){return}try{await navigator.clipboard.writeText(link);toast("Lien copié !")}catch(e){toast(link,6000)}};
-      $("#sR").onchange=e=>psend({t:"set",k:"rounds",v:e.target.value});$("#sT").onchange=e=>psend({t:"set",k:"turnSec",v:e.target.value});$("#sB").onchange=e=>psend({t:"set",k:"bot",v:e.target.value});
-      $("#hStart").onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}psend({t:"start"})}}
-    else if($("#hStart"))$("#hStart").onclick=()=>{$("#hStart").disabled=true;psend({t:"start"})};
+      $("#sR").onchange=e=>psend({t:"set",k:"rounds",v:e.target.value});$("#sG").onchange=e=>psend({t:"set",k:"minGap",v:e.target.value});$("#sP").onchange=e=>psend({t:"set",k:"proofSec",v:e.target.value});$("#sB").onchange=e=>psend({t:"set",k:"bot",v:e.target.value})}
+    const hs=$("#hStart");if(hs)hs.onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}hs.disabled=true;psend({t:"start"})};
     return;
   }
-  const mine=v.phase==="play"&&v.turn===v.me;const tp=v.seats.find(s=>s.pid===v.turn);
-  const status=v.phase==="play"?(mine?`<div class="stat me">👉 À toi ! Relie une paire de billes <span id="ptm"></span></div>`:`<div class="stat">${tp?`${tp.emoji} ${esc(tp.name)} réfléchit…`:""} <span id="ptm"></span></div>`):"";
-  const info=`<div class="pzinfo"><span>Manche ${v.round}/${v.rounds}</span><span>${v.pz.w}×${v.pz.h} · ${esc(SHAPES[v.pz.shape]||"")}</span><span>${v.links.filter(Boolean).length}/${v.pz.ends.length} reliées</span></div>`;
-  let after="";
-  if(v.phase!=="play"){const w=v.seats.filter(s=>v.roundWin.includes(s.pid));
-    after=`<div class="card c endbox"><div style="font-size:15px" class="mut">${esc(v.why)}</div><h2 style="margin:6px 0">${w.length?w.map(x=>x.pid===v.me?"Tu gagnes la manche !":`${x.emoji} ${esc(x.name)} gagne la manche`).join(" · "):"Égalité"}</h2>
-      <div class="mut">${v.seats.map(s=>`${s.emoji} ${s.cells} cases`).join(" · ")}</div>
-      ${v.phase==="result"?`<button class="btn" id="pNext" style="width:100%;margin-top:12px;font-size:20px;padding:14px">Manche suivante ▶</button><p class="mut" style="margin:6px 0 0">La prochaine grille sera différente !</p>`:
-      `<h2 class="ttl" style="font-size:30px;margin:12px 0 4px">${(()=>{const mx=Math.max(...v.seats.map(s=>s.wins));const ws=v.seats.filter(s=>s.wins===mx);return ws.length>1?"Match nul !":ws[0].pid===v.me?"🏆 Tu remportes le match !":`🏆 ${esc(ws[0].emoji+" "+ws[0].name)} remporte le match`})()}</h2>${v.host||v.tv?`<button class="btn" id="pAgain" style="width:100%;margin-top:8px">Rejouer</button>`:""}`}</div>`}
-  const keepBoard=old&&old.phase==="play"&&v.phase==="play"&&old.pz.id===v.pz.id&&$("#pboard");
-  if(keepBoard){$("#pseats").innerHTML=seatsHTML(v);$("#pstat").innerHTML=status;$("#pmsg").textContent=v.msg||"";$("#pinfo").innerHTML=info;drawBoard();phTimer();return}
-  R.innerHTML=`<div id="pseats">${seatsHTML(v)}</div><div id="pinfo">${info}</div><div id="pboard" class="pboard"></div><div id="pstat">${status}</div><div id="pmsg" class="pmsg">${esc(v.msg||"")}</div>${after}`;
-  drawBoard();if(v.phase==="play")wireBoard();
-  const pn=$("#pNext");if(pn)pn.onclick=()=>{pn.disabled=true;pn.textContent="C'est parti…";psend({t:"next"})};
-  const pa=$("#pAgain");if(pa)pa.onclick=()=>psend({t:"again"});phTimer();
+  const myPlace=v.phase==="place"&&v.turn===v.me,myProof=v.phase==="proof"&&v.prover===v.me;
+  const tp=v.seats.find(s=>s.pid===v.turn),pr=v.seats.find(s=>s.pid===v.prover);
+  let ctrl="";
+  if(myPlace){
+    const ch=v.canChallenge?`<button class="btn red" id="pImp" style="width:100%;margin-top:8px">🚫 Impossible ! Ça ne peut pas se relier</button>`:"";
+    ctrl=v.must?`<div class="stat me">Plus de place pour une paire : tu dois contester.</div>${ch}`:
+      `<div class="stat me">👉 À toi ! ${P.sel.length===0?"Touche une case pour poser le 1er jeton":P.sel.length===1?"Touche une case en jaune pour le 2e jeton":"Valide ta paire"}</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn green" id="pOk" style="flex:2" ${P.sel.length===2?"":"disabled"}>✅ Poser la paire</button><button class="btn ghost" id="pUndo" style="flex:1" ${P.sel.length?"":"disabled"}>↩︎ Annuler</button></div>${ch}`;
+  }else if(v.phase==="place")ctrl=`<div class="stat">${tp?`${tp.emoji} ${esc(tp.name)} pose une paire…`:""}</div>`;
+  else if(myProof)ctrl=`<div class="stat alarm">🚫 On dit que c'est impossible ! Relie TOUTES les paires pour prouver le contraire <span id="ptm"></span></div><button class="btn ghost" id="pClr" style="width:100%;margin-top:8px">🗑️ Tout effacer</button>`;
+  else if(v.phase==="proof")ctrl=`<div class="stat alarm">🚫 ${v.challenger===v.me?"Tu as dit « Impossible ! »":"Contestation !"} ${pr?`${pr.emoji} ${esc(pr.name)} doit tout relier`:""} <span id="ptm"></span></div>`;
+  else ctrl=resultHTML(v,v.me);
+  const info=`<div class="pzinfo"><span>Manche ${v.round}/${v.rounds}</span><span>${v.g.w}×${v.g.h} · ${esc(SHAPES[v.g.shape]||"")}</span><span>Écart min. ${v.minGap} cases</span></div>`;
+  R.innerHTML=`<div id="pseats">${seatsHTML(v)}</div>${info}<div id="pboard" class="pboard"></div>${ctrl}<div class="pmsg">${esc(v.msg||"")}</div>`;
+  drawBoard();wireBoard();phTimer();
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on("#pOk",()=>{if(P.sel.length===2){psend({t:"place",a:P.sel[0],b:P.sel[1]});$("#pOk").disabled=true}});
+  on("#pUndo",()=>{P.sel.pop();phRender(v)});
+  on("#pImp",()=>{if(confirm("Tu es sûr ? Si l'autre arrive à tout relier, tu perds la manche."))psend({t:"challenge"})});
+  on("#pClr",()=>{P.proof=P.proof.map(()=>[]);drawBoard();psend({t:"pdraft",paths:P.proof})});
+  on("#pNext",()=>{$("#pNext").disabled=true;psend({t:"next"})});on("#pAgain",()=>psend({t:"again"}));
 }
-function rulesHTML(){return `<div class="card" style="margin-top:14px;line-height:1.5"><b>Les règles du duel</b><br>Vous jouez <b>chacun votre tour sur la même grille</b>. À ton tour, relie <b>une paire</b> de billes de la même lettre en glissant le doigt, sans passer sur un tuyau déjà posé. Chaque case de ton tuyau te rapporte 1 point. Fais de grands détours pour gagner des cases… mais attention : <b>quand plus aucune paire ne peut être reliée, la manche s'arrête</b>. Le joueur qui a le plus de cases gagne la manche. À chaque manche, une nouvelle grille : plus grande, plus petite, avec des trous ou une autre forme.</div>`}
-function drawBoard(){const v=P.v,b=$("#pboard");if(!b||!v||!v.pz)return;const cols=v.order.map(pid=>(v.seats.find(s=>s.pid===pid)||{}).col);
-  b.innerHTML=boardSVG(v.pz,v.links,P.draft||v.draft,{id:"msvg",cols,fail:v.phase!=="play"&&v.fail?v.fail:null})}
-function cellAt(e){const svg=$("#msvg");if(!svg)return -1;const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;const x=(e.clientX-r.left)/r.width*vb.width+vb.x,y=(e.clientY-r.top)/r.height*vb.height+vb.y;const cx=Math.floor(x/40),cy=Math.floor(y/40);const pz=P.v.pz;if(cx<0||cy<0||cx>=pz.w||cy>=pz.h)return -1;return cy*pz.w+cx}
-function occSet(){const o=new Set();P.v.links.forEach(L=>L&&L.path.forEach(i=>o.add(i)));return o}
-function endC(i){return P.v.pz.ends.findIndex(e=>e[0]===i||e[1]===i)}
+function drawBoard(){const v=P.v,b=$("#pboard");if(!b||!v||!v.g)return;
+  const myProof=v.phase==="proof"&&v.prover===v.me;const paths=myProof?P.proof:(v.phase==="proof"?v.proof:v.sol);
+  let hl=null;if(v.phase==="place"&&v.turn===v.me&&P.sel.length===1){hl=new Set();for(let i=0;i<v.g.mask.length;i++)if(v.g.mask[i]==="1"&&man(v.g.w,i,P.sel[0])+1>=v.minGap&&!v.pairs.some(p=>p.includes(i)))hl.add(i)}
+  b.innerHTML=boardSVG(v.g,v.pairs,{id:"msvg",paths,last:v.phase==="place"?v.last:null,pend:v.phase==="place"&&v.turn===v.me?P.sel:null,hl})}
+function cellAt(e){const svg=$("#msvg");if(!svg)return -1;const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;const x=(e.clientX-r.left)/r.width*vb.width+vb.x,y=(e.clientY-r.top)/r.height*vb.height+vb.y;const cx=Math.floor(x/40),cy=Math.floor(y/40);const g=P.v.g;if(cx<0||cy<0||cx>=g.w||cy>=g.h)return -1;return cy*g.w+cx}
 function wireBoard(){
-  const b=$("#pboard");let down=false,last=-1,lastSend=0;
-  const myTurn=()=>P.v&&P.v.phase==="play"&&P.v.turn===P.v.me;
-  b.onpointerdown=e=>{if(!myTurn())return;const i=cellAt(e);if(i<0)return;const c=endC(i);
-    if(c>=0&&!P.v.links[c]){P.draft={c,path:[i]}}
-    else if(P.draft&&P.draft.path.includes(i)){P.draft.path=P.draft.path.slice(0,P.draft.path.indexOf(i)+1)}
-    else return;
-    down=true;last=i;e.preventDefault();drawBoard();try{b.setPointerCapture(e.pointerId)}catch(x){}};
-  b.onpointermove=e=>{if(!down)return;e.preventDefault();const i=cellAt(e);if(i<0||i===last)return;const w=P.v.pz.w;let cx=last%w,cy=(last/w)|0;const tx=i%w,ty=(i/w)|0;let g=0;
-    while((cx!==tx||cy!==ty)&&g++<30){if(Math.abs(tx-cx)>=Math.abs(ty-cy))cx+=Math.sign(tx-cx);else cy+=Math.sign(ty-cy);const c=cy*w+cx;const r=step(c);if(r===false)break;last=c;if(r==="done"){down=false;break}}
-    drawBoard();if(Date.now()-lastSend>180&&P.draft){lastSend=Date.now();psend({t:"draft",c:P.draft.c,path:P.draft.path})}};
-  const up=()=>{if(!down)return;down=false;if(P.draft)psend({t:"draft",c:P.draft.c,path:P.draft.path})};
-  b.onpointerup=up;b.onpointercancel=up;b.addEventListener("touchmove",e=>{if(down)e.preventDefault()},{passive:false});
-}
-function step(y){
-  const d=P.draft;if(!d)return false;const pz=P.v.pz,p=d.path,t=p[p.length-1];
-  if(!adjC(pz.w,t,y)||pz.mask[y]!=="1")return false;
-  const k=p.indexOf(y);if(k>=0){d.path=p.slice(0,k+1);return true}
-  const [a,b]=pz.ends[d.c],target=p[0]===a?b:a;
-  if(y===target){p.push(y);sLink();vib(25);psend({t:"move",c:d.c,path:p.slice()});return "done"}
-  if(occSet().has(y)||endC(y)>=0)return false;
-  p.push(y);if(p.length%2)vib(5);return true;
+  const b=$("#pboard"),v=P.v;if(!b)return;
+  if(v.phase==="place"&&v.turn===v.me&&!v.must){
+    b.onpointerdown=e=>{const i=cellAt(e);if(i<0||v.g.mask[i]!=="1")return;if(v.pairs.some(p=>p.includes(i))){toast("Il y a déjà un jeton ici.");return}
+      const k=P.sel.indexOf(i);if(k>=0){P.sel.splice(k,1)}else{if(P.sel.length===2)P.sel=[i];else{if(P.sel.length===1&&man(v.g.w,P.sel[0],i)+1<v.minGap){toast(`Trop proche : il faut au moins ${v.minGap} cases pour les relier.`);sNo();return}P.sel.push(i)}}
+      sPlace();vib(15);phRender(v)};return}
+  if(v.phase==="proof"&&v.prover===v.me){
+    let down=false,last=-1,act=-1,lastSend=0;const pairs=v.pairs,w=v.g.w;
+    const endOf=i=>pairs.findIndex(p=>p.includes(i));const linked=c=>{const p=P.proof[c];return p.length>1&&pairs[c].includes(p[0])&&pairs[c].includes(p[p.length-1])&&p[0]!==p[p.length-1]};
+    const step=y=>{const p=P.proof[act],t=p[p.length-1];if(!adjC(w,t,y)||v.g.mask[y]!=="1")return false;const k=p.indexOf(y);if(k>=0){P.proof[act]=p.slice(0,k+1);return true}
+      if(linked(act))return false;const e=endOf(y);if(e>=0&&e!==act)return false;if(e===act){p.push(y);sLink();vib(20);return true}
+      const o=P.proof.findIndex((q,d)=>d!==act&&q.includes(y));if(o>=0)P.proof[o]=P.proof[o].slice(0,P.proof[o].indexOf(y));p.push(y);return true};
+    b.onpointerdown=e=>{const i=cellAt(e);if(i<0)return;const ec=endOf(i);if(ec>=0){act=ec;P.proof[ec]=[i]}else{const c=P.proof.findIndex(p=>p.includes(i));if(c<0)return;act=c;P.proof[c]=P.proof[c].slice(0,P.proof[c].indexOf(i)+1)}
+      down=true;last=i;e.preventDefault();drawBoard();try{b.setPointerCapture(e.pointerId)}catch(x){}};
+    b.onpointermove=e=>{if(!down)return;e.preventDefault();const i=cellAt(e);if(i<0||i===last)return;let cx=last%w,cy=(last/w)|0;const tx=i%w,ty=(i/w)|0;let gd=0;
+      while((cx!==tx||cy!==ty)&&gd++<30){if(Math.abs(tx-cx)>=Math.abs(ty-cy))cx+=Math.sign(tx-cx);else cy+=Math.sign(ty-cy);const c=cy*w+cx;if(!step(c))break;last=c}
+      drawBoard();if(Date.now()-lastSend>200){lastSend=Date.now();psend({t:"pdraft",paths:P.proof})}};
+    const up=()=>{if(!down)return;down=false;psend({t:"pdraft",paths:P.proof});if(P.proof.every((p,c)=>linked(c))){vib([100,50,100]);psend({t:"proof",paths:P.proof})}};
+    b.onpointerup=up;b.onpointercancel=up;b.addEventListener("touchmove",e=>{if(down)e.preventDefault()},{passive:false});
+  }
 }
 
 /* ---------- démarrage ---------- */
@@ -460,12 +530,11 @@ function step(y){
   const n=$("#hName");n.value=LS.get("name","");
   $("#goHost").onclick=()=>{if(!n.value.trim()){n.focus();toast("Écris ton prénom");return}hostStart(false)};
   $("#goTV").onclick=()=>hostStart(true);
-  // sur un ordinateur ou une télé : le plateau s'ouvre tout de suite, sans prénom
-  const phone=matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700;
-  if(new URLSearchParams(location.search).has("tv")||!phone)hostStart(true);
   $("#goJoin").onclick=()=>{$("#joinBox").classList.remove("hidden");$("#codeIn").focus()};
   $("#codeGo").onclick=()=>{const c=$("#codeIn").value.trim();if(c.length>=4)phoneStart(c)};
   $("#codeIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("#codeGo").click()});
+  const phone=matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700;
+  if(new URLSearchParams(location.search).has("tv")||!phone)hostStart(true);
 })();
 
 </script>
