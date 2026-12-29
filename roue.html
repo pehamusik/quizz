@@ -172,6 +172,16 @@ body{background:radial-gradient(90% 70% at 50% -10%,#3b1f6b 0%,#120a24 65%) fixe
 .used{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:10px}
 .used span{font-family:Bungee;font-size:16px;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;background:#2a1d52;color:#c9b8ff}
 .used span.x{opacity:.25;text-decoration:line-through}
+.pwbox{position:relative;width:min(86vw,340px);height:min(86vw,340px);margin:14px auto 4px}
+.pwbox canvas{width:100%;height:100%}
+.ppoint{position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:28px solid #ff2d55;filter:drop-shadow(0 2px 2px #000)}
+.pused{margin-top:12px}
+.pused .used span{width:auto;flex:0 0 calc(100%/9 - 4px);height:34px;font-size:17px;background:#1d2a5a;color:#fff}
+.pused .used span.vw{background:#2c3f7d}
+.pused .used span.x{opacity:1;background:#c8283f;color:#ffd6dc;text-decoration:line-through}
+.pscores{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.pscores span{background:#1d2a5a;border-radius:999px;padding:4px 10px;font-size:14px}
+.pscores span.on{outline:2px solid #ffd23f}
 .status{font-size:24px;font-weight:800;text-align:center;min-height:34px;margin-top:10px}
 .big-val{font-family:Bungee;font-size:54px;text-align:center}
 .bk{color:#ff4d5e}.ps{color:#9fa3b5}
@@ -272,14 +282,15 @@ function partialHTML(text,pos,tw){ // énigme rapide : positions dévoilées
 
 /* ---------- roue ---------- */
 const W={rot:0,anim:null};
-function drawWheel(){
-  const cv=$("#wheel");if(!cv)return;const SG=W.segs||SEGS;const g=cv.getContext("2d"),S=cv.width,R=S/2-8,n=SG.length,a=Math.PI*2/n;
+function drawWheel(){drawWheelOn($("#wheel"),W.segs||SEGS,W.rot,1)}
+function drawWheelOn(cv,SG,ROT,fs){
+  if(!cv||!SG)return;const W={rot:ROT};const g=cv.getContext("2d"),S=cv.width,R=S/2-8,n=SG.length,a=Math.PI*2/n;
   g.clearRect(0,0,S,S);g.save();g.translate(S/2,S/2);
   g.beginPath();g.arc(0,0,R+6,0,Math.PI*2);g.fillStyle="#e8c25a";g.fill();
   for(let i=0;i<n;i++){const s=W.rot+i*a;g.beginPath();g.moveTo(0,0);g.arc(0,0,R,s,s+a);g.closePath();g.fillStyle=SG[i][1];g.fill();g.strokeStyle="#00000055";g.lineWidth=2;g.stroke();
     g.save();g.rotate(s+a/2);g.textAlign="right";g.textBaseline="middle";const v=SG[i][0];const dark=SG[i][1]==="#e9e9e9"||SG[i][1]==="#ffd23f"||SG[i][1]==="#f4b400";
     const sp=SPECIALS[v];g.fillStyle=sp?sp.tx:v==="BANQUEROUTE"?"#fff":dark?"#14204a":"#fff";
-    g.font=typeof v==="number"?(v>=1000?"bold 28px Bungee, sans-serif":"bold 34px Bungee, sans-serif"):String(v).length>10?"bold 12px Bungee, sans-serif":String(v).length<=3?"bold 36px Bungee, sans-serif":"bold 17px Bungee, sans-serif";g.fillText(String(v),R-14,0);g.restore()}
+    g.font="bold "+Math.round(fs*(typeof v==="number"?(v>=1000?28:34):String(v).length>10?12:String(v).length<=3?36:17))+"px Bungee, sans-serif";g.fillText(String(v),R-14,0);g.restore()}
   for(let i=0;i<n;i++){const s=W.rot+i*a;g.beginPath();g.arc(Math.cos(s)*(R-2),Math.sin(s)*(R-2),5,0,Math.PI*2);g.fillStyle="#fff7d0";g.fill()}
   g.beginPath();g.arc(0,0,46,0,Math.PI*2);g.fillStyle="#2a1d52";g.fill();g.strokeStyle="#e8c25a";g.lineWidth=6;g.stroke();
   g.fillStyle="#ffd23f";g.font="bold 30px Bungee";g.textAlign="center";g.textBaseline="middle";g.fillText("🎡",0,2);g.restore();
@@ -287,13 +298,14 @@ function drawWheel(){
 function spinTo(idx,dur,done){
   const n=(W.segs||SEGS).length,a=Math.PI*2/n;const jitter=(Math.random()-.5)*a*.7;
   let target=-Math.PI/2-(idx+.5)*a+jitter;const from=W.rot;while(target<from)target+=Math.PI*2;target+=Math.PI*2*(4+Math.floor(Math.random()*2));
+  W.spin={id:Date.now()+Math.random(),from,target,dur,start:Date.now()};if(typeof bcast==="function")bcast();
   const t0=performance.now();let lastSeg=Math.floor(((-Math.PI/2-from)%(Math.PI*2)+Math.PI*4)%(Math.PI*2)/a);
   cancelAnimationFrame(W.anim);
   const step=t=>{const k=Math.min(1,(t-t0)/dur);const e=1-Math.pow(1-k,3.2);W.rot=from+(target-from)*e;drawWheel();
     const seg=Math.floor(((-Math.PI/2-W.rot)%(Math.PI*2)+Math.PI*4)%(Math.PI*2)/a);if(seg!==lastSeg){lastSeg=seg;sTick()}
-    if(k<1)W.anim=requestAnimationFrame(step);else{W.rot=target%(Math.PI*2);done()}};
+    if(k<1)W.anim=requestAnimationFrame(step);else{W.rot=target%(Math.PI*2);W.spin=null;done()}};
   W.anim=requestAnimationFrame(step);
-  if(FAST>1){cancelAnimationFrame(W.anim);W.rot=target%(Math.PI*2);setTimeout(()=>{drawWheel();done()},dur/FAST)}
+  if(FAST>1){cancelAnimationFrame(W.anim);W.rot=target%(Math.PI*2);setTimeout(()=>{W.spin=null;drawWheel();done()},dur/FAST)}
 }
 
 /* =========================================================
@@ -513,6 +525,7 @@ function viewFor(pl){
   const v={t:"view",phase:H.phase,me:{pid:pl.pid,name:pl.name,emoji:pl.emoji,bank:pl.bank,total:pl.total},msg:H.msg,round:H.round,rounds:H.rounds,count:H.players.size,remain:H.deadline?H.deadline-Date.now():0};
   if(H.phase==="buzz"&&H.bz){const b=H.bz;v.bz={theme:b.pz.theme,text:b.pz.text,pos:b.order.slice(0,b.n),locked:b.locked.has(pl.pid),who:b.who,whoName:b.who&&H.players.get(b.who).name,mine:b.who===pl.pid,done:b.done}}
   if(H.phase==="round"||H.phase==="final"){v.pz={theme:H.pz.theme,text:H.pz.text.replace(/[A-Z]/g,c=>H.shown.has(c)?c:"_")};v.used=[...H.used]}
+  if(H.phase==="round")v.wheel={segs:H.segs,rot:W.rot,spin:W.spin?{id:W.spin.id,from:W.spin.from,target:W.spin.target,dur:W.spin.dur/FAST,el:Date.now()-W.spin.start}:null};
   if(H.phase==="round"){const t=H.players.get(H.turn);v.turn={pid:H.turn,name:t.name,emoji:t.emoji,bank:t.bank};v.mine=H.turn===pl.pid;v.sub=H.sub;v.val=H.val;v.consLeft=consLeft();v.vowLeft=vowLeft();v.price=VOWEL_PRICE;v.special=H.special;v.spDesc=H.special&&SPECIALS[H.special]?SPECIALS[H.special].desc:"";v.joker=!!pl.joker;v.armed=H.jackArmed===pl.pid;v.last=H.last;v.jackpot=H.jackpot;v.others=order().filter(p=>p.pid!==pl.pid).map(p=>({pid:p.pid,name:p.name,emoji:p.emoji,bank:p.bank,total:p.total}))}
   if(H.phase==="final"){const f=H.players.get(H.fin.pid);v.fin={mine:H.fin.pid===pl.pid,name:f.name,sub:H.fin.sub,ok:H.fin.ok}}
   if(["roundEnd","end"].includes(H.phase)||H.phase==="round")v.scores=order().map(p=>({name:p.name,emoji:p.emoji,total:p.total,bank:p.bank}));
@@ -624,8 +637,22 @@ function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 function phMsg(d){
   if(d.t==="full"){phJoin("La partie est complète.");return}
   if(d.t==="welcome"){P.pid=d.pid;LS.set("pid",d.pid);return}
-  if(d.t==="view"){const old=P.v;P.v=d;P.deadline=d.remain?performance.now()+d.remain:0;if(d.phase==="round"&&d.mine&&!(old&&old.mine&&old.phase==="round"))vib([80,60,80]);phRender(old)}
+  if(d.t==="view"){const old=P.v;P.v=d;phWheelState(d);P.deadline=d.remain?performance.now()+d.remain:0;if(d.phase==="round"&&d.mine&&!(old&&old.mine&&old.phase==="round"))vib([80,60,80]);phRender(old)}
 }
+/* roue sur le téléphone */
+function phWheelState(d){
+  const w=d.wheel;if(!w)return;P.wsegs=w.segs;
+  if(w.spin&&w.spin.id!==P.spinId){P.spinId=w.spin.id;P.wanim={from:w.spin.from,target:w.spin.target,dur:w.spin.dur,t0:performance.now()-w.spin.el};phWheelLoop()}
+  else if(!w.spin&&!P.wanim)P.wrot=w.rot;
+}
+function phWheelLoop(){
+  const A=P.wanim;if(!A)return;const k=Math.min(1,(performance.now()-A.t0)/A.dur);const e=1-Math.pow(1-k,3.2);P.wrot=A.from+(A.target-A.from)*e;
+  const n=P.wsegs.length,a=Math.PI*2/n,seg=Math.floor(((-Math.PI/2-P.wrot)%(Math.PI*2)+Math.PI*4)%(Math.PI*2)/a);if(seg!==P.wseg){P.wseg=seg;vib(4)}
+  drawWheelOn($("#pwheel"),P.wsegs,P.wrot,1.7);
+  if(k<1)requestAnimationFrame(phWheelLoop);else{P.wrot=A.target%(Math.PI*2);P.wanim=null;drawWheelOn($("#pwheel"),P.wsegs,P.wrot,1.7)}
+}
+function phWheelHTML(){return P.wsegs?`<div class="pwbox"><canvas id="pwheel" width="920" height="920"></canvas><div class="ppoint"></div></div>`:""}
+function phUsed(used){const u=new Set(used);return `<div class="pused"><div class="mut" style="font-size:13px;text-align:center;margin-bottom:4px">Lettres déjà proposées (en rouge)</div><div class="used">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(l=>`<span class="${u.has(l)?"x":""}${VOWELS.includes(l)?" vw":""}">${l}</span>`).join("")}</div></div>`}
 function miniPanel(text){const shown=new Set(text.replace(/[^A-Z]/g,""));return `<div class="mpan" style="display:flex;justify-content:center;margin:8px 0">${panelHTML(text.replace(/_/g,"#"),shown,17)}</div>`.replace(/<div class="tile on ">#<\/div>/g,'<div class="tile hid"></div>')}
 function answerExtras(inputId,sendFn){
   return `<div style="display:flex;gap:8px;margin-top:8px">${SR?`<button class="btn ghost" id="mic" style="flex:1">🎤 Dicter</button>`:""}<button class="btn ghost" id="oralB" style="flex:1">🗣️ À voix haute</button></div>`}
@@ -664,12 +691,14 @@ function phRender(old){
     else if(v.sub==="mystery")body=`<div class="status">❓ Carte mystère !</div><div class="mut" style="text-align:center">Garde ton gain, ou retourne la carte : 10 000… ou BANQUEROUTE.</div><div class="acts"><button class="btn green" id="mKeep">💰 Je garde</button><button class="btn" id="mFlip" style="background:#5b2bd6">🎴 Je retourne la carte !</button></div>`;
     else if(v.sub==="steal")body=`<div class="status">🦹 Qui veux-tu voler ?</div><div class="acts">${v.others.filter(o=>o.bank>0).map(o=>`<button class="btn" data-tg="${o.pid}">${o.emoji} ${esc(o.name)} · ${fmt(o.bank)}</button>`).join("")}</div>`;
     else if(v.sub==="swap")body=`<div class="status">🔄 Échanger ton total (${fmt(v.me.total)}) avec…</div><div class="acts">${v.others.map(o=>`<button class="btn" data-tg="${o.pid}">${o.emoji} ${esc(o.name)} · total ${fmt(o.total)}</button>`).join("")}<button class="btn ghost" data-tg="">Non, je garde mon total</button></div>`;
-    else if(v.sub==="spinning")body=`<div class="status">🎡 La roue tourne… regarde la télé !</div>`;
+    else if(v.sub==="spinning")body=`<div class="status">🎡 La roue tourne…</div>`;
     else if(v.sub==="consonant")body=`${v.special?`<div class="status" style="color:#b48cff">${esc(v.special)} !</div><div class="mut" style="text-align:center;font-size:14px">${esc(v.spDesc)}</div>`:""}<div class="status">${v.val?`Pour <span style="color:#ffd23f">${fmt(v.val)}</span> : choisis`:"Choisis"} une consonne</div><div class="kb">${[...CONS].map(l=>`<button data-l="${l}" ${used.has(l)?"disabled":""}>${l}</button>`).join("")}</div>`;
     else if(v.sub==="vowel")body=`<div class="status">Quelle voyelle (−${v.price}) ?</div><div class="kb">${[...VOWELS].map(l=>`<button data-l="${l}" ${used.has(l)?"disabled":""}>${l}</button>`).join("")}</div><button class="btn ghost" id="aBack" style="width:100%;margin-top:10px">Annuler</button>`;
     else if(v.sub==="solve"){const keep=old&&old.sub==="solve"&&$("#solIn")?$("#solIn").value:"";body=`<div class="status">💡 Ta réponse :</div><div class="card"><input id="solIn" autocomplete="off" placeholder="L'expression complète" value="${esc(keep)}" style="font-size:20px"><button class="btn green" id="solGo" style="width:100%;margin-top:10px">Valider</button>${answerExtras()}<button class="btn ghost" id="aBack" style="width:100%;margin-top:8px">Annuler</button></div>`;if(v.oral)body=ORAL_WAIT}
     else body=`<div class="status">${esc(v.msg||"")}</div>`;
-    R.innerHTML=head+`<div style="text-align:center"><div class="theme" style="font-size:16px;padding:4px 12px">${esc(v.pz.theme)}</div></div>${miniPanel(v.pz.text)}${body}`;
+    const sc=v.scores?`<div class="pscores">${v.scores.map(p=>`<span class="${p.name===v.turn.name?"on":""}">${p.emoji} ${esc(p.name)} <b>${fmt(p.bank)}</b></span>`).join("")}</div>`:"";
+    R.innerHTML=head+`<div style="text-align:center"><div class="theme" style="font-size:16px;padding:4px 12px">${esc(v.pz.theme)}</div></div>${miniPanel(v.pz.text)}${body}${phWheelHTML()}${v.val!=null&&v.sub!=="spinning"&&v.sub!=="choose"?`<div class="status" style="font-size:18px;margin-top:4px">La roue est sur <span style="color:#ffd23f">${esc(typeof v.val==="number"?fmt(v.val):v.val)}</span>${v.special?` · ${esc(v.special)}`:""}</div>`:""}${phUsed(v.used)}${sc}`;
+    drawWheelOn($("#pwheel"),P.wsegs,P.wrot||0,1.7);
     const on=(id,o)=>{const e=$(id);if(e)e.onclick=()=>psend(o)};
     on("#aSpin",{t:"spin"});on("#mKeep",{t:"mystery",flip:false});on("#mFlip",{t:"mystery",flip:true});document.querySelectorAll("[data-tg]").forEach(b=>b.onclick=()=>psend({t:"target",pid:b.dataset.tg||null}));on("#aVow",{t:"vowelMode"});on("#aSol",{t:"solveMode"});on("#aBack",{t:"back"});
     document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{psend({t:"letter",l:b.dataset.l});document.querySelectorAll("[data-l]").forEach(x=>x.disabled=true)});
@@ -685,7 +714,7 @@ function phRender(old){
       <button class="btn green" id="fGo" style="width:100%;margin-top:12px" ${nc===3&&nv===1?"":"disabled"}>Valider (${nc}/3 · ${nv}/1)</button>`}
     else if(f.sub==="solve"){const keep=$("#fIn")?$("#fIn").value:"";body=`<div class="status">Vite, ta réponse !</div><div class="card"><input id="fIn" autocomplete="off" value="${esc(keep)}" style="font-size:20px"><button class="btn green" id="fSol" style="width:100%;margin-top:10px">Valider</button>${answerExtras()}</div><div class="mut" style="text-align:center">${esc(v.msg||"")}</div>`;if(v.oral)body=ORAL_WAIT}
     else body=`<div class="status">${esc(v.msg)}</div>`;
-    R.innerHTML=head+`<div style="text-align:center"><div class="theme" style="font-size:16px;padding:4px 12px">FINALE · ${esc(v.pz.theme)}</div></div>${miniPanel(v.pz.text)}${body}`;
+    R.innerHTML=head+`<div style="text-align:center"><div class="theme" style="font-size:16px;padding:4px 12px">FINALE · ${esc(v.pz.theme)}</div></div>${miniPanel(v.pz.text)}${body}${phUsed(v.used)}`;
     document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{const l=b.dataset.f;const isC=CONS.includes(l);
       if(P.sel.includes(l))P.sel=P.sel.filter(x=>x!==l);else{const same=P.sel.filter(x=>CONS.includes(x)===isC);if(isC&&same.length>=3)return;if(!isC)P.sel=P.sel.filter(x=>CONS.includes(x));P.sel.push(l)}phRender(v)});
     const fg=$("#fGo");if(fg)fg.onclick=()=>psend({t:"fpick",l:P.sel});
