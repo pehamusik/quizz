@@ -57,6 +57,18 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 .stat.me{background:#2d2a00;border:2px solid var(--gold);color:#ffe9a0}
 #ptm{font-family:Bungee;color:var(--gold);margin-left:6px}#ptm.hurry{color:#ff6b6b}
 .pmsg{text-align:center;color:var(--mut);margin-top:6px;min-height:20px}
+#tv{min-height:100vh;padding:16px 24px;display:flex;flex-direction:column;gap:14px}
+.ttop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pills{display:flex;gap:10px}.pill{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.tlobby{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:18px}
+.qr.big{width:280px;height:280px}.qr.big svg{width:256px;height:256px}
+.tplay{display:grid;grid-template-columns:auto minmax(320px,1fr);gap:24px;align-items:start}
+.tboard .bsvg{height:calc(100vh - 110px);width:auto;max-width:62vw;max-height:none}
+.tside{display:flex;flex-direction:column;gap:12px}
+.tside .vs .nm{font-size:22px}.tside .vs .cl{font-size:17px}.tside .vsrow .mid b{font-size:40px}.tside .seat{font-size:20px}
+.tstat{text-align:center;font-size:26px;padding:14px;border-radius:16px;background:var(--card)}
+#ttm{font-family:Bungee;color:var(--gold);margin-left:8px}#ttm.hurry{color:#ff6b6b}
+@media (max-width:900px){.tlobby,.tplay{grid-template-columns:1fr}.tboard .bsvg{height:auto;width:100%;max-width:none}}
 .endbox{margin-top:10px;border:2px solid var(--gold)}
 </style>
 </head>
@@ -64,11 +76,14 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 <div id="home" class="hidden"><div style="max-width:420px;width:100%">
   <h1 class="ttl" style="font-size:clamp(44px,13vw,80px);margin:0;line-height:1">COLOR LINK</h1>
   <p class="mut" style="font-size:18px">Le duel des couleurs : à deux (ou jusqu'à 4), sur la même grille, en ligne.</p>
-  <div class="card" style="margin-top:16px"><div class="field"><label>Ton prénom</label><input id="hName" maxlength="12" placeholder="Ton prénom"></div>
+  <button class="btn" id="goTV" style="width:100%;margin-top:16px;font-size:20px;padding:16px">📺 Ouvrir sur l'écran (QR code)</button>
+  <p class="mut" style="margin:8px 0 0">L'écran affiche la grille, chacun joue sur son téléphone.</p>
+  <div class="card" style="margin-top:16px"><div class="mut" style="margin-bottom:8px;font-weight:600">Ou sans écran, juste avec ton téléphone :</div><div class="field"><label>Ton prénom</label><input id="hName" maxlength="12" placeholder="Ton prénom"></div>
   <button class="btn" id="goHost" style="width:100%">🎨 Créer une partie</button>
   <button class="btn ghost" id="goJoin" style="width:100%;margin-top:10px">🔗 Rejoindre avec un code</button>
   <div id="joinBox" class="hidden" style="margin-top:12px;display:flex;gap:10px"><input id="codeIn" placeholder="CODE" maxlength="5" style="text-transform:uppercase;font-family:Bungee;font-size:22px;text-align:center"><button class="btn" id="codeGo">OK</button></div></div>
 </div></div>
+<div id="tv" class="hidden"></div>
 <div id="ph" class="hidden"></div>
 <script>
 /* ---------- générateur de grilles Color Link ---------- */
@@ -204,13 +219,14 @@ function bfsPath(pz,occ,c){const [a,b]=pz.ends[c],w=pz.w,prev=new Map([[a,-1]]),
    HÔTE (le joueur qui crée la partie)
    ========================================================= */
 let H=null;
-function hostStart(){
-  const name=($("#hName")&&$("#hName").value.trim())||LS.get("name","")||"Joueur";LS.set("name",name);
+function hostStart(tv){
   const st=LS.get("settings",{});
-  H={peer:null,code:"",players:new Map(),phase:"lobby",rounds:st.rounds||5,turnSec:st.turnSec||30,bot:st.bot||"",round:0,pz:null};
-  H.players.set("host",{pid:"host",name,emoji:LS.get("emoji","😎"),joined:0,online:true,wins:0,local:true,col:PCOL[0]});
-  P={pid:"host",host:true,v:null,draft:null};
-  $("#home").classList.add("hidden");$("#ph").classList.remove("hidden");
+  H={peer:null,code:"",players:new Map(),phase:"lobby",rounds:st.rounds||5,turnSec:st.turnSec||30,bot:st.bot||"",round:0,pz:null,tv:!!tv};
+  $("#home").classList.add("hidden");
+  if(tv){$("#tv").classList.remove("hidden");setInterval(()=>{const el=$("#ttm");if(el){const s=H.deadline?Math.max(0,Math.ceil((H.deadline-Date.now())*FAST/1000)):0;el.textContent=s?s+" s":"";el.classList.toggle("hurry",s>0&&s<=5)}},250)}
+  else{const name=($("#hName")&&$("#hName").value.trim())||LS.get("name","")||"Joueur";LS.set("name",name);
+    H.players.set("host",{pid:"host",name,emoji:LS.get("emoji","😎"),joined:0,online:true,wins:0,local:true,col:PCOL[0]});
+    P={pid:"host",host:true,v:null,draft:null};$("#ph").classList.remove("hidden")}
   openPeer();refresh();
   setInterval(()=>{if(H.phase==="play"&&H.deadline&&Date.now()>H.deadline)timeoutTurn();phTimer()},250);
 }
@@ -242,12 +258,12 @@ function act(pl,d){
   else if(d.t==="again"&&H.phase==="end")toLobby();
   else if(d.t==="draft"&&H.phase==="play"&&H.turnPid===pl.pid){H.draft={c:+d.c,path:(d.path||[]).slice(0,120)};thr()}
   else if(d.t==="move"&&H.phase==="play"&&H.turnPid===pl.pid)tryMove(pl,+d.c,d.path);
-  else if(d.t==="set"&&H.phase==="lobby"&&pl.pid==="host"){if(d.k==="rounds")H.rounds=+d.v;if(d.k==="turnSec")H.turnSec=+d.v;if(d.k==="bot"){H.bot=d.v;setBot()}saveSettings();refresh()}
+  else if(d.t==="set"&&H.phase==="lobby"&&(pl.pid==="host"||pl.pid==="TV")){if(d.k==="rounds")H.rounds=+d.v;if(d.k==="turnSec")H.turnSec=+d.v;if(d.k==="bot"){H.bot=d.v;setBot()}saveSettings();refresh()}
 }
 let _thr=null;function thr(){if(_thr)return;_thr=setTimeout(()=>{_thr=null;refresh()},200)}
 function setBot(){for(const [k,p] of H.players)if(p.bot)H.players.delete(k);if(H.bot)H.players.set("bot",{pid:"bot",bot:H.bot,name:"IA · "+{facile:"Facile",normal:"Normal",difficile:"Difficile"}[H.bot],emoji:"🤖",joined:9e15,online:true,wins:0});recolor()}
 function send(pl,o){if(pl.local){phMsg(o);return}try{pl.conn&&pl.conn.send(o)}catch(e){}}
-function refresh(){if(!H)return;for(const p of H.players.values())if(p.online&&!p.bot)send(p,viewFor(p))}
+function refresh(){if(!H)return;for(const p of H.players.values())if(p.online&&!p.bot)send(p,viewFor(p));if(H.tv)renderTV()}
 function startGame(){setBot();if(seats().length<2){toast("Il faut au moins 2 joueurs (ou ajoute l'IA)");return}for(const p of H.players.values())p.wins=0;H.round=0;H.starter=Math.floor(Math.random()*seats().length);H.lastSize=0;nextRound()}
 function pickGrid(){
   // chaque manche : une taille et une forme différentes de la précédente
@@ -305,11 +321,35 @@ function endRound(why){
 function toLobby(){H.phase="lobby";H.round=0;for(const p of H.players.values())p.wins=0;refresh()}
 function viewFor(pl){
   const S=seats();
-  const v={t:"view",phase:H.phase,me:pl.pid,host:pl.pid==="host",code:H.code,round:H.round,rounds:H.rounds,turnSec:H.turnSec,bot:H.bot,
+  const v={t:"view",phase:H.phase,me:pl.pid,host:pl.pid==="host",tv:H.tv,code:H.code,round:H.round,rounds:H.rounds,turnSec:H.turnSec,bot:H.bot,
     seats:S.map((p,i)=>({pid:p.pid,name:p.name,emoji:p.emoji,col:p.col,wins:p.wins,cells:p.cells||0,links:p.links||0,bot:!!p.bot,online:p.online||p.bot})),remain:H.deadline?H.deadline-Date.now():0};
   if(H.phase!=="lobby"&&H.pz){v.pz={id:H.round,w:H.pz.w,h:H.pz.h,mask:H.pz.mask,ends:H.pz.ends,shape:H.pz.shape};v.links=H.links;v.turn=H.turnPid;v.first=H.firstPid;v.draft=H.turnPid!==pl.pid?H.draft:null;v.msg=H.msg;v.order=H.order}
   if(H.phase==="result"||H.phase==="end"){v.why=H.why;v.roundWin=H.roundWin;v.fail=H.fail}
   return v;
+}
+
+/* ---------- l'écran (télé) ---------- */
+function renderTV(){
+  const T=$("#tv");const v=viewFor({pid:"TV"});const link=location.origin+location.pathname+"?j="+H.code;
+  const top=`<div class="ttop"><div class="ttl" style="font-size:38px">COLOR LINK</div><div class="pills">${H.phase!=="lobby"?`<span class="pill">Manche ${H.round}/${H.rounds}</span>`:""}<span class="pill">Code <b>${H.code}</b></span></div></div>`;
+  if(H.phase==="lobby"){
+    T.innerHTML=top+`<div class="tlobby"><div class="card c"><div id="tqr" class="qr big"></div><div class="mut">Scannez pour jouer (2 à 4 joueurs)</div><div class="code">${H.code}</div></div>
+      <div class="card"><h2 style="margin:0 0 6px">Le duel sur la même grille</h2><p style="font-size:18px;line-height:1.5;margin:0 0 12px">Chacun son tour, reliez <b>une paire</b> de billes sur votre téléphone. Chaque case de votre tuyau rapporte <b>1 point</b>. Quand plus aucune paire ne peut être reliée, la manche s'arrête : le plus de cases gagne. <b>À chaque manche, nouvelle grille</b> (taille et forme).</p>
+      <h3 class="bt">Joueurs</h3>${seatsHTML(v)||""}${!v.seats.length?`<p class="mut">En attente des téléphones…</p>`:""}
+      <div class="sgrid" style="margin-top:14px"><label>Manches<select id="sR">${[1,3,5,7,9,11].map(n=>`<option ${H.rounds==n?"selected":""}>${n}</option>`).join("")}</select></label><label>Temps par coup<select id="sT">${[15,20,30,45,60].map(n=>`<option value="${n}" ${H.turnSec==n?"selected":""}>${n} s</option>`).join("")}</select></label><label>Ajouter l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${H.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div>
+      <button class="btn green" id="tStart" style="width:100%;margin-top:14px;font-size:22px" ${v.seats.length>=2?"":"disabled"}>Lancer la partie ▶</button><p class="mut c" style="margin:6px 0 0">Un téléphone peut aussi lancer la partie.</p></div></div>`;
+    try{const q=qrcode(0,"M");q.addData(link);q.make();$("#tqr").innerHTML=q.createSvgTag({cellSize:6,margin:0})}catch(e){}
+    const set=(k,val)=>act({pid:"TV"},{t:"set",k,v:val});
+    $("#sR").onchange=e=>set("rounds",e.target.value);$("#sT").onchange=e=>set("turnSec",e.target.value);$("#sB").onchange=e=>set("bot",e.target.value);
+    $("#tStart").onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}startGame()};return;
+  }
+  const cols=H.order.map(pid=>(H.players.get(pid)||{}).col);const tp=H.players.get(H.turnPid);
+  let side="";
+  if(H.phase==="play")side=`<div class="tstat">${tp?`${tp.emoji} <b>${esc(tp.name)}</b> joue`:""} <span id="ttm"></span></div><div class="pmsg" style="font-size:18px">${esc(H.msg||"")}</div>`;
+  else{const ws=v.seats.filter(s=>(H.roundWin||[]).includes(s.pid));side=`<div class="card c endbox"><div class="mut" style="font-size:18px">${esc(H.why)}</div><h2 style="font-size:32px;margin:8px 0">${ws.length?ws.map(x=>`${x.emoji} ${esc(x.name)}`).join(" & ")+" gagne la manche":"Égalité"}</h2>
+    ${H.phase==="result"?`<button class="btn" id="tNext" style="font-size:22px">Manche suivante ▶</button><p class="mut">ou sur un téléphone</p>`:`<h2 class="ttl" style="font-size:40px;margin:10px 0">${(()=>{const mx=Math.max(...v.seats.map(s=>s.wins));const w=v.seats.filter(s=>s.wins===mx);return w.length>1?"Match nul !":"🏆 "+esc(w[0].emoji+" "+w[0].name)+" gagne le match !"})()}</h2><button class="btn" id="tAgain">Nouvelle partie</button>`}</div>`}
+  T.innerHTML=top+`<div class="tplay"><div class="tboard">${boardSVG(H.pz,H.links,H.draft,{cols,fail:H.phase!=="play"?H.fail:null})}</div><div class="tside">${seatsHTML(v)}<div class="pzinfo" style="font-size:16px"><span>${H.pz.w}×${H.pz.h} · ${esc(SHAPES[H.pz.shape]||"")}</span><span>${H.links.filter(Boolean).length}/${H.pz.ends.length} reliées</span></div>${side}</div></div>`;
+  const n=$("#tNext");if(n)n.onclick=nextRound;const a=$("#tAgain");if(a)a.onclick=toLobby;
 }
 
 /* =========================================================
@@ -359,12 +399,13 @@ function phRender(old){
     R.innerHTML=`<h1 class="ttl c" style="font-size:38px;margin:8px 0">COLOR LINK</h1>${v.host?`<div class="card c"><b>Invite quelqu'un</b><div id="qr" class="qr"></div><div class="code">${esc(v.code)}</div><p class="mut" style="margin:4px 0 8px;word-break:break-all">${esc(link)}</p><button class="btn" id="hShare" style="width:100%">📤 Envoyer le lien</button></div>`:`<div class="center" style="padding:10px"><div class="big">🔗</div><h2 style="margin:4px 0">Tu es dans la partie !</h2></div>`}
       <h3 class="bt">Joueurs</h3>${seatsHTML(v)}
       ${v.host?`<div class="card" style="margin-top:12px"><div class="sgrid"><label>Manches<select id="sR">${[1,3,5,7,9,11].map(n=>`<option ${v.rounds==n?"selected":""}>${n}</option>`).join("")}</select></label><label>Temps par coup<select id="sT">${[15,20,30,45,60].map(n=>`<option value="${n}" ${v.turnSec==n?"selected":""}>${n} s</option>`).join("")}</select></label><label>Jouer contre l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${v.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div></div>
-      <button class="btn green" id="hStart" style="width:100%;margin-top:12px;font-size:20px;padding:16px" ${v.seats.length>=2||v.bot?"":"disabled"}>Lancer la partie ▶</button>`:`<p class="mut c">${esc(v.seats[0].name)} va lancer la partie…</p>`}
+      <button class="btn green" id="hStart" style="width:100%;margin-top:12px;font-size:20px;padding:16px" ${v.seats.length>=2||v.bot?"":"disabled"}>Lancer la partie ▶</button>`:(v.tv?`<button class="btn green" id="hStart" style="width:100%;margin-top:12px;font-size:20px;padding:16px" ${v.seats.length>=2||v.bot?"":"disabled"}>Lancer la partie ▶</button><p class="mut c">Les réglages sont sur l'écran.</p>`:`<p class="mut c">${esc(v.seats[0]?v.seats[0].name:"L'hôte")} va lancer la partie…</p>`)}
       ${rulesHTML()}`;
     if(v.host){try{const q=qrcode(0,"M");q.addData(link);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:5,margin:0})}catch(e){}
       $("#hShare").onclick=async()=>{try{if(navigator.share){await navigator.share({title:"Color Link",text:"Viens jouer à Color Link avec moi !",url:link});return}}catch(e){return}try{await navigator.clipboard.writeText(link);toast("Lien copié !")}catch(e){toast(link,6000)}};
       $("#sR").onchange=e=>psend({t:"set",k:"rounds",v:e.target.value});$("#sT").onchange=e=>psend({t:"set",k:"turnSec",v:e.target.value});$("#sB").onchange=e=>psend({t:"set",k:"bot",v:e.target.value});
       $("#hStart").onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}psend({t:"start"})}}
+    else if($("#hStart"))$("#hStart").onclick=()=>{$("#hStart").disabled=true;psend({t:"start"})};
     return;
   }
   const mine=v.phase==="play"&&v.turn===v.me;const tp=v.seats.find(s=>s.pid===v.turn);
@@ -375,7 +416,7 @@ function phRender(old){
     after=`<div class="card c endbox"><div style="font-size:15px" class="mut">${esc(v.why)}</div><h2 style="margin:6px 0">${w.length?w.map(x=>x.pid===v.me?"Tu gagnes la manche !":`${x.emoji} ${esc(x.name)} gagne la manche`).join(" · "):"Égalité"}</h2>
       <div class="mut">${v.seats.map(s=>`${s.emoji} ${s.cells} cases`).join(" · ")}</div>
       ${v.phase==="result"?`<button class="btn" id="pNext" style="width:100%;margin-top:12px;font-size:20px;padding:14px">Manche suivante ▶</button><p class="mut" style="margin:6px 0 0">La prochaine grille sera différente !</p>`:
-      `<h2 class="ttl" style="font-size:30px;margin:12px 0 4px">${(()=>{const mx=Math.max(...v.seats.map(s=>s.wins));const ws=v.seats.filter(s=>s.wins===mx);return ws.length>1?"Match nul !":ws[0].pid===v.me?"🏆 Tu remportes le match !":`🏆 ${esc(ws[0].emoji+" "+ws[0].name)} remporte le match`})()}</h2>${v.host?`<button class="btn" id="pAgain" style="width:100%;margin-top:8px">Rejouer</button>`:""}`}</div>`}
+      `<h2 class="ttl" style="font-size:30px;margin:12px 0 4px">${(()=>{const mx=Math.max(...v.seats.map(s=>s.wins));const ws=v.seats.filter(s=>s.wins===mx);return ws.length>1?"Match nul !":ws[0].pid===v.me?"🏆 Tu remportes le match !":`🏆 ${esc(ws[0].emoji+" "+ws[0].name)} remporte le match`})()}</h2>${v.host||v.tv?`<button class="btn" id="pAgain" style="width:100%;margin-top:8px">Rejouer</button>`:""}`}</div>`}
   const keepBoard=old&&old.phase==="play"&&v.phase==="play"&&old.pz.id===v.pz.id&&$("#pboard");
   if(keepBoard){$("#pseats").innerHTML=seatsHTML(v);$("#pstat").innerHTML=status;$("#pmsg").textContent=v.msg||"";$("#pinfo").innerHTML=info;drawBoard();phTimer();return}
   R.innerHTML=`<div id="pseats">${seatsHTML(v)}</div><div id="pinfo">${info}</div><div id="pboard" class="pboard"></div><div id="pstat">${status}</div><div id="pmsg" class="pmsg">${esc(v.msg||"")}</div>${after}`;
@@ -419,7 +460,9 @@ function step(y){
   if(j){phoneStart(j);return}
   $("#home").classList.remove("hidden");
   const n=$("#hName");n.value=LS.get("name","");
-  $("#goHost").onclick=()=>{if(!n.value.trim()){n.focus();toast("Écris ton prénom");return}hostStart()};
+  $("#goHost").onclick=()=>{if(!n.value.trim()){n.focus();toast("Écris ton prénom");return}hostStart(false)};
+  $("#goTV").onclick=()=>hostStart(true);
+  if(new URLSearchParams(location.search).has("tv"))hostStart(true);
   $("#goJoin").onclick=()=>{$("#joinBox").classList.remove("hidden");$("#codeIn").focus()};
   $("#codeGo").onclick=()=>{const c=$("#codeIn").value.trim();if(c.length>=4)phoneStart(c)};
   $("#codeIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("#codeGo").click()});
