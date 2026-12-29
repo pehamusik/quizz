@@ -73,15 +73,13 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 </style>
 </head>
 <body>
-<div id="home" class="hidden"><div style="max-width:420px;width:100%">
+<div id="home" class="hidden"><div style="max-width:560px;width:100%">
   <h1 class="ttl" style="font-size:clamp(44px,13vw,80px);margin:0;line-height:1">COLOR LINK</h1>
-  <p class="mut" style="font-size:18px">Le duel des couleurs : à deux (ou jusqu'à 4), sur la même grille, en ligne.</p>
-  <button class="btn" id="goTV" style="width:100%;margin-top:16px;font-size:20px;padding:16px">📺 Ouvrir sur l'écran (QR code)</button>
-  <p class="mut" style="margin:8px 0 0">L'écran affiche la grille, chacun joue sur son téléphone.</p>
-  <div class="card" style="margin-top:16px"><div class="mut" style="margin-bottom:8px;font-weight:600">Ou sans écran, juste avec ton téléphone :</div><div class="field"><label>Ton prénom</label><input id="hName" maxlength="12" placeholder="Ton prénom"></div>
-  <button class="btn" id="goHost" style="width:100%">🎨 Créer une partie</button>
-  <button class="btn ghost" id="goJoin" style="width:100%;margin-top:10px">🔗 Rejoindre avec un code</button>
-  <div id="joinBox" class="hidden" style="margin-top:12px;display:flex;gap:10px"><input id="codeIn" placeholder="CODE" maxlength="5" style="text-transform:uppercase;font-family:Bungee;font-size:22px;text-align:center"><button class="btn" id="codeGo">OK</button></div></div>
+  <p class="mut" style="font-size:18px">Le duel des couleurs : de 2 à 4 joueurs, chacun son tour sur la même grille.</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn" id="goTV">📺 Ouvrir le plateau</button><button class="btn ghost" id="goJoin">📱 Rejoindre avec un code</button></div>
+  <div id="joinBox" class="hidden" style="margin-top:14px;display:flex;gap:10px;justify-content:center"><input id="codeIn" placeholder="CODE" maxlength="5" style="max-width:180px;text-transform:uppercase;font-family:Bungee;font-size:22px;text-align:center"><button class="btn" id="codeGo">OK</button></div>
+  <p class="mut" style="margin-top:16px">Le plateau s'affiche sur l'écran de l'ordinateur ou de la télé, avec un QR code : chacun scanne et joue sur son téléphone.</p>
+  <details class="card" style="margin-top:18px;text-align:left"><summary style="cursor:pointer;font-weight:700">🌍 Jouer à distance, sans écran</summary><p class="mut">Tu crées la partie sur ton téléphone et tu envoies le lien à quelqu'un, où qu'il soit.</p><div class="field"><label>Ton prénom</label><input id="hName" maxlength="12" placeholder="Ton prénom"></div><button class="btn" id="goHost" style="width:100%">🎨 Créer une partie à distance</button></details>
 </div></div>
 <div id="tv" class="hidden"></div>
 <div id="ph" class="hidden"></div>
