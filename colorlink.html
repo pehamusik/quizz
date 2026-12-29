@@ -72,13 +72,18 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 .tstat{text-align:center;font-size:26px;padding:14px;border-radius:16px;background:var(--card)}
 #ttm{font-family:Bungee;color:var(--gold);margin-left:8px}#ttm.hurry{color:#ff6b6b}
 @media (max-width:900px){.tlobby,.tplay{grid-template-columns:1fr}.tboard .bsvg{height:auto;width:100%;max-width:none}}
+.left{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:10px}
+.chip{position:relative;background:var(--k);border-radius:50%;aspect-ratio:1;display:grid;place-items:center;font-family:Georgia,serif;font-weight:700;color:#fff;font-size:18px;border:3px solid rgba(0,0,0,.25);min-height:0;padding:0;text-shadow:0 1px 2px #0008}
+.chip small{position:absolute;bottom:-5px;right:-5px;background:#111;color:#fff;border-radius:50%;width:19px;height:19px;font-size:11px;display:grid;place-items:center;font-family:Rubik,sans-serif;text-shadow:none}
+.chip.off{opacity:.22}.chip.half{border-color:#fff}.chip.sel{border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f;transform:scale(1.12)}
+.tside .left{grid-template-columns:repeat(7,1fr);max-width:420px}
 .endbox{margin-top:10px;border:2px solid var(--gold)}
 </style>
 </head>
 <body>
 <div id="home" class="hidden"><div style="max-width:560px;width:100%">
   <h1 class="ttl" style="font-size:clamp(44px,13vw,80px);margin:0;line-height:1">COLOR LINK</h1>
-  <p class="mut" style="font-size:18px">Posez vos paires de jetons chacun votre tour… et criez « Impossible ! » au bon moment.</p>
+  <p class="mut" style="font-size:18px">Comme dans « À l'épreuve du diable » : posez vos pièces… et criez « Impossible ! » au bon moment.</p>
   <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn" id="goTV">📺 Ouvrir le plateau</button><button class="btn ghost" id="goJoin">📱 Rejoindre avec un code</button></div>
   <div id="joinBox" class="hidden" style="margin-top:14px;display:flex;gap:10px;justify-content:center"><input id="codeIn" placeholder="CODE" maxlength="5" style="max-width:180px;text-transform:uppercase;font-family:Bungee;font-size:22px;text-align:center"><button class="btn" id="codeGo">OK</button></div>
   <p class="mut" style="margin-top:16px">Le plateau s'affiche sur l'écran de l'ordinateur ou de la télé, avec un QR code : chacun scanne et joue sur son téléphone.</p>
@@ -197,54 +202,76 @@ const adjC=(w,a,b)=>Math.abs(a%w-b%w)+Math.abs(((a/w)|0)-((b/w)|0))===1;
 const man=(w,a,b)=>Math.abs(a%w-b%w)+Math.abs(((a/w)|0)-((b/w)|0));
 const nbs=(g,x)=>{const w=g.w,o=[];if(x%w>0)o.push(x-1);if(x%w<w-1)o.push(x+1);if(x>=w)o.push(x-w);if(x<w*(g.h-1))o.push(x+w);return o.filter(n=>g.mask[n]==="1")};
 
-/* ---------- solveur : peut-on relier toutes les paires sans croiser ? ---------- */
-// renvoie {ok:true,paths} / {ok:false} (sûr) / {ok:null} (trop long à calculer)
-function solve(g,pairs,ms=900){
-  const t0=Date.now();
-  const N=g.w*g.h,occ=new Int16Array(N).fill(-1);pairs.forEach(([a,b],c)=>{occ[a]=c;occ[b]=c});
-  const paths=pairs.map(()=>null);let steps=0,abort=false;
-  const reach=(c)=>{const [a,b]=pairs[c],seen=new Uint8Array(N),q=[a];seen[a]=1;while(q.length){const x=q.pop();for(const n of nbs(g,x)){if(n===b)return true;if(seen[n]||occ[n]!==-1)continue;seen[n]=1;q.push(n)}}return false};
-  const reachFrom=(s0,b)=>{const seen=new Uint8Array(N),q=[s0];seen[s0]=1;while(q.length){const x=q.pop();for(const n of nbs(g,x)){if(n===b)return true;if(seen[n]||occ[n]!==-1)continue;seen[n]=1;q.push(n)}}return false};
+/* =========================================================
+   RÈGLES DE L'ÉMISSION « À L'ÉPREUVE DU DIABLE »
+   - 14 couleurs (A à N), 2 pièces par couleur, + paires X (noire) et Y (blanche) parfois posées d'avance
+   - le 1er joueur pose 1 pièce, ensuite chaque tour = 2 pièces de couleurs différentes
+   - chaque paire doit pouvoir être reliée par un chemin d'au moins 6 cases (pièces comprises), sans croiser
+   - une pièce seule doit pouvoir encore accueillir sa jumelle
+   - au lieu de poser : « Impossible ! » → le joueur précédent doit prouver (poser les pièces manquantes et tout relier)
+   - preuve réussie : il marque le point ; ratée : celui qui a dit « Impossible » marque
+   - le perdant choisit qui commence la manche suivante ; le premier à 3 points gagne
+   ========================================================= */
+const NC=14,XC=14,YC=15,MINLEN=6;
+CC[14]="#1b1b1f";CD[14]="#000";CC[15]="#ffffff";CD[15]="#9a9aa6";
+const LET=c=>c===XC?"X":c===YC?"Y":String.fromCharCode(65+c);
+// pièces : tableau de {c,i}
+function colorsOf(stones){const m=new Map();stones.forEach(s=>{if(!m.has(s.c))m.set(s.c,[]);m.get(s.c).push(s.i)});return m}
+
+/* ---------- solveur ---------- */
+// tâches : paires [a,b] à relier, ou pièces seules [a,null] (le chemin finit sur une case libre = la jumelle)
+function solve(g,stones,ms=900){
+  const t0=Date.now(),N=g.w*g.h,occ=new Int16Array(N).fill(-1);stones.forEach(s=>occ[s.i]=s.c);
+  const m=colorsOf(stones);const tasks=[];m.forEach((v,c)=>tasks.push({c,a:v[0],b:v.length>1?v[1]:null}));
+  const res={};let steps=0,abort=false;
+  const freeReach=(s0,b,need)=>{ // b atteignable (ou, si b null, une zone libre assez grande)
+    const seen=new Uint8Array(N),q=[s0];seen[s0]=1;let cnt=0;
+    while(q.length){const x=q.pop();for(const n of nbs(g,x)){if(b!=null&&n===b)return true;if(seen[n]||occ[n]!==-1)continue;seen[n]=1;cnt++;if(b==null&&cnt>=need)return true;q.push(n)}}return false};
+  const ok=t=>t.b!=null?freeReach(t.a,t.b):freeReach(t.a,null,MINLEN-1);
   const rec=(left)=>{
-    if(!left.length)return true;if((++steps&255)===0&&Date.now()-t0>ms){abort=true;return false}
-    for(const c of left)if(!reach(c))return false;
-    left=left.slice().sort((x,y)=>man(g.w,...pairs[x])-man(g.w,...pairs[y]));const c=left[0],rest=left.slice(1);const [a,b]=pairs[c];
-    const path=[a];
-    const dfs=(x)=>{if(abort)return false;if((++steps&255)===0&&Date.now()-t0>ms){abort=true;return false}
-      const ns=nbs(g,x).sort((p,q)=>man(g.w,p,b)-man(g.w,q,b));
-      for(const n of ns){if(n===b){path.push(b);paths[c]=path.slice();if(rec(rest))return true;path.pop();continue}
+    if(!left.length)return true;if((++steps&127)===0&&Date.now()-t0>ms){abort=true;return false}
+    for(const t of left)if(!ok(t))return false;
+    left=left.slice().sort((x,y)=>(x.b==null)-(y.b==null)||(x.b!=null&&y.b!=null?man(g.w,x.a,x.b)-man(g.w,y.a,y.b):0));
+    const t=left[0],rest=left.slice(1);const path=[t.a];
+    const dfs=x=>{if(abort)return false;if((++steps&127)===0&&Date.now()-t0>ms){abort=true;return false}
+      const ns=t.b!=null?nbs(g,x).sort((p,q)=>man(g.w,p,t.b)-man(g.w,q,t.b)):shuffle(nbs(g,x));
+      for(const n of ns){
+        if(t.b!=null&&n===t.b){if(path.length+1>=MINLEN){path.push(n);res[t.c]=path.slice();if(rec(rest))return true;path.pop()}continue}
         if(occ[n]!==-1)continue;
-        let touch=0;for(const k of nbs(g,n))if(occ[k]===c+100)touch++;if(touch>1)continue;
-        occ[n]=c+100;path.push(n);
-        // élagage : la paire en cours et toutes les autres doivent rester reliables
-        let okk=reachFrom(n,b);if(okk)for(const r of rest)if(!reach(r)){okk=false;break}
-        if(okk&&dfs(n))return true;path.pop();occ[n]=-1}
+        occ[n]=100+t.c;path.push(n);
+        if(t.b==null&&path.length>=MINLEN){res[t.c]=path.slice();if(rec(rest))return true}
+        let good=t.b==null||freeReach(n,t.b);if(good)for(const r of rest)if(!ok(r)){good=false;break}
+        if(good&&dfs(n))return true;path.pop();occ[n]=-1}
       return false};
-    return dfs(a);
+    return dfs(t.a);
   };
-  const ok=rec(pairs.map((p,c)=>c));if(ok)return{ok:true,paths};return{ok:abort?null:false};
+  const r=rec(tasks);return r?{ok:true,paths:res}:{ok:abort?null:false};
 }
-function checkProof(g,pairs,paths){
-  if(!Array.isArray(paths)||paths.length!==pairs.length)return false;const used=new Set();
-  for(let c=0;c<pairs.length;c++){const P=paths[c],[a,b]=pairs[c];if(!Array.isArray(P)||P.length<2)return false;
-    if(!((P[0]===a&&P[P.length-1]===b)||(P[0]===b&&P[P.length-1]===a)))return false;
-    for(let i=0;i<P.length;i++){const x=P[i];if(g.mask[x]!=="1"||used.has(x)||(i&&!adjC(g.w,P[i-1],x)))return false;used.add(x)}}
-  return true;
+// vérifie la preuve : paths = {couleur: [cases]}
+function checkProof(g,stones,paths){
+  const m=colorsOf(stones),used=new Set(),occ=new Map();stones.forEach(s=>occ.set(s.i,s.c));
+  for(const [c,v] of m){const P=paths&&paths[c];if(!Array.isArray(P)||P.length<MINLEN)return `La couleur ${LET(c)} doit être reliée par au moins ${MINLEN} cases.`;
+    const s=P[0],e=P[P.length-1];
+    if(v.length===2){if(!((s===v[0]&&e===v[1])||(s===v[1]&&e===v[0])))return `La couleur ${LET(c)} n'est pas reliée.`}
+    else{if(s!==v[0]&&e!==v[0])return `La couleur ${LET(c)} n'est pas reliée.`;const other=s===v[0]?e:s;if(occ.has(other))return `La jumelle de ${LET(c)} doit aller sur une case vide.`}
+    for(let i=0;i<P.length;i++){const x=P[i];if(g.mask[x]!=="1"||used.has(x)||(i&&!adjC(g.w,P[i-1],x)))return "Deux chemins se croisent.";
+      if(i>0&&i<P.length-1&&occ.has(x))return "Un chemin passe sur une pièce.";used.add(x)}}
+  return null;
 }
 
 /* ---------- la grille (SVG) ---------- */
-function boardSVG(g,pairs,opt={}){
+function boardSVG(g,stones,opt={}){
   const w=g.w,h=g.h,S=40,W=w*S,Hh=h*S,cx=i=>(i%w)*S+S/2,cy=i=>((i/w)|0)*S+S/2;
   let s=`<svg viewBox="-4 -4 ${W+8} ${Hh+8}" class="bsvg" ${opt.id?`id="${opt.id}"`:""}><rect x="-4" y="-4" width="${W+8}" height="${Hh+8}" rx="12" fill="#2b2a72"/>`;
-  const own=new Array(w*h).fill(-1);(opt.paths||[]).forEach((P,c)=>(P||[]).forEach(i=>own[i]=c));
+  const own=new Map();const P=opt.paths||{};for(const c in P)(P[c]||[]).forEach(i=>own.set(i,+c));
   for(let i=0;i<w*h;i++){const x=(i%w)*S,y=((i/w)|0)*S;
     if(g.mask[i]!=="1"){s+=`<rect x="${x}" y="${y}" width="${S}" height="${S}" fill="#2b2a72"/>`;continue}
-    const o=own[i];const hl=opt.hl&&opt.hl.has(i);s+=`<rect x="${x}" y="${y}" width="${S}" height="${S}" fill="${o>=0?CC[o]+"33":hl?"#fff3b0":"#f7f1e4"}" stroke="#ddd2bd" stroke-width="1"/>`}
-  (opt.paths||[]).forEach((P,c)=>{if(P&&P.length>1)s+=`<polyline points="${P.map(i=>cx(i)+","+cy(i)).join(" ")}" fill="none" stroke="${CC[c]}" stroke-width="${S*.36}" stroke-linecap="round" stroke-linejoin="round"/>`});
-  const dot=(i,c,ghost)=>`<g opacity="${ghost?.6:1}"><circle cx="${cx(i)}" cy="${cy(i)}" r="${S*.42}" fill="${CC[c]}" stroke="${CD[c]}" stroke-width="2.5"/><circle cx="${cx(i)-S*.13}" cy="${cy(i)-S*.19}" r="${S*.08}" fill="#ffffffaa"/><circle cx="${cx(i)+S*.13}" cy="${cy(i)-S*.19}" r="${S*.08}" fill="#ffffffaa"/><text x="${cx(i)}" y="${cy(i)+S*.18}" text-anchor="middle" font-size="${S*.44}" font-family="Georgia,serif" font-weight="700" fill="#fff" stroke="${CD[c]}" stroke-width=".8">${String.fromCharCode(65+c)}</text></g>`;
-  pairs.forEach(([a,b],c)=>{s+=dot(a,c)+dot(b,c)});
-  if(opt.last!=null&&pairs[opt.last])pairs[opt.last].forEach(i=>{s+=`<circle cx="${cx(i)}" cy="${cy(i)}" r="${S*.5}" fill="none" stroke="#ffd23f" stroke-width="3"/>`});
-  if(opt.pend)opt.pend.forEach(i=>{s+=dot(i,pairs.length,true)});
+    const o=own.get(i);s+=`<rect x="${x}" y="${y}" width="${S}" height="${S}" fill="${o!=null?CC[o]+(o===YC?"99":"33"):"#f7f1e4"}" stroke="#ddd2bd" stroke-width="1"/>`}
+  for(const c in P){const L=P[c];if(L&&L.length>1)s+=`<polyline points="${L.map(i=>cx(i)+","+cy(i)).join(" ")}" fill="none" stroke="${+c===YC?"#c9c9d2":CC[c]}" stroke-width="${S*.36}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  const dot=(i,c,ghost)=>`<g opacity="${ghost?.55:1}"><circle cx="${cx(i)}" cy="${cy(i)}" r="${S*.42}" fill="${CC[c]}" stroke="${CD[c]}" stroke-width="2.5"/><circle cx="${cx(i)-S*.13}" cy="${cy(i)-S*.19}" r="${S*.08}" fill="${c===YC?"#00000033":"#ffffffaa"}"/><circle cx="${cx(i)+S*.13}" cy="${cy(i)-S*.19}" r="${S*.08}" fill="${c===YC?"#00000033":"#ffffffaa"}"/><text x="${cx(i)}" y="${cy(i)+S*.18}" text-anchor="middle" font-size="${S*.44}" font-family="Georgia,serif" font-weight="700" fill="${c===YC?"#222":"#fff"}" stroke="${CD[c]}" stroke-width=".8">${LET(c)}</text></g>`;
+  stones.forEach(st=>{s+=dot(st.i,st.c)});
+  (opt.ghost||[]).forEach(st=>{s+=dot(st.i,st.c,true)});
+  (opt.ring||[]).forEach(i=>{s+=`<circle cx="${cx(i)}" cy="${cy(i)}" r="${S*.5}" fill="none" stroke="#ffd23f" stroke-width="3"/>`});
   return s+"</svg>";
 }
 
@@ -253,16 +280,17 @@ function boardSVG(g,pairs,opt={}){
    ========================================================= */
 let H=null;
 function hostStart(tv){
-  const st=LS.get("settings",{});
-  H={peer:null,code:"",players:new Map(),phase:"lobby",rounds:st.rounds||5,minGap:st.minGap||6,proofSec:st.proofSec||60,bot:st.bot||"",round:0,tv:!!tv};
+  const st=LS.get("settings2",{});
+  H={peer:null,code:"",players:new Map(),phase:"lobby",target:st.target||3,turnSec:st.turnSec||180,proofSec:st.proofSec||60,bot:st.bot||"",round:0,tv:!!tv};
   $("#home").classList.add("hidden");
-  if(tv){$("#tv").classList.remove("hidden");setInterval(()=>{const el=$("#ttm");if(el){const s=H.deadline?Math.max(0,Math.ceil((H.deadline-Date.now())*FAST/1000)):0;el.textContent=s?s+" s":"";el.classList.toggle("hurry",s>0&&s<=10)}},250)}
+  if(tv){$("#tv").classList.remove("hidden");setInterval(()=>{const el=$("#ttm");if(el){const s=H.deadline?Math.max(0,Math.ceil((H.deadline-Date.now())*FAST/1000)):0;el.textContent=s?fmtS(s):"";el.classList.toggle("hurry",s>0&&s<=10)}},250)}
   else{const name=($("#hName")&&$("#hName").value.trim())||LS.get("name","")||"Joueur";LS.set("name",name);
     H.players.set("host",{pid:"host",name,emoji:LS.get("emoji","😎"),joined:0,online:true,wins:0,local:true,col:PCOL[0]});
-    P={pid:"host",host:true,v:null,sel:[],proof:null};$("#ph").classList.remove("hidden")}
+    P={pid:"host",host:true,v:null,sel:[],cur:null,proof:null};$("#ph").classList.remove("hidden")}
   openPeer();refresh();
-  setInterval(()=>{if(H.phase==="proof"&&Date.now()>H.deadline)proofTimeout();if(P)phTimer()},250);
+  setInterval(()=>{if(H.deadline&&Date.now()>H.deadline)timeUp();if(P)phTimer()},250);
 }
+const fmtS=s=>s>=60?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):s+" s";
 function genCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
 function openPeer(){
   H.code=genCode();const p=new Peer(PREFIX+H.code);H.peer=p;
@@ -270,13 +298,13 @@ function openPeer(){
   p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
   p.on("connection",conn=>{conn.on("data",d=>onMsg(conn,d));conn.on("close",()=>{for(const pl of H.players.values())if(pl.conn===conn){pl.online=false;pl.conn=null}refresh()})});
 }
-const seats=()=>[...H.players.values()].filter(p=>p.online||p.bot).sort((a,b)=>a.joined-b.joined);
-function saveSettings(){LS.set("settings",{rounds:H.rounds,minGap:H.minGap,proofSec:H.proofSec,bot:H.bot})}
+const seats=()=>[...H.players.values()].filter(p=>p.online||p.bot).sort((a,b)=>a.joined-b.joined).slice(0,2);
+function saveSettings(){LS.set("settings2",{target:H.target,turnSec:H.turnSec,proofSec:H.proofSec,bot:H.bot})}
 function onMsg(conn,d){
   if(!d||!d.t)return;
   if(d.t==="hello"){
     let pl=d.pid&&H.players.get(d.pid);
-    if(!pl){if([...H.players.values()].filter(p=>!p.bot).length>=4){conn.send({t:"full"});return}
+    if(!pl){const humans=[...H.players.values()].filter(p=>!p.bot);if(humans.length>=2||(humans.length>=1&&H.bot)){conn.send({t:"full"});return}
       if(H.phase!=="lobby"){conn.send({t:"busy"});return}
       const pid=d.pid&&d.pid!=="host"?d.pid:Math.random().toString(36).slice(2,10);pl={pid,joined:Date.now(),wins:0};H.players.set(pid,pl)}
     pl.name=String(d.name||"Joueur").trim().slice(0,12)||"Joueur";pl.emoji=d.emoji||"🙂";pl.conn=conn;pl.online=true;
@@ -287,87 +315,102 @@ function onMsg(conn,d){
 function recolor(){seats().forEach((p,i)=>p.col=PCOL[i%PCOL.length])}
 function act(pl,d){
   if(d.t==="start"&&H.phase==="lobby")startGame();
-  else if(d.t==="next"&&H.phase==="result")nextRound();
   else if(d.t==="again"&&H.phase==="end")toLobby();
-  else if(d.t==="set"&&H.phase==="lobby"&&(pl.pid==="host"||pl.pid==="TV")){if(d.k==="rounds")H.rounds=+d.v;if(d.k==="minGap")H.minGap=+d.v;if(d.k==="proofSec")H.proofSec=+d.v;if(d.k==="bot"){H.bot=d.v;setBot()}saveSettings();refresh()}
-  else if(H.phase==="place"&&H.turnPid===pl.pid){if(d.t==="place")tryPlace(pl,+d.a,+d.b);if(d.t==="challenge")challenge(pl)}
+  else if(d.t==="next"&&H.phase==="result")toChoose();
+  else if(d.t==="set"&&H.phase==="lobby"&&(pl.pid==="host"||pl.pid==="TV")){if(d.k==="target")H.target=+d.v;if(d.k==="turnSec")H.turnSec=+d.v;if(d.k==="proofSec")H.proofSec=+d.v;if(d.k==="bot"){H.bot=d.v;setBot()}saveSettings();refresh()}
+  else if(d.t==="order"&&H.phase==="choose"&&H.chooser===pl.pid)setOrder(!!d.first);
+  else if(H.phase==="place"&&H.turnPid===pl.pid){if(d.t==="place")tryPlace(pl,d.st);if(d.t==="challenge")challenge(pl)}
   else if(H.phase==="proof"&&H.prover===pl.pid){if(d.t==="pdraft"){H.proofPaths=d.paths;thr()}if(d.t==="proof")tryProof(d.paths)}
 }
 let _thr=null;function thr(){if(_thr)return;_thr=setTimeout(()=>{_thr=null;refresh()},200)}
 function setBot(){for(const [k,p] of H.players)if(p.bot)H.players.delete(k);if(H.bot)H.players.set("bot",{pid:"bot",bot:H.bot,name:"IA · "+{facile:"Facile",normal:"Normal",difficile:"Difficile"}[H.bot],emoji:"🤖",joined:9e15,online:true,wins:0});recolor()}
 function send(pl,o){if(pl.local){phMsg(o);return}try{pl.conn&&pl.conn.send(o)}catch(e){}}
 function refresh(){if(!H)return;for(const p of H.players.values())if(p.online&&!p.bot)send(p,viewFor(p));if(H.tv)renderTV()}
-function startGame(){setBot();if(seats().length<2){toast("Il faut au moins 2 joueurs (ou ajoute l'IA)");return}for(const p of H.players.values())p.wins=0;H.round=0;H.starter=Math.floor(Math.random()*seats().length);nextRound()}
+function startGame(){setBot();if(seats().length<2){toast("Il faut 2 joueurs (ou ajoute l'IA)");return}for(const p of H.players.values())p.wins=0;H.round=0;H.lastLoser=null;toChoose()}
 function pickGrid(){
-  let n;do{n=6+Math.floor(Math.random()*5)}while(n===H.lastSize&&Math.random()<.85);H.lastSize=n;
-  const opts=n<=6?["carre","rect","coins","trous"]:["carre","rect","donut","croix","coins","trous","L","diamant","H"];
-  let sh;do{sh=rnd(opts)}while(sh===H.lastShape&&opts.length>1);H.lastShape=sh;
-  let w=n,h=n;if(sh==="rect"){if(Math.random()<.5)w=Math.max(6,n-2);else h=Math.max(6,n-2)}
+  const opts=["classique","carre","donut","croix","coins","trous","L","diamant","H","rect"];
+  let sh;do{sh=rnd(opts)}while(sh===H.lastShape);H.lastShape=sh;
+  if(sh==="classique")return{w:7,h:7,shape:"carre",mask:"1".repeat(49)};
+  let n=9+Math.floor(Math.random()*3),w=n,h=n;if(sh==="rect"){w=n;h=n-2}
   return{w,h,shape:sh,mask:gridMask(w,h,sh).join("")};
 }
-function nextRound(){
-  H.round++;H.g=pickGrid();H.pairs=[];H.placer=[];H.last=null;H.proofPaths=null;H.prover=null;H.challenger=null;H.solPaths=null;
-  const S=seats();H.order=S.map(p=>p.pid);H.ti=(H.starter+H.round-1)%S.length;H.firstPid=H.order[H.ti];
-  H.phase="place";H.msg="";beginTurn();
+// pièces X / Y posées d'avance (comme dans l'émission, sur certains plateaux)
+function presetStones(g){const st=[];const k=g.w===7?0:rnd([0,1,1,2]);const free=[];for(let i=0;i<g.mask.length;i++)if(g.mask[i]==="1")free.push(i);
+  for(const c of [XC,YC].slice(0,k)){for(let t=0;t<200;t++){const a=rnd(free),b=rnd(free);if(a===b||st.some(s=>s.i===a||s.i===b)||man(g.w,a,b)<6)continue;const tr=[...st,{c,i:a},{c,i:b}];if(solve(g,tr,200).ok){st.push({c,i:a},{c,i:b});break}}}return st}
+function toChoose(){
+  const S=seats();H.round++;H.phase="choose";H.deadline=Date.now()+30000/FAST;
+  H.chooser=H.lastLoser&&S.some(p=>p.pid===H.lastLoser)?H.lastLoser:rnd(S).pid;H.coin=!H.lastLoser;
+  H.g=pickGrid();H.stones=presetStones(H.g);H.lastMove=[];H.prover=null;H.challenger=null;H.proofPaths=null;H.solPaths=null;H.msg="";
+  refresh();const c=H.players.get(H.chooser);if(c&&c.bot)setTimeout(()=>setOrder(Math.random()<.5),1500/FAST);
 }
-function canPlaceAny(){if(H.pairs.length>=CC.length)return false;const free=[];for(let i=0;i<H.g.mask.length;i++)if(H.g.mask[i]==="1"&&!H.pairs.some(p=>p.includes(i)))free.push(i);
-  for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++)if(man(H.g.w,free[i],free[j])+1>=H.minGap)return true;return false}
+function setOrder(first){if(H.phase!=="choose")return;const S=seats();const other=S.find(p=>p.pid!==H.chooser);H.firstPid=first?H.chooser:other.pid;H.order=[H.firstPid,S.find(p=>p.pid!==H.firstPid).pid];H.ti=0;H.moves=0;H.phase="place";beginTurn()}
+function stonesLeft(){const m=colorsOf(H.stones);const out=[];for(let c=0;c<NC;c++){const n=2-(m.get(c)||[]).length;if(n>0)out.push(c)}return out}
+function freeCells(){const used=new Set(H.stones.map(s=>s.i));const f=[];for(let i=0;i<H.g.mask.length;i++)if(H.g.mask[i]==="1"&&!used.has(i))f.push(i);return f}
+function need(){return H.moves===0?1:2}
+function canMove(){return stonesLeft().length>=need()&&freeCells().length>=need()}
 function beginTurn(){
-  H.turnPid=H.order[H.ti];H.deadline=0;H.mustChallenge=!canPlaceAny();
-  if(H.mustChallenge&&!(H.pairs.length&&H.placer[H.last]!==H.turnPid)){ // personne à contester : le dernier qui a posé gagne
-    endRound(H.placer[H.last],"full");return}
-  sTurn();refresh();
-  const pl=H.players.get(H.turnPid);if(pl&&pl.bot)setTimeout(()=>botTurn(pl),(1200+Math.random()*1500)/FAST);
+  H.turnPid=H.order[H.ti];H.deadline=Date.now()+H.turnSec*1000/FAST;H.must=!canMove();sTurn();refresh();
+  const pl=H.players.get(H.turnPid);if(pl&&pl.bot)setTimeout(()=>botTurn(pl),(1500+Math.random()*1500)/FAST);
 }
-function placeErr(a,b){const g=H.g;if(!(a>=0&&b>=0&&a<g.mask.length&&b<g.mask.length)||a===b)return"Choisis deux cases différentes.";
-  if(g.mask[a]!=="1"||g.mask[b]!=="1")return"Cette case n'est pas sur la grille.";
-  if(H.pairs.some(p=>p.includes(a)||p.includes(b)))return"Il y a déjà un jeton sur cette case.";
-  if(man(g.w,a,b)+1<H.minGap)return`Trop proche : il faut au moins ${H.minGap} cases pour les relier.`;
-  if(H.pairs.length>=CC.length)return"Plus de couleurs disponibles.";return null}
-function tryPlace(pl,a,b){const e=placeErr(a,b);if(e){send(pl,{t:"nope",m:e});return}
-  H.pairs.push([a,b]);H.placer.push(pl.pid);H.last=H.pairs.length-1;sPlace();
-  H.msg=`${pl.emoji} ${pl.name} pose la paire ${String.fromCharCode(64+H.pairs.length)}`;H.ti=(H.ti+1)%H.order.length;beginTurn()}
+function tryPlace(pl,st){
+  if(!Array.isArray(st)||st.length!==need()){send(pl,{t:"nope",m:need()===1?"Pose 1 pièce.":"Pose 2 pièces de couleurs différentes."});return}
+  const m=colorsOf(H.stones),used=new Set(H.stones.map(s=>s.i));
+  if(st.length===2&&st[0].c===st[1].c){send(pl,{t:"nope",m:"Les 2 pièces doivent être de couleurs différentes."});return}
+  for(const s of st){if(!(s.c>=0&&s.c<NC)||(m.get(s.c)||[]).length>=2){send(pl,{t:"nope",m:"Cette couleur n'est plus disponible."});return}
+    if(!(s.i>=0&&s.i<H.g.mask.length)||H.g.mask[s.i]!=="1"||used.has(s.i)){send(pl,{t:"nope",m:"Cette case n'est pas libre."});return}used.add(s.i)}
+  st.forEach(s=>H.stones.push({c:+s.c,i:+s.i}));H.lastMove=st.map(s=>s.i);H.lastBy=pl.pid;H.moves++;sPlace();
+  H.msg=`${pl.emoji} ${pl.name} a posé ${st.map(s=>LET(s.c)).join(" et ")}`;H.ti=1-H.ti;beginTurn();
+}
 function challenge(pl){
-  if(H.phase!=="place"||!H.pairs.length)return;const accused=H.players.get(H.placer[H.last]);if(!accused||accused.pid===pl.pid)return;
-  H.challenger=pl.pid;H.prover=accused.pid;H.phase="proof";H.proofPaths=H.pairs.map(()=>[]);H.deadline=Date.now()+H.proofSec*1000/FAST;
-  H.msg=`🚫 ${pl.emoji} ${pl.name} dit que c'est IMPOSSIBLE ! ${accused.emoji} ${accused.name} a ${H.proofSec} s pour prouver le contraire.`;sAlarm();refresh();
-  if(accused.bot)botProve(accused);
+  if(H.phase!=="place"||!H.moves||H.lastBy===pl.pid)return;const acc=H.players.get(H.lastBy);if(!acc)return;
+  H.challenger=pl.pid;H.prover=acc.pid;H.phase="proof";H.proofPaths={};H.deadline=Date.now()+H.proofSec*1000/FAST;
+  H.msg=`🚫 ${pl.emoji} ${pl.name} déclare : IMPOSSIBLE ! ${acc.emoji} ${acc.name} doit prouver le contraire.`;sAlarm();refresh();
+  if(acc.bot)botProve(acc);
 }
-function tryProof(paths){if(H.phase!=="proof")return;if(checkProof(H.g,H.pairs,paths)){H.proofPaths=paths;endRound(H.prover,"proved")}else{const pl=H.players.get(H.prover);if(pl)send(pl,{t:"nope",m:"Ce n'est pas encore bon : il faut relier toutes les paires."})}}
-function proofTimeout(){if(H.phase!=="proof")return;endRound(H.challenger,"failed")}
+function tryProof(paths){if(H.phase!=="proof")return;const e=checkProof(H.g,H.stones,paths);if(!e){H.proofPaths=paths;endRound(H.prover,"proved")}else{const pl=H.players.get(H.prover);if(pl&&!pl.bot)send(pl,{t:"nope",m:e})}}
+function timeUp(){
+  if(H.phase==="proof")endRound(H.challenger,"failed");
+  else if(H.phase==="place"){const S=seats();endRound(S.find(p=>p.pid!==H.turnPid).pid,"timeout")}
+  else if(H.phase==="choose")setOrder(true);
+}
 function endRound(winPid,why){
-  H.deadline=0;const w=H.players.get(winPid);if(w)w.wins++;H.roundWin=winPid;H.why=why;
-  if(why==="failed"){const r=solve(H.g,H.pairs,2500);H.truth=r.ok;H.solPaths=r.ok?r.paths:null}else{H.truth=true;H.solPaths=why==="proved"?H.proofPaths:null}
-  H.phase=H.round>=H.rounds?"end":"result";sWin();refresh();
+  H.deadline=0;const w=H.players.get(winPid);if(w)w.wins++;H.roundWin=winPid;H.why=why;H.lastLoser=seats().find(p=>p.pid!==winPid).pid;
+  if(why==="failed"){const r=solve(H.g,H.stones,2500);H.truth=r.ok;H.solPaths=r.ok?r.paths:null}else{H.truth=null;H.solPaths=why==="proved"?H.proofPaths:null}
+  H.phase=seats().some(p=>p.wins>=H.target)?"end":"result";sWin();refresh();
 }
-function toLobby(){H.phase="lobby";H.round=0;for(const p of H.players.values())p.wins=0;refresh()}
+function toLobby(){H.phase="lobby";H.round=0;H.lastLoser=null;for(const p of H.players.values())p.wins=0;refresh()}
 /* ----- IA ----- */
 function botTurn(pl){
   if(H.phase!=="place"||H.turnPid!==pl.pid)return;
-  const canCh=H.pairs.length&&H.placer[H.last]!==pl.pid;
-  if(canCh){const r=solve(H.g,H.pairs,900);if((r.ok===false&&(pl.bot!=="facile"||Math.random()<.6))||H.mustChallenge){challenge(pl);return}}
-  const free=[];for(let i=0;i<H.g.mask.length;i++)if(H.g.mask[i]==="1"&&!H.pairs.some(p=>p.includes(i)))free.push(i);
-  let best=null;const tb=Date.now();
-  for(let t=0;t<60&&Date.now()-tb<2500;t++){const a=rnd(free),b=rnd(free);if(placeErr(a,b))continue;
-    if(pl.bot==="facile"&&Math.random()<.5){best=[a,b];break}
-    const r=solve(H.g,[...H.pairs,[a,b]],150);if(r.ok){const sc=pl.bot==="difficile"?man(H.g.w,a,b)+Math.random()*3:Math.random();if(!best||sc>best.sc)best={0:a,1:b,sc};if(pl.bot!=="difficile")break}}
-  if(!best){if(canCh){challenge(pl);return}for(const a of shuffle(free))for(const b of free)if(!placeErr(a,b)){tryPlace(pl,a,b);return}return}
-  tryPlace(pl,best[0],best[1]);
+  if(H.moves&&H.lastBy!==pl.pid){const r=solve(H.g,H.stones,1200);if(r.ok===false&&(pl.bot!=="facile"||Math.random()<.6)){challenge(pl);return}}
+  if(H.must){if(H.moves&&H.lastBy!==pl.pid)challenge(pl);return}
+  const n=need(),tb=Date.now();let best=null;
+  for(let t=0;t<80&&Date.now()-tb<2500;t++){
+    const left=shuffle(stonesLeft()),free=freeCells();const cs=left.slice(0,n);if(cs.length<n)break;
+    // de temps en temps on pose la jumelle d'une pièce seule
+    const m=colorsOf(H.stones);const singles=left.filter(c=>(m.get(c)||[]).length===1);if(singles.length&&Math.random()<.5)cs[0]=rnd(singles);if(n===2&&cs[0]===cs[1])continue;
+    const st=cs.map(c=>({c,i:rnd(free)}));if(n===2&&st[0].i===st[1].i)continue;
+    if(pl.bot==="facile"&&Math.random()<.35){best=st;break}
+    const r=solve(H.g,[...H.stones,...st],180);if(r.ok){best=st;if(pl.bot!=="difficile")break;
+      // difficile : on garde le coup qui laisse le moins de place
+      const sc=freeCells().length-st.length;best.sc=sc+Math.random()*2;break}}
+  if(!best){if(H.moves&&H.lastBy!==pl.pid){challenge(pl);return}const free=freeCells(),left=stonesLeft();best=left.slice(0,n).map((c,k)=>({c,i:free[k]}))}
+  tryPlace(pl,best.map(s=>({c:s.c,i:s.i})));
 }
 function botProve(pl){
-  const r=solve(H.g,H.pairs,3000);if(!r.ok)return;
-  const tot=r.paths.reduce((s,p)=>s+p.length,0);const draw=H.pairs.map(()=>[]);let ci=0,pi=0;
+  const r=solve(H.g,H.stones,4000);if(!r.ok)return;
+  const order=Object.keys(r.paths);const draw={};let ci=0,pi=0;const tot=order.reduce((s,c)=>s+r.paths[c].length,0);
   const iv=setInterval(()=>{if(H.phase!=="proof"){clearInterval(iv);return}
-    for(let s=0;s<2;s++){if(ci>=r.paths.length)break;draw[ci].push(r.paths[ci][pi]);pi++;if(pi>=r.paths[ci].length){ci++;pi=0}}
-    H.proofPaths=draw.map(p=>p.slice());refresh();
-    if(ci>=r.paths.length){clearInterval(iv);setTimeout(()=>tryProof(r.paths),400/FAST)}},Math.max(60,1200*16/tot)/FAST);
+    for(let s=0;s<2;s++){if(ci>=order.length)break;const c=order[ci];(draw[c]=draw[c]||[]).push(r.paths[c][pi]);pi++;if(pi>=r.paths[c].length){ci++;pi=0}}
+    H.proofPaths=JSON.parse(JSON.stringify(draw));refresh();
+    if(ci>=order.length){clearInterval(iv);setTimeout(()=>tryProof(r.paths),400/FAST)}},Math.max(60,15000/tot)/FAST);
 }
 function viewFor(pl){
   const S=seats();
-  const v={t:"view",phase:H.phase,me:pl.pid,host:pl.pid==="host",tv:H.tv,code:H.code,round:H.round,rounds:H.rounds,minGap:H.minGap,proofSec:H.proofSec,bot:H.bot,
+  const v={t:"view",phase:H.phase,me:pl.pid,host:pl.pid==="host",tv:H.tv,code:H.code,round:H.round,target:H.target,turnSec:H.turnSec,proofSec:H.proofSec,bot:H.bot,
     seats:S.map(p=>({pid:p.pid,name:p.name,emoji:p.emoji,col:p.col,wins:p.wins,bot:!!p.bot})),remain:H.deadline?H.deadline-Date.now():0};
-  if(H.phase!=="lobby"&&H.g){v.g={id:H.round,w:H.g.w,h:H.g.h,mask:H.g.mask,shape:H.g.shape};v.pairs=H.pairs;v.last=H.last;v.turn=H.turnPid;v.first=H.firstPid;v.msg=H.msg;v.must=H.mustChallenge;
-    v.canChallenge=H.pairs.length>0&&H.placer[H.last]!==pl.pid;v.prover=H.prover;v.challenger=H.challenger;
+  if(H.phase!=="lobby"&&H.g){v.g={id:H.round,w:H.g.w,h:H.g.h,mask:H.g.mask,shape:H.g.shape};v.stones=H.stones;v.lastMove=H.lastMove;v.turn=H.turnPid;v.first=H.firstPid;v.msg=H.msg;v.must=H.must;v.need=H.phase==="place"?need():0;
+    v.chooser=H.chooser;v.coin=H.coin;v.canChallenge=H.phase==="place"&&H.moves>0&&H.lastBy!==pl.pid;v.prover=H.prover;v.challenger=H.challenger;
     if(H.phase==="proof")v.proof=H.prover===pl.pid?null:H.proofPaths}
   if(H.phase==="result"||H.phase==="end"){v.roundWin=H.roundWin;v.why=H.why;v.truth=H.truth;v.sol=H.solPaths}
   return v;
@@ -375,36 +418,38 @@ function viewFor(pl){
 /* ---------- l'écran (télé) ---------- */
 function renderTV(){
   const T=$("#tv");const v=viewFor({pid:"TV"});const link=location.origin+location.pathname+"?j="+H.code;
-  const top=`<div class="ttop"><div class="ttl" style="font-size:38px">COLOR LINK</div><div class="pills">${H.phase!=="lobby"?`<span class="pill">Manche ${H.round}/${H.rounds}</span>`:""}<span class="pill">Code <b>${H.code}</b></span></div></div>`;
+  const top=`<div class="ttop"><div class="ttl" style="font-size:38px">COLOR LINK</div><div class="pills">${H.phase!=="lobby"?`<span class="pill">Manche ${H.round} · premier à ${H.target}</span>`:""}<span class="pill">Code <b>${H.code}</b></span></div></div>`;
   if(H.phase==="lobby"){
-    T.innerHTML=top+`<div class="tlobby"><div class="card c"><div id="tqr" class="qr big"></div><div class="mut">Scannez pour jouer (2 à 4 joueurs)</div><div class="code">${H.code}</div></div>
-      <div class="card">${rulesHTML(H.minGap,H.proofSec)}
+    T.innerHTML=top+`<div class="tlobby"><div class="card c"><div id="tqr" class="qr big"></div><div class="mut">Scannez pour jouer (2 joueurs)</div><div class="code">${H.code}</div></div>
+      <div class="card">${rulesHTML(H)}
       <h3 class="bt">Joueurs</h3>${v.seats.length?seatsHTML(v):`<p class="mut">En attente des téléphones…</p>`}
-      <div class="sgrid" style="margin-top:14px"><label>Manches<select id="sR">${[1,3,5,7,9,11].map(n=>`<option ${H.rounds==n?"selected":""}>${n}</option>`).join("")}</select></label>
-      <label>Écart minimum<select id="sG">${[4,5,6,7,8].map(n=>`<option value="${n}" ${H.minGap==n?"selected":""}>${n} cases</option>`).join("")}</select></label>
-      <label>Temps pour prouver<select id="sP">${[30,45,60,90,120].map(n=>`<option value="${n}" ${H.proofSec==n?"selected":""}>${n} s</option>`).join("")}</select></label>
-      <label>Ajouter l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${H.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div>
+      <div class="sgrid" style="margin-top:14px"><label>Pour gagner<select id="sR">${[1,2,3,4,5].map(n=>`<option value="${n}" ${H.target==n?"selected":""}>${n} point${n>1?"s":""}</option>`).join("")}</select></label>
+      <label>Temps pour poser<select id="sT">${[[30,"30 s"],[60,"1 min"],[120,"2 min"],[180,"3 min (émission)"]].map(([n,t])=>`<option value="${n}" ${H.turnSec==n?"selected":""}>${t}</option>`).join("")}</select></label>
+      <label>Temps pour prouver<select id="sP">${[[60,"1 min"],[120,"2 min"],[180,"3 min"],[300,"5 min (émission)"]].map(([n,t])=>`<option value="${n}" ${H.proofSec==n?"selected":""}>${t}</option>`).join("")}</select></label>
+      <label>Jouer contre l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${H.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div>
       <button class="btn green" id="tStart" style="width:100%;margin-top:14px;font-size:22px" ${v.seats.length>=2?"":"disabled"}>Lancer la partie ▶</button><p class="mut c" style="margin:6px 0 0">Un téléphone peut aussi lancer la partie.</p></div></div>`;
     try{const q=qrcode(0,"M");q.addData(link);q.make();$("#tqr").innerHTML=q.createSvgTag({cellSize:6,margin:0})}catch(e){}
     const set=(k,val)=>act({pid:"TV"},{t:"set",k,v:val});
-    $("#sR").onchange=e=>set("rounds",e.target.value);$("#sG").onchange=e=>set("minGap",e.target.value);$("#sP").onchange=e=>set("proofSec",e.target.value);$("#sB").onchange=e=>set("bot",e.target.value);
+    $("#sR").onchange=e=>set("target",e.target.value);$("#sT").onchange=e=>set("turnSec",e.target.value);$("#sP").onchange=e=>set("proofSec",e.target.value);$("#sB").onchange=e=>set("bot",e.target.value);
     $("#tStart").onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}startGame()};return;
   }
-  const tp=H.players.get(H.turnPid),pr=H.players.get(H.prover);
+  const tp=H.players.get(H.turnPid),pr=H.players.get(H.prover),ch=H.players.get(H.chooser);
   let side="",paths=null;
-  if(H.phase==="place")side=`<div class="tstat">${tp?`${tp.emoji} <b>${esc(tp.name)}</b> ${H.mustChallenge?"doit contester":"pose une paire"}`:""}</div><div class="pmsg" style="font-size:18px">${esc(H.msg||"")}</div>`;
-  else if(H.phase==="proof"){paths=H.proofPaths;side=`<div class="tstat alarm">🚫 IMPOSSIBLE ?<br><span style="font-size:20px">${pr?`${pr.emoji} ${esc(pr.name)} doit tout relier`:""}</span> <span id="ttm"></span></div><div class="pmsg" style="font-size:18px">${esc(H.msg||"")}</div>`}
+  if(H.phase==="choose")side=`<div class="tstat">${H.coin?"🪙 Pile ou face : ":""}${ch?`${ch.emoji} <b>${esc(ch.name)}</b> choisit qui commence`:""} <span id="ttm"></span></div>`;
+  else if(H.phase==="place")side=`<div class="tstat">${tp?`${tp.emoji} <b>${esc(tp.name)}</b> pose ${need()} pièce${need()>1?"s":""}`:""} <span id="ttm"></span></div><div class="pmsg" style="font-size:18px">${esc(H.msg||"")}</div>${leftHTML(v)}`;
+  else if(H.phase==="proof"){paths=H.proofPaths;side=`<div class="tstat alarm">🚫 IMPOSSIBLE !<br><span style="font-size:20px">${pr?`${pr.emoji} ${esc(pr.name)} doit tout relier`:""}</span> <span id="ttm"></span></div><div class="pmsg" style="font-size:18px">${esc(H.msg||"")}</div>`}
   else{paths=v.sol;side=resultHTML(v,null)}
-  T.innerHTML=top+`<div class="tplay"><div class="tboard">${boardSVG(H.g,H.pairs,{paths,last:H.phase==="place"?H.last:null})}</div><div class="tside">${seatsHTML(v)}<div class="pzinfo" style="font-size:16px"><span>${H.g.w}×${H.g.h} · ${esc(SHAPES[H.g.shape]||"")}</span><span>${H.pairs.length} paire${H.pairs.length>1?"s":""} posée${H.pairs.length>1?"s":""}</span></div>${side}</div></div>`;
-  const n=$("#tNext");if(n)n.onclick=nextRound;const a=$("#tAgain");if(a)a.onclick=toLobby;
+  T.innerHTML=top+`<div class="tplay"><div class="tboard">${boardSVG(H.g,H.stones,{paths,ring:H.phase==="place"?H.lastMove:null})}</div><div class="tside">${seatsHTML(v)}<div class="pzinfo" style="font-size:16px"><span>${H.g.w}×${H.g.h} · ${esc(SHAPES[H.g.shape]||"")}</span><span>${H.stones.length} pièces posées</span></div>${side}</div></div>`;
+  const n=$("#tNext");if(n)n.onclick=toChoose;const a=$("#tAgain");if(a)a.onclick=toLobby;
 }
+function leftHTML(v){const m=colorsOf(v.stones);return `<div class="left">${Array.from({length:NC},(_,c)=>{const n=2-(m.get(c)||[]).length;return `<span class="chip ${n===0?"off":n===1?"half":""}" style="--k:${CC[c]}">${LET(c)}<small>${n}</small></span>`}).join("")}</div>`}
 function resultHTML(v,me){
-  const w=v.seats.find(s=>s.pid===v.roundWin),pr=v.seats.find(s=>s.pid===v.prover);
-  const why=v.why==="proved"?`✅ ${pr?esc(pr.name):""} a réussi à tout relier : la contestation était fausse !`:v.why==="full"?"Plus de place sur la grille : le dernier qui a posé gagne.":`❌ ${pr?esc(pr.name):""} n'a pas réussi à tout relier à temps.${v.truth===true?" C'était possible pourtant ! Voici une solution.":v.truth===false?" C'était vraiment impossible !":""}`;
-  const fin=v.phase==="end"?(()=>{const mx=Math.max(...v.seats.map(s=>s.wins));const ws=v.seats.filter(s=>s.wins===mx);return `<h2 class="ttl" style="font-size:30px;margin:10px 0">${ws.length>1?"Match nul !":ws[0].pid===me?"🏆 Tu remportes le match !":"🏆 "+esc(ws[0].emoji+" "+ws[0].name)+" gagne le match !"}</h2>`})():"";
+  const w=v.seats.find(s=>s.pid===v.roundWin),pr=v.seats.find(s=>s.pid===v.prover),lo=v.seats.find(s=>s.pid!==v.roundWin);
+  const why=v.why==="proved"?`✅ ${pr?esc(pr.name):""} a tout relié : ce n'était pas impossible !`:v.why==="timeout"?`⏰ ${lo?esc(lo.name):""} n'a pas posé à temps.`:`❌ ${pr?esc(pr.name):""} n'a pas réussi à tout relier.${v.truth===true?" C'était possible pourtant ! Voici une solution.":v.truth===false?" C'était vraiment impossible !":""}`;
   const isPhone=me!=null;
-  return `<div class="card c endbox"><div style="font-size:17px">${why}</div><h2 style="margin:8px 0">${w?(w.pid===me?"Tu gagnes la manche !":`${w.emoji} ${esc(w.name)} gagne la manche`):""}</h2>${fin}
-    ${v.phase==="result"?`<button class="btn" id="${isPhone?"pNext":"tNext"}" style="width:100%;font-size:20px">Manche suivante ▶</button><p class="mut" style="margin:6px 0 0">Nouvelle grille à chaque manche !</p>`:(!isPhone||v.host||v.tv?`<button class="btn" id="${isPhone?"pAgain":"tAgain"}" style="width:100%">Nouvelle partie</button>`:"")}</div>`;
+  const fin=v.phase==="end"?`<h2 class="ttl" style="font-size:30px;margin:10px 0">🏆 ${w&&w.pid===me?"Tu remportes la partie !":esc((w?w.emoji+" "+w.name:""))+" remporte la partie !"}</h2>`:"";
+  return `<div class="card c endbox"><div style="font-size:17px">${why}</div><h2 style="margin:8px 0">${w?(w.pid===me?"Tu marques le point !":`${w.emoji} ${esc(w.name)} marque le point`):""}</h2>${fin}
+    ${v.phase==="result"?`<button class="btn" id="${isPhone?"pNext":"tNext"}" style="width:100%;font-size:20px">Manche suivante ▶</button><p class="mut" style="margin:6px 0 0">${lo?esc(lo.name):""} choisira qui commence. Nouveau plateau !</p>`:(!isPhone||v.host||v.tv?`<button class="btn" id="${isPhone?"pAgain":"tAgain"}" style="width:100%">Nouvelle partie</button>`:"")}</div>`;
 }
 
 /* =========================================================
@@ -413,7 +458,7 @@ function resultHTML(v,me){
 let P=null;
 function phoneStart(code){
   $("#home").classList.add("hidden");$("#ph").classList.remove("hidden");
-  P={code:code.toUpperCase(),pid:LS.get("pid",null),name:LS.get("name",""),emoji:LS.get("emoji",rnd(EMOJIS)),conn:null,peer:null,v:null,deadline:0,sel:[],proof:null};
+  P={code:code.toUpperCase(),pid:LS.get("pid",null),name:LS.get("name",""),emoji:LS.get("emoji",rnd(EMOJIS)),conn:null,peer:null,v:null,deadline:0,sel:[],cur:null,proof:null};
   phJoin();setInterval(phTimer,250);
 }
 function phJoin(msg){
@@ -433,91 +478,110 @@ function phConnect(){
 }
 function psend(o){if(P.host){act(H.players.get("host"),o);return}try{P.conn.send(o)}catch(e){}}
 function phMsg(d){
-  if(d.t==="full"){phJoin("La partie est complète (4 joueurs maximum).");return}
+  if(d.t==="full"){phJoin("La partie est complète (2 joueurs).");return}
   if(d.t==="busy"){phJoin("La partie a déjà commencé.");return}
   if(d.t==="welcome"){P.pid=d.pid;LS.set("pid",d.pid);return}
-  if(d.t==="nope"){toast(d.m);sNo();if(P.v&&P.v.phase==="place")P.sel=[];phRender(P.v);return}
+  if(d.t==="nope"){toast(d.m,3500);sNo();if(P.v&&P.v.phase==="place")P.sel=[];phRender(P.v);return}
   if(d.t==="view"){const old=P.v;P.v=d;P.deadline=d.remain?performance.now()+d.remain:0;
     const myPlace=d.phase==="place"&&d.turn===d.me,myProof=d.phase==="proof"&&d.prover===d.me;
     if(!myPlace)P.sel=[];
     const newProof=myProof&&!(old&&old.phase==="proof"&&old.prover===d.me);
-    if(newProof){P.proof=d.pairs.map(()=>[]);vib([200,80,200]);sAlarm()}
+    if(newProof){P.proof={};vib([200,80,200]);sAlarm()}
     if(!myProof)P.proof=null;
-    if(myPlace&&!(old&&old.phase==="place"&&old.turn===d.me))vib([60,40,60]);
-    // pendant ma preuve, on ne redessine pas tout (sinon on perd le doigt)
+    if(myPlace&&!(old&&old.phase==="place"&&old.turn===d.me)){vib([60,40,60]);P.cur=null}
     if(myProof&&!newProof&&$("#pboard")){phTimer();return}
     phRender(old)}
 }
-function phTimer(){const el=$("#ptm");if(!el||!P)return;const s=P.deadline?Math.max(0,Math.ceil((P.deadline-performance.now())*FAST/1000)):0;el.textContent=s?s+" s":"";el.classList.toggle("hurry",s>0&&s<=10)}
+function phTimer(){const el=$("#ptm");if(!el||!P)return;const s=P.deadline?Math.max(0,Math.ceil((P.deadline-performance.now())*FAST/1000)):0;el.textContent=s?fmtS(s):"";el.classList.toggle("hurry",s>0&&s<=10)}
 function joinLink(code){return location.origin+location.pathname+"?j="+code}
 function seatsHTML(v){
-  const on=p=>(v.phase==="place"&&v.turn===p.pid)||(v.phase==="proof"&&v.prover===p.pid);
-  if(v.seats.length===2&&v.phase!=="lobby"){const [a,b]=v.seats;
-    const card=(p,side)=>`<div class="vs ${side} ${on(p)?"on":""}" style="--c:${p.col}">${v.first===p.pid?`<span class="first">1er</span>`:""}<div class="nm">${p.emoji} ${esc(p.pid===v.me?"Toi":p.name)}</div><div class="cl"><span class="dot ${on(p)?"full":""}"></span> ${on(p)?(v.phase==="proof"?"doit prouver":"joue"):"attend"}</div></div>`;
-    return `<div class="vsrow">${card(a,"l")}<div class="mid"><small>M${v.round}</small><b>${a.wins} : ${b.wins}</b></div>${card(b,"r")}</div>`}
-  return `<div class="seats">${v.seats.map(p=>`<div class="seat ${on(p)?"on":""}" style="--c:${p.col}"><span>${v.first===p.pid?"<i>1er</i> ":""}${p.emoji} ${esc(p.pid===v.me?"Toi":p.name)}</span><b>${v.phase==="lobby"?"":`${p.wins} 🏆`}</b></div>`).join("")}</div>`;
+  const on=p=>(v.phase==="place"&&v.turn===p.pid)||(v.phase==="proof"&&v.prover===p.pid)||(v.phase==="choose"&&v.chooser===p.pid);
+  const S=v.seats;if(S.length<2||v.phase==="lobby")return `<div class="seats">${S.map(p=>`<div class="seat" style="--c:${p.col}"><span>${p.emoji} ${esc(p.pid===v.me?"Toi":p.name)}</span></div>`).join("")}</div>`;
+  const [a,b]=S;const card=(p,side)=>`<div class="vs ${side} ${on(p)?"on":""}" style="--c:${p.col}">${v.first===p.pid&&v.phase!=="choose"?`<span class="first">1er</span>`:""}<div class="nm">${p.emoji} ${esc(p.pid===v.me?"Toi":p.name)}</div><div class="cl"><span class="dot ${on(p)?"full":""}"></span> ${on(p)?(v.phase==="proof"?"doit prouver":v.phase==="choose"?"choisit":"joue"):"attend"}</div></div>`;
+  return `<div class="vsrow">${card(a,"l")}<div class="mid"><small>M${v.round}</small><b>${a.wins} : ${b.wins}</b></div>${card(b,"r")}</div>`;
 }
-function rulesHTML(gap,sec){return `<div style="line-height:1.5"><b>Les règles du duel</b><br>Chacun son tour, on <b>pose une paire de jetons</b> de la même couleur sur la grille. Les deux jetons doivent être loin l'un de l'autre : il faut <b>au moins ${gap} cases</b> pour les relier.<br>Si tu penses que le dernier joueur s'est trompé et que <b>les paires ne peuvent plus toutes être reliées</b> sans se croiser, appuie sur <b>« Impossible ! »</b>.<br>Il a alors <b>${sec} secondes</b> pour tout relier sur son téléphone : s'il y arrive, il gagne la manche ; sinon, c'est toi.<br>À chaque manche, une nouvelle grille (taille et forme).</div>`}
+function rulesHTML(o){return `<div style="line-height:1.5"><b>Les règles (comme dans « À l'épreuve du diable »)</b><br>
+• 14 couleurs, 2 pièces par couleur. Le 1er joueur pose <b>1 pièce</b>, ensuite chacun pose <b>2 pièces de couleurs différentes</b> par tour (la jumelle d'une couleur déjà posée, ou une nouvelle couleur).<br>
+• Chaque paire doit <b>pouvoir</b> être reliée par un chemin d'<b>au moins 6 cases</b> (pièces comprises), sans croiser les autres. Une pièce seule doit garder de la place pour sa jumelle. On ne trace rien pendant la pose.<br>
+• Au lieu de poser, tu peux dire <b>« Impossible ! »</b> : l'autre a ${fmtS(o.proofSec)} pour poser les pièces manquantes et tout relier. S'il réussit, il marque le point ; sinon, c'est toi.<br>
+• Pas posé à temps (${fmtS(o.turnSec)}) = manche perdue. Le perdant choisit qui commence la suivante. Nouveau plateau à chaque manche. Le premier à <b>${o.target} point${o.target>1?"s":""}</b> gagne.</div>`}
 function phRender(old){
   const v=P.v,R=$("#ph");if(!v)return;
   if(v.phase==="lobby"){
     const link=joinLink(v.code);
     R.innerHTML=`<h1 class="ttl c" style="font-size:38px;margin:8px 0">COLOR LINK</h1>${v.host?`<div class="card c"><b>Invite quelqu'un</b><div id="qr" class="qr"></div><div class="code">${esc(v.code)}</div><button class="btn" id="hShare" style="width:100%">📤 Envoyer le lien</button></div>`:`<div class="center" style="padding:10px"><div class="big">🔗</div><h2 style="margin:4px 0">Tu es dans la partie !</h2></div>`}
       <h3 class="bt">Joueurs</h3>${seatsHTML(v)}
-      ${v.host?`<div class="card" style="margin-top:12px"><div class="sgrid"><label>Manches<select id="sR">${[1,3,5,7,9,11].map(n=>`<option ${v.rounds==n?"selected":""}>${n}</option>`).join("")}</select></label><label>Écart minimum<select id="sG">${[4,5,6,7,8].map(n=>`<option value="${n}" ${v.minGap==n?"selected":""}>${n} cases</option>`).join("")}</select></label><label>Temps pour prouver<select id="sP">${[30,45,60,90,120].map(n=>`<option value="${n}" ${v.proofSec==n?"selected":""}>${n} s</option>`).join("")}</select></label><label>Jouer contre l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${v.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div></div>`:""}
+      ${v.host?`<div class="card" style="margin-top:12px"><div class="sgrid"><label>Pour gagner<select id="sR">${[1,2,3,4,5].map(n=>`<option value="${n}" ${v.target==n?"selected":""}>${n} point${n>1?"s":""}</option>`).join("")}</select></label><label>Temps pour poser<select id="sT">${[[30,"30 s"],[60,"1 min"],[120,"2 min"],[180,"3 min"]].map(([n,t])=>`<option value="${n}" ${v.turnSec==n?"selected":""}>${t}</option>`).join("")}</select></label><label>Temps pour prouver<select id="sP">${[[60,"1 min"],[120,"2 min"],[180,"3 min"],[300,"5 min"]].map(([n,t])=>`<option value="${n}" ${v.proofSec==n?"selected":""}>${t}</option>`).join("")}</select></label><label>Jouer contre l'IA<select id="sB"><option value="">Non</option>${[["facile","Facile"],["normal","Normal"],["difficile","Difficile"]].map(([k,n])=>`<option value="${k}" ${v.bot===k?"selected":""}>${n}</option>`).join("")}</select></label></div></div>`:""}
       ${v.host||v.tv?`<button class="btn green" id="hStart" style="width:100%;margin-top:12px;font-size:20px;padding:16px" ${v.seats.length>=2?"":"disabled"}>Lancer la partie ▶</button>`:`<p class="mut c">${esc(v.seats[0]?v.seats[0].name:"L'hôte")} va lancer la partie…</p>`}
-      <div class="card" style="margin-top:14px">${rulesHTML(v.minGap,v.proofSec)}</div>`;
+      <div class="card" style="margin-top:14px">${rulesHTML(v)}</div>`;
     if(v.host){try{const q=qrcode(0,"M");q.addData(link);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:5,margin:0})}catch(e){}
       $("#hShare").onclick=async()=>{try{if(navigator.share){await navigator.share({title:"Color Link",text:"Viens jouer à Color Link avec moi !",url:link});return}}catch(e){return}try{await navigator.clipboard.writeText(link);toast("Lien copié !")}catch(e){toast(link,6000)}};
-      $("#sR").onchange=e=>psend({t:"set",k:"rounds",v:e.target.value});$("#sG").onchange=e=>psend({t:"set",k:"minGap",v:e.target.value});$("#sP").onchange=e=>psend({t:"set",k:"proofSec",v:e.target.value});$("#sB").onchange=e=>psend({t:"set",k:"bot",v:e.target.value})}
+      $("#sR").onchange=e=>psend({t:"set",k:"target",v:e.target.value});$("#sT").onchange=e=>psend({t:"set",k:"turnSec",v:e.target.value});$("#sP").onchange=e=>psend({t:"set",k:"proofSec",v:e.target.value});$("#sB").onchange=e=>psend({t:"set",k:"bot",v:e.target.value})}
     const hs=$("#hStart");if(hs)hs.onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}hs.disabled=true;psend({t:"start"})};
     return;
   }
   const myPlace=v.phase==="place"&&v.turn===v.me,myProof=v.phase==="proof"&&v.prover===v.me;
-  const tp=v.seats.find(s=>s.pid===v.turn),pr=v.seats.find(s=>s.pid===v.prover);
+  const tp=v.seats.find(s=>s.pid===v.turn),pr=v.seats.find(s=>s.pid===v.prover),ch=v.seats.find(s=>s.pid===v.chooser);
   let ctrl="";
-  if(myPlace){
-    const ch=v.canChallenge?`<button class="btn red" id="pImp" style="width:100%;margin-top:8px">🚫 Impossible ! Ça ne peut pas se relier</button>`:"";
-    ctrl=v.must?`<div class="stat me">Plus de place pour une paire : tu dois contester.</div>${ch}`:
-      `<div class="stat me">👉 À toi ! ${P.sel.length===0?"Touche une case pour poser le 1er jeton":P.sel.length===1?"Touche une case en jaune pour le 2e jeton":"Valide ta paire"}</div>
-      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn green" id="pOk" style="flex:2" ${P.sel.length===2?"":"disabled"}>✅ Poser la paire</button><button class="btn ghost" id="pUndo" style="flex:1" ${P.sel.length?"":"disabled"}>↩︎ Annuler</button></div>${ch}`;
-  }else if(v.phase==="place")ctrl=`<div class="stat">${tp?`${tp.emoji} ${esc(tp.name)} pose une paire…`:""}</div>`;
-  else if(myProof)ctrl=`<div class="stat alarm">🚫 On dit que c'est impossible ! Relie TOUTES les paires pour prouver le contraire <span id="ptm"></span></div><button class="btn ghost" id="pClr" style="width:100%;margin-top:8px">🗑️ Tout effacer</button>`;
-  else if(v.phase==="proof")ctrl=`<div class="stat alarm">🚫 ${v.challenger===v.me?"Tu as dit « Impossible ! »":"Contestation !"} ${pr?`${pr.emoji} ${esc(pr.name)} doit tout relier`:""} <span id="ptm"></span></div>`;
+  if(v.phase==="choose"){ctrl=v.chooser===v.me?`<div class="stat me">${v.coin?"🪙 Pile ou face : c'est toi qui choisis !":"Tu as perdu la manche : tu choisis !"} <span id="ptm"></span></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="oFirst" style="flex:1">Je commence</button><button class="btn ghost" id="oSecond" style="flex:1">L'autre commence</button></div>`:`<div class="stat">${v.coin?"🪙 Pile ou face… ":""}${ch?`${ch.emoji} ${esc(ch.name)} choisit qui commence`:""} <span id="ptm"></span></div>`}
+  else if(myPlace){
+    const imp=v.canChallenge?`<button class="btn red" id="pImp" style="width:100%;margin-top:8px">🚫 Impossible !</button>`:"";
+    if(v.must)ctrl=`<div class="stat me">Plus de pièce à poser : dis « Impossible ! » si tu penses que ça ne se relie pas, sinon tu perds au temps. <span id="ptm"></span></div>${imp}`;
+    else{const m=colorsOf(v.stones);const usedNow=new Set(P.sel.map(s=>s.c));
+      ctrl=`<div class="stat me">👉 À toi ! Pose ${v.need} pièce${v.need>1?"s":""}${v.need>1?" de couleurs différentes":""} (${P.sel.length}/${v.need}) <span id="ptm"></span></div>
+      <div class="mut" style="margin:8px 2px 4px;font-size:14px">1. Choisis une couleur · 2. Touche une case</div>
+      <div class="left pick">${Array.from({length:NC},(_,c)=>{const n=2-(m.get(c)||[]).length-P.sel.filter(s=>s.c===c).length;const dis=n<=0||usedNow.has(c);return `<button class="chip ${dis?"off":n===1?"half":""} ${P.cur===c?"sel":""}" data-c="${c}" style="--k:${CC[c]}" ${dis?"disabled":""}>${LET(c)}<small>${n<0?0:n}</small></button>`}).join("")}</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn green" id="pOk" style="flex:2" ${P.sel.length===v.need?"":"disabled"}>✅ Valider</button><button class="btn ghost" id="pUndo" style="flex:1" ${P.sel.length?"":"disabled"}>↩︎</button></div>${imp}`}
+  }else if(v.phase==="place")ctrl=`<div class="stat">${tp?`${tp.emoji} ${esc(tp.name)} pose ${v.need} pièce${v.need>1?"s":""}…`:""} <span id="ptm"></span></div>`;
+  else if(myProof)ctrl=`<div class="stat alarm">🚫 « Impossible ! » Prouve le contraire : relie toutes les couleurs (au moins 6 cases chacune). Pour une pièce seule, trace depuis elle : la fin du tracé devient sa jumelle. <span id="ptm"></span></div><button class="btn ghost" id="pClr" style="width:100%;margin-top:8px">🗑️ Tout effacer</button>`;
+  else if(v.phase==="proof")ctrl=`<div class="stat alarm">🚫 ${v.challenger===v.me?"Tu as dit « Impossible ! »":"« Impossible ! »"} ${pr?`${pr.emoji} ${esc(pr.name)} doit tout relier`:""} <span id="ptm"></span></div>`;
   else ctrl=resultHTML(v,v.me);
-  const info=`<div class="pzinfo"><span>Manche ${v.round}/${v.rounds}</span><span>${v.g.w}×${v.g.h} · ${esc(SHAPES[v.g.shape]||"")}</span><span>Écart min. ${v.minGap} cases</span></div>`;
-  R.innerHTML=`<div id="pseats">${seatsHTML(v)}</div>${info}<div id="pboard" class="pboard"></div>${ctrl}<div class="pmsg">${esc(v.msg||"")}</div>`;
+  const info=`<div class="pzinfo"><span>Manche ${v.round} · premier à ${v.target}</span><span>${v.g.w}×${v.g.h} · ${esc(SHAPES[v.g.shape]||"")}</span></div>`;
+  R.innerHTML=`<div id="pseats">${seatsHTML(v)}</div>${info}<div id="pboard" class="pboard"></div>${ctrl}<div class="pmsg">${esc(v.msg||"")}</div>${v.phase==="place"&&!myPlace?leftHTML(v):""}`;
   drawBoard();wireBoard();phTimer();
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
-  on("#pOk",()=>{if(P.sel.length===2){psend({t:"place",a:P.sel[0],b:P.sel[1]});$("#pOk").disabled=true}});
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{P.cur=+b.dataset.c;phRender(v)});
+  on("#pOk",()=>{if(P.sel.length===v.need){psend({t:"place",st:P.sel});$("#pOk").disabled=true}});
   on("#pUndo",()=>{P.sel.pop();phRender(v)});
-  on("#pImp",()=>{if(confirm("Tu es sûr ? Si l'autre arrive à tout relier, tu perds la manche."))psend({t:"challenge"})});
-  on("#pClr",()=>{P.proof=P.proof.map(()=>[]);drawBoard();psend({t:"pdraft",paths:P.proof})});
+  on("#pImp",()=>{if(confirm("Tu déclares IMPOSSIBLE ? Si l'autre arrive à tout relier, il marque le point."))psend({t:"challenge"})});
+  on("#pClr",()=>{P.proof={};drawBoard();psend({t:"pdraft",paths:P.proof})});
+  on("#oFirst",()=>psend({t:"order",first:true}));on("#oSecond",()=>psend({t:"order",first:false}));
   on("#pNext",()=>{$("#pNext").disabled=true;psend({t:"next"})});on("#pAgain",()=>psend({t:"again"}));
 }
 function drawBoard(){const v=P.v,b=$("#pboard");if(!b||!v||!v.g)return;
   const myProof=v.phase==="proof"&&v.prover===v.me;const paths=myProof?P.proof:(v.phase==="proof"?v.proof:v.sol);
-  let hl=null;if(v.phase==="place"&&v.turn===v.me&&P.sel.length===1){hl=new Set();for(let i=0;i<v.g.mask.length;i++)if(v.g.mask[i]==="1"&&man(v.g.w,i,P.sel[0])+1>=v.minGap&&!v.pairs.some(p=>p.includes(i)))hl.add(i)}
-  b.innerHTML=boardSVG(v.g,v.pairs,{id:"msvg",paths,last:v.phase==="place"?v.last:null,pend:v.phase==="place"&&v.turn===v.me?P.sel:null,hl})}
+  const myPlace=v.phase==="place"&&v.turn===v.me;
+  b.innerHTML=boardSVG(v.g,v.stones,{id:"msvg",paths,ghost:myPlace?P.sel:null,ring:v.phase==="place"?v.lastMove:null})}
 function cellAt(e){const svg=$("#msvg");if(!svg)return -1;const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;const x=(e.clientX-r.left)/r.width*vb.width+vb.x,y=(e.clientY-r.top)/r.height*vb.height+vb.y;const cx=Math.floor(x/40),cy=Math.floor(y/40);const g=P.v.g;if(cx<0||cy<0||cx>=g.w||cy>=g.h)return -1;return cy*g.w+cx}
 function wireBoard(){
   const b=$("#pboard"),v=P.v;if(!b)return;
   if(v.phase==="place"&&v.turn===v.me&&!v.must){
-    b.onpointerdown=e=>{const i=cellAt(e);if(i<0||v.g.mask[i]!=="1")return;if(v.pairs.some(p=>p.includes(i))){toast("Il y a déjà un jeton ici.");return}
-      const k=P.sel.indexOf(i);if(k>=0){P.sel.splice(k,1)}else{if(P.sel.length===2)P.sel=[i];else{if(P.sel.length===1&&man(v.g.w,P.sel[0],i)+1<v.minGap){toast(`Trop proche : il faut au moins ${v.minGap} cases pour les relier.`);sNo();return}P.sel.push(i)}}
-      sPlace();vib(15);phRender(v)};return}
+    b.onpointerdown=e=>{const i=cellAt(e);if(i<0||v.g.mask[i]!=="1")return;
+      const k=P.sel.findIndex(s=>s.i===i);if(k>=0){P.sel.splice(k,1);phRender(v);return}
+      if(v.stones.some(s=>s.i===i)){toast("Il y a déjà une pièce ici.");return}
+      if(P.cur==null){toast("Choisis d'abord une couleur en dessous.");return}
+      if(P.sel.length>=v.need){toast(`Tu poses ${v.need} pièce${v.need>1?"s":""} par tour.`);return}
+      if(P.sel.some(s=>s.c===P.cur)){toast("2 couleurs différentes par tour.");return}
+      P.sel.push({c:P.cur,i});P.cur=null;sPlace();vib(15);phRender(v)};return}
   if(v.phase==="proof"&&v.prover===v.me){
-    let down=false,last=-1,act=-1,lastSend=0;const pairs=v.pairs,w=v.g.w;
-    const endOf=i=>pairs.findIndex(p=>p.includes(i));const linked=c=>{const p=P.proof[c];return p.length>1&&pairs[c].includes(p[0])&&pairs[c].includes(p[p.length-1])&&p[0]!==p[p.length-1]};
-    const step=y=>{const p=P.proof[act],t=p[p.length-1];if(!adjC(w,t,y)||v.g.mask[y]!=="1")return false;const k=p.indexOf(y);if(k>=0){P.proof[act]=p.slice(0,k+1);return true}
-      if(linked(act))return false;const e=endOf(y);if(e>=0&&e!==act)return false;if(e===act){p.push(y);sLink();vib(20);return true}
-      const o=P.proof.findIndex((q,d)=>d!==act&&q.includes(y));if(o>=0)P.proof[o]=P.proof[o].slice(0,P.proof[o].indexOf(y));p.push(y);return true};
-    b.onpointerdown=e=>{const i=cellAt(e);if(i<0)return;const ec=endOf(i);if(ec>=0){act=ec;P.proof[ec]=[i]}else{const c=P.proof.findIndex(p=>p.includes(i));if(c<0)return;act=c;P.proof[c]=P.proof[c].slice(0,P.proof[c].indexOf(i)+1)}
+    let down=false,last=-1,act=-1,lastSend=0;const w=v.g.w;const m=colorsOf(v.stones);const stoneAt=new Map(v.stones.map(s=>[s.i,s.c]));
+    const pathOf=c=>P.proof[c]=P.proof[c]||[];
+    const done=c=>{const p=P.proof[c]||[],st=m.get(c);if(p.length<MINLEN)return false;if(st.length===2)return st.includes(p[0])&&st.includes(p[p.length-1]);return p[0]===st[0]&&!stoneAt.has(p[p.length-1])};
+    const step=y=>{const p=pathOf(act),t=p[p.length-1];if(!adjC(w,t,y)||v.g.mask[y]!=="1")return false;const k=p.indexOf(y);if(k>=0){P.proof[act]=p.slice(0,k+1);return true}
+      const st=m.get(act);if(st.length===2&&done(act))return false;
+      if(stoneAt.has(y)){if(stoneAt.get(y)!==act)return false;p.push(y);sLink();vib(20);return true}
+      for(const c in P.proof){if(+c!==act&&P.proof[c].includes(y))P.proof[c]=P.proof[c].slice(0,P.proof[c].indexOf(y))}
+      p.push(y);return true};
+    b.onpointerdown=e=>{const i=cellAt(e);if(i<0)return;
+      if(stoneAt.has(i)){act=stoneAt.get(i);P.proof[act]=[i]}
+      else{const c=Object.keys(P.proof).find(c=>P.proof[c].includes(i));if(c==null)return;act=+c;P.proof[act]=P.proof[act].slice(0,P.proof[act].indexOf(i)+1)}
       down=true;last=i;e.preventDefault();drawBoard();try{b.setPointerCapture(e.pointerId)}catch(x){}};
     b.onpointermove=e=>{if(!down)return;e.preventDefault();const i=cellAt(e);if(i<0||i===last)return;let cx=last%w,cy=(last/w)|0;const tx=i%w,ty=(i/w)|0;let gd=0;
       while((cx!==tx||cy!==ty)&&gd++<30){if(Math.abs(tx-cx)>=Math.abs(ty-cy))cx+=Math.sign(tx-cx);else cy+=Math.sign(ty-cy);const c=cy*w+cx;if(!step(c))break;last=c}
       drawBoard();if(Date.now()-lastSend>200){lastSend=Date.now();psend({t:"pdraft",paths:P.proof})}};
-    const up=()=>{if(!down)return;down=false;psend({t:"pdraft",paths:P.proof});if(P.proof.every((p,c)=>linked(c))){vib([100,50,100]);psend({t:"proof",paths:P.proof})}};
+    const up=()=>{if(!down)return;down=false;psend({t:"pdraft",paths:P.proof});
+      const p=P.proof[act]||[];if(p.length>1&&p.length<MINLEN&&m.get(act).length===2&&done(act)===false&&m.get(act).includes(p[p.length-1]))toast(`Trop court : au moins ${MINLEN} cases.`);
+      if([...m.keys()].every(done)){vib([100,50,100]);psend({t:"proof",paths:P.proof})}};
     b.onpointerup=up;b.onpointercancel=up;b.addEventListener("touchmove",e=>{if(down)e.preventDefault()},{passive:false});
   }
 }
