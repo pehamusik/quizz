@@ -57,7 +57,8 @@ input,select{font:inherit;color:var(--ink);background:#06140d;border:2px solid v
 @keyframes roll{0%{transform:rotate(-540deg) scale(.4)}70%{transform:rotate(20deg) scale(1.15)}100%{transform:none}}
 .die.huge{width:130px;height:130px;font-size:68px;border-radius:26px;box-shadow:0 9px 0 #6c0d19,inset 0 3px 0 #ffffff55}
 .chipv{font-family:Bungee;color:var(--gold)}
-.hud{display:grid;grid-template-columns:auto 1fr 1fr;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px}
+.lim{position:sticky;top:6px;z-index:20;display:flex;justify-content:center;align-items:center;gap:16px;background:#3a0d14;border:3px solid #ff4d5e;border-radius:18px;padding:8px 12px;margin-bottom:8px;font-family:Bungee;font-size:20px;color:#fff;box-shadow:0 6px 18px #000a}
 .hud .k{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 .hud .v{font-family:Bungee;font-size:22px;color:var(--gold)}
 .me{margin-top:10px;background:linear-gradient(180deg,#1c4a33,#12301f);border:2px solid #3b8a5f;border-radius:18px;padding:12px}
@@ -390,7 +391,7 @@ function renderTV(){
       <button class="btn" id="tAgain" style="margin-top:16px;font-size:22px">Nouvelle partie ↺</button></div>`;
     $("#tAgain").onclick=toLobby;return}
   const roll=v.rollAge<1500;
-  const center=`<div class="tcenter"><div class="lbl">Nombre limite</div><div class="die huge ${roll?"roll":""}">${H.target}</div><div class="lbl">Pot</div><div class="pot">${H.pot}</div>${H.carry?`<div class="mut">(+${H.carry} reportés)</div>`:""}
+  const center=`<div class="tcenter"><div class="lbl">Nombre limite</div><div class="die huge ${roll?"roll":""}" style="animation-delay:-${roll?v.rollAge|0:0}ms">${H.target}</div><div class="lbl">Pot</div><div class="pot">${H.pot}</div>${H.carry?`<div class="mut">(+${H.carry} reportés)</div>`:""}
     ${v.high?`<div class="lbl">Mise à suivre : <b class="chipv">${v.high}</b> · max ${v.cap}</div>`:""}</div>
     ${H.phase==="show"?`<div class="res" style="font-size:20px">${resultHTML(v)}<br><button class="btn" id="tNext" style="margin-top:12px">Manche suivante ▶</button></div>`:`<div class="tstat">${statusLine(v)}</div>`}
     <div class="tlog">${v.log.map(esc).join("<br>")}</div>`;
@@ -449,19 +450,19 @@ function phRender(){
     R.innerHTML=`<div class="center"><div class="big">${w&&w.pid===v.me?"👑":"😈"}</div><h1 class="ttl" style="font-size:34px">${w?(w.pid===v.me?"TU GAGNES !":esc(w.name)+" gagne"):"Fin"}</h1><p>${w?`avec <b class="chipv">${w.stack}</b> jetons`:""}</p></div>
       <button class="btn" id="pAgain" style="width:100%">Nouvelle partie ↺</button>`;$("#pAgain").onclick=()=>psend({t:"again"});return}
   const roll=v.rollAge<1500;
-  const hud=`<div class="hud"><div class="die ${roll?"roll":""}">${v.target}</div><div><div class="k">Pot</div><div class="v">${v.pot}${v.carry?` <small class="mut">+${v.carry}</small>`:""}</div></div><div><div class="k">Mes jetons</div><div class="v">${me?me.stack:0}</div></div></div>
-    <div class="mut c" style="font-size:13px;margin-top:4px">Manche ${v.round} · limite <b>${v.target}</b> · mise de départ ${v.ante} · ${v.deckLeft} cartes dans le paquet</div>`;
+  const hud=`<div class="lim"><span>🎯 NOMBRE LIMITE</span><div class="die ${roll?"roll":""}" style="animation-delay:-${roll?v.rollAge|0:0}ms">${v.target}</div></div><div class="hud"><div><div class="k">Pot</div><div class="v">${v.pot}${v.carry?` <small class="mut">+${v.carry}</small>`:""}</div></div><div><div class="k">Mes jetons</div><div class="v">${me?me.stack:0}</div></div></div>
+    <div class="mut c" style="font-size:13px;margin-top:4px">Manche ${v.round} · mise de départ ${v.ante} · ${v.deckLeft} cartes dans le paquet</div>`;
   let mine="";
   if(me&&me.inRound){const tot=me.tot;const cls=tot>v.target?"bust":"ok";
     const pick=v.phase==="reveal"&&!me.chosen;
-    mine=`<div class="me"><div style="display:flex;justify-content:space-between;align-items:center"><b>${me.emoji} Ma main ${tags(me,v)}</b><span class="tot ${cls}">${tot} / ${v.target}${tot>v.target?" 💥":""}</span></div>
+    mine=`<div class="me"><div style="display:flex;justify-content:space-between;align-items:center"><b>${me.emoji} Ma main ${tags(me,v)}</b><span class="tot ${cls}">Total ${tot}${tot>v.target?" 💥":""}</span></div>
       <div class="cards" style="margin-top:8px">${me.cards.map((c,i)=>cardHTML(c,{big:true,hid:!c.up&&v.phase!=="show",pick,attr:pick?`data-i="${i}"`:"",isNew:v.newCard&&v.newCard.pid===me.pid&&v.newCard.n===i})).join("")}</div>
       <div class="mut" style="font-size:13px;margin-top:4px">🔒 = carte cachée (seulement toi la vois) · misé ${me.bet}</div></div>`}
   else if(me&&me.out)mine=`<div class="me c"><b>💀 Tu es éliminé.</b> Tu peux suivre la partie.</div>`;
   let action="";const myTurn=v.turn===v.me;
   if(v.phase==="reveal"&&me&&me.inRound)action=me.chosen?`<div class="act c">Carte montrée ✓ On attend les autres… <span id="ptm"></span></div>`:`<div class="act mine c"><b style="font-size:20px">👆 Touche la carte à montrer à tout le monde</b><br><span class="mut">Les 2 autres restent cachées</span> <span id="ptm"></span></div>`;
   else if((v.phase==="bet1"||v.phase==="bet2")&&myTurn){const toCall=v.high-me.bet;const canRaise=v.cap>v.high;P.raise=Math.max(v.high+1,Math.min(v.cap,P.raise||v.high+1));
-    action=`<div class="act mine"><div class="c"><b style="font-size:20px">💰 À toi de miser</b> <span id="ptm"></span><div class="mut">Mise à suivre : ${v.high} (tu as misé ${me.bet}) · maximum ${v.cap}</div></div>
+    action=`<div class="act mine"><div class="c"><b style="font-size:20px">💰 À toi de miser</b> <span id="ptm"></span><div>Tu as <b>${me.tot}</b>, la limite est <b>${v.target}</b></div><div class="mut">Mise à suivre : ${v.high} (tu as misé ${me.bet}) · maximum ${v.cap}</div></div>
       <div class="row" style="margin-top:10px"><button class="btn green" id="bCall">${toCall>0?`Suivre (+${toCall})`:"Parole ✓"}</button><button class="btn red" id="bFold">Se coucher</button></div>
       ${canRaise?`<div class="step"><button id="rM">−</button><b id="rV">${P.raise}</b><button id="rP">+</button><button id="rMax" style="font-size:15px">Max</button></div><button class="btn blue" id="bRaise" style="width:100%">Relancer à <span id="rV2">${P.raise}</span> (+${P.raise-me.bet})</button>`:`<div class="mut c" style="margin-top:8px">Mise maximale atteinte : impossible de relancer.</div>`}</div>`}
   else if(v.phase==="hit"&&myTurn)action=`<div class="act mine"><div class="c"><b style="font-size:20px">Tu as ${me.tot}, la limite est ${v.target}</b> <span id="ptm"></span></div><div class="row" style="margin-top:10px"><button class="btn green hsbig" id="bHit">HIT 🃏</button><button class="btn blue hsbig" id="bStay">STAY ✋</button></div><div class="mut c" style="font-size:13px;margin-top:6px">HIT = une carte de plus, visible par tous</div></div>`;
