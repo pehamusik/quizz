@@ -2905,12 +2905,12 @@ const MODES=[
  {k:'film3',name:'Le Film en 3 mots',ic:'🎬',def:5,max:30,time:30,unit:'film',desc:'Trois mots, un film. 💰 Cash : tu écris le titre (1000) · 🟦 Carré : 4 choix (500) · 🎭 Duo : 2 choix (250). Plus tu réponds tôt, plus tu gagnes.'},
  {k:'annee',name:'C\'était quelle année ?',ic:'🗓️',def:4,max:30,time:30,unit:'année',desc:'Trois événements de la même année. Écris l\'année : le plus proche gagne le plus, et l\'année exacte rapporte un bonus.'},
  {k:'piegec',name:'Le Piège des couleurs',ic:'🎨',def:1,max:5,time:60,unit:'série',desc:'20 mots de couleur, écrits… dans une autre couleur ! Touche la couleur de l\'encre, pas celle du mot. Ça va de plus en plus vite, et à la fin la règle peut s\'inverser.'},
- {k:'voleur',name:'Le Voleur',ic:'🥷',def:4,max:30,time:20,desc:'Le premier qui répond juste devient le voleur : il choisit à qui il prend jusqu\'à 700 points !'},
+ {k:'voleur',name:'Le Voleur',ic:'🥷',def:4,max:30,time:20,desc:'Le premier qui répond juste devient le voleur : il choisit à qui il prend jusqu\'à 500 points !'},
  {k:'sprint',name:'Le Sprint',ic:'⚡',def:1,max:3,time:40,unit:'série',desc:'10 affirmations Vrai ou Faux directement sur ton téléphone, le plus vite possible. 300 points par bonne réponse, 500 de bonus pour un sans-faute !'},
  {k:'patate',name:'Patate chaude',ic:'💣',def:2,max:20,time:40,unit:'bombe',desc:'La bombe passe de téléphone en téléphone. Celui qui l\'a doit répondre juste pour s\'en débarrasser. Chaque bonne réponse rapporte 300 points… mais celui qui l\'a quand elle explose perd 500 points !'},
  {k:'blind',name:'Blind test',ic:'🎵',def:8,min:8,max:20,time:30,unit:'chanson',desc:'Un extrait de 30 secondes. Sur ton téléphone, choisis : 💰 Cash, tu écris le titre ET l\'artiste (1000 points) · 🟦 Carré, 4 choix (500 points) · 🎭 Duo, 2 choix (250 points).'},
  {k:'echelle',name:'L\'Échelle',ic:'🪜',def:1,max:3,time:25,unit:'échelle',desc:'10 questions de plus en plus dures, les mêmes pour tous. À chaque marche : tu t\'arrêtes et tu gardes tes points, ou tu continues et tu risques de tout perdre. Tout en haut : 4000 points !'},
- {k:'survie',name:'Dernier survivant',ic:'💀',def:12,max:30,time:15,desc:'Tant que tu réponds juste, tu restes en jeu, même si tous les autres sont éliminés ! Chaque bonne réponse rapporte de plus en plus : 200, puis 400, 600, 800… Une erreur et tu es éliminé. Ceux qui tiennent jusqu\'au bout gagnent 1000 points de bonus. Parfait pour remonter au classement !'}
+ {k:'survie',name:'Dernier survivant',ic:'💀',def:12,max:30,time:15,desc:'Tant que tu réponds juste, tu restes en jeu, même si tous les autres sont éliminés ! Chaque bonne réponse rapporte de plus en plus : 200, puis 400, 600, 800, et 1000 au maximum. Une erreur et tu es éliminé. Ceux qui tiennent jusqu\'au bout gagnent 500 points de bonus.'}
 ];
 const MMAX={burger:5,sprint:5,selp:10,patate:20,calc:15,echelle:3,piegec:5,puzzle:20,pom:40,survie:50};MODES.forEach(m=>{m.max=MMAX[m.k]||Math.max(30,m.max)});
 const MODE=Object.fromEntries(MODES.map(m=>[m.k,m]));
@@ -2944,10 +2944,10 @@ function startHost(){
   $('#tv').classList.remove('hidden');
   const stage=$('#stage');
   const P=new Map();               // pid -> joueur
-  const S={sc:'first',finalX2:true,boost:true,phase:'lobby',teamMode:false,jokers:true,rounds:[],ri:0,qi:0,Q:null,timer:null,auto:false,paused:false,pq:[]};
+  const S={sc:'first',finalX2:true,phase:'lobby',teamMode:false,jokers:true,rounds:[],ri:0,qi:0,Q:null,timer:null,auto:false,paused:false,pq:[]};
   let code='',peer=null,joinURL='';
   const cfg=LS.get('qp_cfg',{});
-  if(cfg.sc)S.sc=cfg.sc;if(cfg.finalX2!=null)S.finalX2=cfg.finalX2;if(cfg.boost!=null)S.boost=cfg.boost;
+  if(cfg.sc)S.sc=cfg.sc;if(cfg.finalX2!=null)S.finalX2=cfg.finalX2;
   const V=cfg.voice=Object.assign({on:true,opts:false,name:''},cfg.voice||{});
   const hasTTS='speechSynthesis' in window;
   const frVoices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>(/natural|online|google/i.test(b.name)?1:0)-(/natural|online|google/i.test(a.name)?1:0))}catch(e){return[]}};
@@ -3122,7 +3122,7 @@ function startHost(){
   const d0=Q=>Q.mode==='intrus'?{g:1,k:Q.d.k,a:Q.d.a,b:Q.d.b,odd:Q.d.odd}:{sc:Q.d.B,sp:Q.d.sp};
   const ladOut=p=>p.lad&&p.lad.kept?{v:'msg',big:'💰',txt:'Tu t\'es arrêté avec '+p.lad.kept+' points. Regarde les autres trembler !'}:{v:'msg',big:'🪂',txt:'Tu es tombé de l\'échelle ! Encourage les autres.'};
   function stealTargets(Q){const t=P.get(Q.thief);return players().filter(o=>o!==t&&o.score>0&&!(S.teamMode&&t&&o.team===t.team)).sort((a,b)=>b.score-a.score)}
-  function doSteal(Q,pid){if(S.phase!=='steal')return;const t=P.get(Q.thief),v=P.get(pid);if(t&&v){const amt=Math.min(700,v.score);v.score-=amt;t.score+=amt;const rt=Q.res.get(t.pid),rv=Q.res.get(v.pid);if(rt){rt.pts+=amt;rt.note=(rt.note?rt.note+' · ':'')+'🥷 Tu voles '+amt+' points à '+v.name}if(rv){rv.pts-=amt;rv.note=(rv.note?rv.note+' · ':'')+'🥷 '+t.name+' t\'a volé '+amt+' points'}Q.thefts=(Q.thefts||[]).concat([[t.name,v.name,amt]]);speak(t.name+' vole '+amt+' points à '+v.name+' !')}S.noSay=true;SFX.good();setPhase('reveal')}
+  function doSteal(Q,pid){if(S.phase!=='steal')return;const t=P.get(Q.thief),v=P.get(pid);if(t&&v){const amt=Math.min(500,v.score);v.score-=amt;t.score+=amt;const rt=Q.res.get(t.pid),rv=Q.res.get(v.pid);if(rt){rt.pts+=amt;rt.note=(rt.note?rt.note+' · ':'')+'🥷 Tu voles '+amt+' points à '+v.name}if(rv){rv.pts-=amt;rv.note=(rv.note?rv.note+' · ':'')+'🥷 '+t.name+' t\'a volé '+amt+' points'}Q.thefts=(Q.thefts||[]).concat([[t.name,v.name,amt]]);speak(t.name+' vole '+amt+' points à '+v.name+' !')}S.noSay=true;SFX.good();setPhase('reveal')}
   function qInfo(Q){const d=Q.d;
     switch(Q.mode){case 'film3':return{qt:'🎬 Quel est ce film ?',qb:d.ws.join(' · ')};case 'annee':return{qt:'🗓️ En quelle année ?',qb:d.ev.join(' · ')};case 'pom':return{qt:d.th+' · '+d.A+' : '+d.va,qb:d.B+' : '+(d.lab[0]==='Plus'?'plus ou moins ?':'après ou avant ?')};case 'echelle':return{qt:'🪜 Marche '+(d.step+1)+' / 10 · pour '+lv(d.step)+' points',qb:d.q};case 'intrus':case 'change':return{qt:d.q};case 'puzzle':case 'piegec':case 'troum':return{};
       case 'emoji':return{qt:(EMQ[d.th]||'Que')+' se cache derrière ces emojis ?',qe:d.e};
@@ -3243,7 +3243,7 @@ function startHost(){
   }
   function finishSurvie(){
     const alive=players().filter(p=>p.alive);
-    alive.forEach(p=>p.score+=1000*(isFinal()?2:1));
+    alive.forEach(p=>p.score+=500*(isFinal()?2:1));
     S.survWin=alive.map(p=>p.name);
     setPhase('board');
   }
@@ -3376,9 +3376,7 @@ function startHost(){
   /* ----- points ----- */
   function applyBoost(res){
     const mult=isFinal()?2:1;
-    const arr=players().sort((a,b)=>b.score-a.score);const n=arr.length;const cut=Math.ceil(n/2);
     for(const[pid,rr]of res){if(rr.pts<=0)continue;const p=P.get(pid);if(!p)continue;
-      if(S.boost&&n>=3&&arr.indexOf(p)>=cut&&p.score<arr[0].score){rr.pts=Math.round(rr.pts*1.5);rr.note=(rr.note?rr.note+' · ':'')+'Coup de pouce +50 %'}
       if(mult>1){rr.pts*=mult;rr.note=(rr.note?rr.note+' · ':'')+'Finale ×2'}}}
   const isFinal=()=>S.finalX2&&S.rounds.length>1&&S.ri===S.rounds.length-1;
   const base=t=>S.sc==='speed'?speed(t):1000;
@@ -3389,7 +3387,7 @@ function startHost(){
     for(const p of ps){
       const a=Q.ans.get(p.pid);let ok=false,pts=0,note='';
       if(mode==='survie'&&!p.alive){res.set(p.pid,{ok:false,pts:0,note:'Déjà éliminé'});continue}
-      if(Q.kind==='choice'){ok=!!a&&a.v===Q.ci;if(ok){if(mode==='survie'){p.survN=(p.survN||0)+1;pts=200*p.survN;note=p.survN+(p.survN>1?' bonnes réponses d\'affilée':'re bonne réponse')}else if(mode!=='pom'&&mode!=='echelle')pts=base(a.t)}
+      if(Q.kind==='choice'){ok=!!a&&a.v===Q.ci;if(ok){if(mode==='survie'){p.survN=(p.survN||0)+1;pts=Math.min(1000,200*p.survN);note=p.survN+(p.survN>1?' bonnes réponses d\'affilée':'re bonne réponse')}else if(mode!=='pom'&&mode!=='echelle')pts=base(a.t)}
         if(mode==='pom'){p.pomN=ok?(S.qi===0?0:(p.pomN||0))+1:0;if(ok){pts=Math.min(1000,200*p.pomN);note=p.pomN>1?'Série de '+p.pomN+' ! 🔥':''}else note='Série remise à zéro'}
         if(mode==='echelle'){if(!(p.lad&&p.lad.in))continue;if(ok){p.lad.pot=LAD[Q.d.step];p.lad.step=Q.d.step+1;note='Marche '+(Q.d.step+1)+' : '+lv(Q.d.step)+' points en jeu'}else{note=p.lad.pot?'Tu tombes et tu perds '+p.lad.pot*(isFinal()?2:1)+' points…':'Tu tombes de l\'échelle…';p.lad.in=false;p.lad.pot=0;p.lad.kept=0}}}
       else if(Q.kind==='tap'){ok=!!a;if(ok){const e=Math.max(0,(a.v&&a.v.e)|0);pts=Math.max(200,base(a.t)-150*e);note=e?e+' erreur'+(e>1?'s':'')+' (−'+e*150+')':'Du premier coup !'}}
@@ -3434,7 +3432,7 @@ function startHost(){
     // jokers
     for(const[pid,j]of Q.jk){const r=res.get(pid);if(j==='x2'&&r&&r.pts>0){r.pts*=2;r.note=(r.note?r.note+' · ':'')+'Points doublés ×2'}}
     for(const[pid,j]of Q.jk){if(j!=='vol')continue;const thief=P.get(pid);const tot=p=>p.score+(res.get(p.pid)?.pts||0);const lead=players().filter(o=>o!==thief).sort((a,b)=>tot(b)-tot(a))[0];
-      if(lead&&tot(lead)>0){const amt=Math.min(500,tot(lead));const v=res.get(lead.pid),me=res.get(pid);if(!v||!me)continue;v.pts-=amt;v.note=(v.note?v.note+' · ':'')+thief.name+' t\'a volé '+amt+' points';me.pts+=amt;me.note=(me.note?me.note+' · ':'')+'Vol réussi sur '+lead.name+' (+'+amt+')';Q.thefts=(Q.thefts||[]).concat([[thief.name,lead.name,amt]])}}
+      if(lead&&tot(lead)>0){const amt=Math.min(400,tot(lead));const v=res.get(lead.pid),me=res.get(pid);if(!v||!me)continue;v.pts-=amt;v.note=(v.note?v.note+' · ':'')+thief.name+' t\'a volé '+amt+' points';me.pts+=amt;me.note=(me.note?me.note+' · ':'')+'Vol réussi sur '+lead.name+' (+'+amt+')';Q.thefts=(Q.thefts||[]).concat([[thief.name,lead.name,amt]])}}
     players().forEach(p=>p.prevScore=p.score);
     for(const[pid,r]of res){const p=P.get(pid);if(p)p.score+=r.pts}
     if(Q.kind==='potato'){Q.boom=P.get(Q.holder)?.name;[120,90,60].forEach((f,k)=>tone(f,.5,'sawtooth',.25,k*.12))}else{const anyOk=[...res.values()].some(r=>r.ok);(anyOk?SFX.good:SFX.bad)()}
@@ -3510,8 +3508,7 @@ function startHost(){
           <label><input type="checkbox" id="oJok" ${S.jokers?'checked':''}> Jokers (×2, 50/50, Vol, Blocage)</label>
         </div>
         <div class="opts"><label>Points : <select id="oSc" style="width:auto;font-size:15px;padding:6px 8px"><option value="first" ${S.sc==='first'?'selected':''}>Bonne réponse = 1000, bonus au premier qui trouve</option><option value="flat" ${S.sc==='flat'?'selected':''}>Bonne réponse = 1000, la vitesse ne compte pas</option><option value="speed" ${S.sc==='speed'?'selected':''}>Plus on répond vite, plus on gagne</option></select></label>
-          <label><input type="checkbox" id="oFin" ${S.finalX2?'checked':''}> Dernière manche à points doublés</label>
-          <label><input type="checkbox" id="oBoost" ${S.boost?'checked':''}> Coup de pouce aux derniers (+50 %)</label></div>
+          <label><input type="checkbox" id="oFin" ${S.finalX2?'checked':''}> Dernière manche à points doublés</label></div>
         <div class="opts">${hasTTS?`<label><input type="checkbox" id="oVoice" ${V.on?'checked':''}> 🔊 Voix off qui lit les questions</label><label><input type="checkbox" id="oVopts" ${V.opts?'checked':''}> Lire aussi les réponses</label><select id="oVname" style="width:auto;max-width:260px;font-size:15px;padding:6px 8px"></select><button class="ghost" id="oVtest" style="font-size:14px">Tester la voix</button>`:'<span class="mut">Ce navigateur ne sait pas lire à voix haute : utilise Chrome ou Edge sur l\'ordi de la télé.</span>'}</div>
         <b>Les manches : choisis combien de questions tu veux pour chacune</b>
         <div class="cfgtot" id="cfgTot"></div>
@@ -3542,7 +3539,7 @@ function startHost(){
     $('#oJok').onchange=e=>{S.jokers=e.target.checked};
     $('#oSc').onchange=e=>{S.sc=cfg.sc=e.target.value;LS.set('qp_cfg',cfg)};
     $('#oFin').onchange=e=>{S.finalX2=cfg.finalX2=e.target.checked;LS.set('qp_cfg',cfg)};
-    $('#oBoost').onchange=e=>{S.boost=cfg.boost=e.target.checked;LS.set('qp_cfg',cfg)};
+    
     if(hasTTS){
       const fill=()=>{const sel=$('#oVname');if(!sel)return;const vs=frVoices();sel.innerHTML=vs.length?vs.map(v=>`<option ${v.name===V.name?'selected':''}>${esc(v.name)}</option>`).join(''):'<option>Voix française par défaut</option>'};
       fill();speechSynthesis.onvoiceschanged=fill;
@@ -3631,7 +3628,7 @@ function startHost(){
   }
   function ladder(Q){const at={};players().forEach(p=>{if(!p.lad)return;const k=p.lad.in?p.lad.step:p.lad.kept?'s'+p.lad.step:'x';(at[k]=at[k]||[]).push(p)});const cur=Q.d.step;
     return`<div class="ladd">${LAD.map((v,i)=>`<div class="${i===cur?'cur':''}"><span class="who">${(at[i+1]||[]).map(av).join('')}${(at['s'+(i+1)]||[]).map(p=>`<span class="stopd">${av(p)}</span>`).join('')}</span><span class="st" style="height:${14+i*5}px"><b>${lv(i)}</b></span></div>`).join('')}</div>${at.x?`<p class="expl mut" style="margin:0;font-size:clamp(14px,1.2vw,20px)">🪂 Tombés : ${at.x.map(p=>esc(p.name)).join(', ')}</p>`:''}`}
-  function vSteal(){const Q=S.Q,t=P.get(Q.thief);stage.innerHTML=`<div class="intro"><div class="ic">🥷</div><p class="mut">La bonne réponse était : ${esc(Q.labels[Q.ci])}</p><h2 style="font-size:clamp(34px,5vw,90px)">${esc(t?t.name:'?')}</h2><p>est le plus rapide ! Il choisit à qui voler jusqu'à 700 points…</p></div><div class="reslist">${stealTargets(Q).map(p=>`<span class="chip">${av(p)}${esc(p.name)} <em>${p.score}</em></span>`).join('')}</div><div id="live"></div>`;updLive()}
+  function vSteal(){const Q=S.Q,t=P.get(Q.thief);stage.innerHTML=`<div class="intro"><div class="ic">🥷</div><p class="mut">La bonne réponse était : ${esc(Q.labels[Q.ci])}</p><h2 style="font-size:clamp(34px,5vw,90px)">${esc(t?t.name:'?')}</h2><p>est le plus rapide ! Il choisit à qui voler jusqu'à 500 points…</p></div><div class="reslist">${stealTargets(Q).map(p=>`<span class="chip">${av(p)}${esc(p.name)} <em>${p.score}</em></span>`).join('')}</div><div id="live"></div>`;updLive()}
   function vDecide(){const Q=S.Q;stage.innerHTML=`<div class="intro" style="margin:0"><p class="mut" style="margin:0">Prochaine marche</p><h2 style="font-size:clamp(34px,5vw,90px)">${LAD[Q.d.step]*(isFinal()?2:1)} points</h2><p>Chacun choisit en secret : <b>je m'arrête</b> ou <b>je continue</b> ?</p></div>${ladder(Q)}<div id="live"></div>`;updLive()}
   function ttChips(Q){return eligible().map(p=>{const v=Q.lv.get(p.pid);return`<span class="chip">${av(p)}${esc(p.name)} <em style="font-size:1.3em">${v?v+'/10':'…'}</em>${Q.ans.has(p.pid)?' ✓':''}</span>`}).join('')}
   function famBoard(Q,reveal){return Q.d.ans.map((x,i)=>{const by=(Q.hitBy[i]||[]).map(pid=>P.get(pid)?.name).filter(Boolean);if(reveal)return`<div class="${by.length?'hit':''}"><b>${i+1}</b><span>${esc(x.a)}${by.length?`<small>${esc(by.join(', '))}</small>`:''}</span><span class="pt">${x.p}</span></div>`;return Q.hits.has(i)?`<div class="hit"><b>${i+1}</b><span>✅ Trouvée${by.length>1?' ×'+by.length:''}</span><span class="pt">?</span></div>`:`<div class="hid"><b>${i+1}</b><span>…</span></div>`}).join('')}
@@ -3729,7 +3726,7 @@ function startHost(){
   function vBoard(){
     const arr=players().sort((a,b)=>b.score-a.score);const max=Math.max(1,arr[0]?.score||1);
     let h=`<h2 style="text-align:center;font-size:clamp(28px,3.4vw,60px);color:var(--gold)">Classement</h2>`;
-    if(S.survWin){h+=`<p class="expl">💀 Survivant${S.survWin.length>1?'s':''} : ${esc(S.survWin.join(', ')||'personne')} ${S.survWin.length?'(+'+(1000*(isFinal()?2:1))+')':''}</p>`;S.survWin=null}
+    if(S.survWin){h+=`<p class="expl">💀 Survivant${S.survWin.length>1?'s':''} : ${esc(S.survWin.join(', ')||'personne')} ${S.survWin.length?'(+'+(500*(isFinal()?2:1))+')':''}</p>`;S.survWin=null}
     h+=teamRows();
     h+=`<div class="board">${arr.slice(0,10).map((p,i)=>{const up=p.prevRank&&p.prevRank>i+1?`<span class="up">▲${p.prevRank-(i+1)}</span>`:'';return`<div class="brow"><span class="bar" style="width:${Math.round(p.score/max*100)}%"></span><span class="r">${i+1}</span>${av(p)}<span>${esc(p.name)}${up}</span><span class="s">${p.score}</span></div>`}).join('')}</div>`;
     if(arr.length>10)h+=`<p class="mut" style="text-align:center">+ ${arr.length-10} autres joueurs</p>`;
@@ -3873,7 +3870,7 @@ const waitBox=(big,txt)=>`<div class="feedback neu"><div class="big">${big}</div
           main.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>send({m:st0.m,i:+b.dataset.i}));startClock()};
         dr();break;}
       case 'scene':main.innerHTML=s.pre?`<div style="font-size:110px;text-align:center">${esc(s.e)}</div><h2>${esc(s.title)}</h2><p class="mut">Prépare-toi…</p>`:`<h2 style="font-size:21px">${esc(s.title)}</h2>${sceneSVG(s.sc,'phsc')}`;vib(s.pre?40:80);break;
-      case 'steal':main.innerHTML=`<div class="clock" id="clk"></div><h2>🥷 Tu es le voleur !</h2><p>À qui prends-tu jusqu'à 700 points ?</p><div class="ordp">${s.tg.map(o=>`<button data-to="${esc(o.pid)}" style="border-color:${esc(o.c)}"><b>🎯</b><span style="flex:1">${esc(o.n)}</span><span style="color:var(--gold)">${o.s}</span></button>`).join('')}</div>`;vib([80,40,80]);
+      case 'steal':main.innerHTML=`<div class="clock" id="clk"></div><h2>🥷 Tu es le voleur !</h2><p>À qui prends-tu jusqu'à 500 points ?</p><div class="ordp">${s.tg.map(o=>`<button data-to="${esc(o.pid)}" style="border-color:${esc(o.c)}"><b>🎯</b><span style="flex:1">${esc(o.n)}</span><span style="color:var(--gold)">${o.s}</span></button>`).join('')}</div>`;vib([80,40,80]);
         main.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{sendH({t:'steal',qid:s.qid,to:b.dataset.to});vib(60);main.innerHTML=waitBox('🥷','Coup réussi !')});startClock();break;
       case 'decide':{if(s.picked){main.innerHTML=waitBox(s.picked==='go'?'🧗':'💰',s.picked==='go'?'Tu continues ! On attend les autres…':'Tu t\'arrêtes avec '+s.pot+' points.');break}
         main.innerHTML=`<div class="clock" id="clk"></div><p class="mut">Tu as en jeu</p><div class="feedback neu" style="padding:14px"><div class="big">${s.pot} points</div></div><div class="ans n2"><button class="b3" data-d="stop"><span class="sh">💰</span>Je m'arrête<small>je garde ${s.pot} points</small></button><button class="b0" data-d="go"><span class="sh">🧗</span>Je continue<small>pour ${s.nx} points… ou zéro</small></button></div>`;vib(60);
